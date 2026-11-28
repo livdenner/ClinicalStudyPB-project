@@ -22,6 +22,7 @@ import clinicalstudypb.scheduling.domain.ScheduledVisitStatus;
 import clinicalstudypb.scheduling.domain.SchedulingConflictException;
 import clinicalstudypb.scheduling.domain.VisitOutcome;
 import clinicalstudypb.scheduling.infrastructure.ScheduledVisitRepository;
+import clinicalstudypb.scheduling.infrastructure.VisitRescheduleRequestRepository;
 import clinicalstudypb.shared.CurrentActor;
 import clinicalstudypb.shared.ResourceNotFoundException;
 import clinicalstudypb.studies.application.StudyService;
@@ -70,6 +71,9 @@ class ScheduledVisitServiceTest {
     private ScheduledVisitRepository repository;
 
     @Mock
+    private VisitRescheduleRequestRepository rescheduleRequestRepository;
+
+    @Mock
     private StudyService studyService;
 
     @Mock
@@ -85,7 +89,7 @@ class ScheduledVisitServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new ScheduledVisitService(repository, studyService, participants,
+        service = new ScheduledVisitService(repository, rescheduleRequestRepository, studyService, participants,
                 plannedVisits, actor, Clock.fixed(NOW, ZoneOffset.UTC));
     }
 

@@ -3,15 +3,20 @@ package clinicalstudypb.me.application;
 import clinicalstudypb.participants.application.ParticipantQueryService;
 import clinicalstudypb.participants.domain.Participant;
 import clinicalstudypb.scheduling.application.ScheduledVisitService;
+import clinicalstudypb.scheduling.application.VisitRescheduleService;
 import clinicalstudypb.scheduling.domain.ScheduledVisit;
 import clinicalstudypb.scheduling.domain.ScheduledVisitStatus;
+import clinicalstudypb.scheduling.domain.VisitRescheduleRequest;
+import clinicalstudypb.scheduling.infrastructure.ScheduledVisitScope;
 import clinicalstudypb.shared.CurrentActor;
+import clinicalstudypb.shared.ResourceNotFoundException;
 import clinicalstudypb.studies.application.StudyService;
 import clinicalstudypb.studies.domain.Study;
 import clinicalstudypb.users.application.UserService;
 import clinicalstudypb.visits.api.PlannedActivityResponse;
 import clinicalstudypb.visits.api.PlannedVisitResponse;
 import clinicalstudypb.visits.application.PlannedVisitLookup;
+import java.time.Instant;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
@@ -22,12 +27,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Monta, só para a conta autenticada, os estudos em que ela participa e suas visitas (RF17 e RF18).
+ * Monta, só para a conta autenticada, os estudos em que ela participa, suas visitas e as ações
+ * do participante sobre suas visitas futuras (RF17, RF18 e RF19).
  * A conta vem sempre do token: não há parâmetro que permita consultar outra pessoa.
  *
  * @author Allan Guilherme
+ * @author Lucas N. de Araújo
  * @since 2026-11-17
- * @version 0.0.1
+ * @version 0.0.2
  */
 @Service
 public class ParticipantSelfService {
@@ -41,16 +48,18 @@ public class ParticipantSelfService {
     private final CurrentActor currentActor;
     private final ParticipantQueryService participantQueryService;
     private final ScheduledVisitService scheduledVisitService;
+    private final VisitRescheduleService visitRescheduleService;
     private final StudyService studyService;
     private final UserService userService;
     private final PlannedVisitLookup plannedVisitLookup;
 
     /**
-     * Recebe as consultas públicas dos módulos usados na composição.
+     * Recebe as consultas e serviços públicos dos módulos usados na composição.
      *
      * @param currentActor conta autenticada na requisição
      * @param participantQueryService participações da conta
      * @param scheduledVisitService agendamentos das participações
+     * @param visitRescheduleService confirmação de presença e solicitações de reagendamento
      * @param studyService dados dos estudos
      * @param userService nome do pesquisador responsável
      * @param plannedVisitLookup nomes e visitas previstas do protocolo
@@ -58,12 +67,14 @@ public class ParticipantSelfService {
     public ParticipantSelfService(CurrentActor currentActor,
                                   ParticipantQueryService participantQueryService,
                                   ScheduledVisitService scheduledVisitService,
+                                  VisitRescheduleService visitRescheduleService,
                                   StudyService studyService,
                                   UserService userService,
                                   PlannedVisitLookup plannedVisitLookup) {
         this.currentActor = currentActor;
         this.participantQueryService = participantQueryService;
         this.scheduledVisitService = scheduledVisitService;
+        this.visitRescheduleService = visitRescheduleService;
         this.studyService = studyService;
         this.userService = userService;
         this.plannedVisitLookup = plannedVisitLookup;
@@ -96,7 +107,7 @@ public class ParticipantSelfService {
      * Lista as visitas da conta autenticada em todos os seus estudos, separadas em próximas
      * (ainda {@code SCHEDULED}, da mais antiga para a mais nova) e histórico de desfechos
      * ({@code DONE}, {@code ABSENT} e {@code CANCELLED}, da mais recente para a mais antiga),
-     * com as atividades previstas de cada visita na ordem do protocolo.
+     * com as atividades previstas de cada visita na ordem do protocolo e o estado de RF19.
      *
      * @return listas separadas de próximas visitas e histórico; ambas vazias sem inclusão
      */
@@ -109,21 +120,62 @@ public class ParticipantSelfService {
             return new ParticipantVisitsView(List.of(), List.of());
         }
         List<ScheduledVisit> visits = scheduledVisitService.listByParticipants(participantIds);
+        Map<Long, VisitRescheduleRequest> latestRequests = visitRescheduleService.findLatestByVisitIds(
+                visits.stream().map(ScheduledVisit::getId).toList());
         Map<Long, String> studyTitles = new HashMap<>();
         Map<Long, Map<Long, PlannedVisitResponse>> plannedVisitsByStudy = new HashMap<>();
         List<ParticipantVisitView> upcoming = visits.stream()
                 .filter(visit -> visit.getStatus() == ScheduledVisitStatus.SCHEDULED)
-                .map(visit -> toView(visit, studyTitles, plannedVisitsByStudy))
+                .map(visit -> toView(visit, latestRequests.get(visit.getId()), studyTitles, plannedVisitsByStudy))
                 .toList();
         List<ParticipantVisitView> history = visits.stream()
                 .filter(visit -> visit.getStatus() != ScheduledVisitStatus.SCHEDULED)
                 .sorted(MOST_RECENT_FIRST)
-                .map(visit -> toView(visit, studyTitles, plannedVisitsByStudy))
+                .map(visit -> toView(visit, latestRequests.get(visit.getId()), studyTitles, plannedVisitsByStudy))
                 .toList();
         return new ParticipantVisitsView(upcoming, history);
     }
 
+    /**
+     * Confirma de forma idempotente a presença prevista da conta autenticada em sua visita futura.
+     *
+     * @param visitId identificador da visita agendada
+     * @return visita atualizada na visão do aplicativo
+     */
+    @Transactional
+    public ParticipantVisitView confirmVisitPresence(Long visitId) {
+        ScheduledVisitScope owned = findOwnedVisitScopeOrThrow(visitId);
+        VisitRescheduleService.ConfirmedVisit confirmed = visitRescheduleService.confirmPresence(
+                owned.studyId(), owned.participantId(), visitId);
+        return toView(confirmed.visit(), confirmed.latestRescheduleRequest(), new HashMap<>(), new HashMap<>());
+    }
+
+    /**
+     * Abre uma solicitação de reagendamento para uma visita futura da conta autenticada.
+     *
+     * @param visitId identificador da visita agendada
+     * @param reason motivo obrigatório do pedido
+     * @param suggestedScheduledAt data e hora sugeridas opcionais
+     * @return solicitação persistida em estado {@code PENDING}
+     */
+    @Transactional
+    public VisitRescheduleRequest requestVisitReschedule(Long visitId,
+                                                         String reason,
+                                                         Instant suggestedScheduledAt) {
+        String normalizedReason = visitRescheduleService.validateReason(reason);
+        ScheduledVisitScope owned = findOwnedVisitScopeOrThrow(visitId);
+        return visitRescheduleService.createRequest(
+                owned.studyId(), owned.participantId(), visitId, normalizedReason, suggestedScheduledAt);
+    }
+
+    private ScheduledVisitScope findOwnedVisitScopeOrThrow(Long visitId) {
+        List<Long> participantIds = participantQueryService.findIdsByAccount(currentActor.userId());
+        return scheduledVisitService.findOwnedVisitScope(visitId, participantIds)
+                .orElseThrow(() -> new ResourceNotFoundException("Visita não encontrada: " + visitId));
+    }
+
     private ParticipantVisitView toView(ScheduledVisit visit,
+                                        VisitRescheduleRequest latestRequest,
                                         Map<Long, String> studyTitles,
                                         Map<Long, Map<Long, PlannedVisitResponse>> plannedVisitsByStudy) {
         String studyTitle = studyTitles.computeIfAbsent(visit.getStudyId(),
@@ -135,7 +187,7 @@ public class ParticipantSelfService {
         List<PlannedActivityResponse> activities = plannedVisit != null
                 ? plannedVisit.activities()
                 : List.of();
-        return new ParticipantVisitView(visit, studyTitle, plannedVisitName, activities);
+        return new ParticipantVisitView(visit, studyTitle, plannedVisitName, activities, latestRequest);
     }
 
     private Map<Long, PlannedVisitResponse> indexPlannedVisits(Long studyId) {

@@ -52,4 +52,15 @@ public class ParticipantQueryService implements ParticipantLookup {
     public List<Participant> listByAccount(Long userId) {
         return participantRepository.findAllByAccountOrderByIncludedAtDesc(userId);
     }
+
+    /**
+     * Lista apenas os identificadores de participação da conta autenticada (RF19).
+     *
+     * @param userId conta dona das candidaturas, vinda do token
+     * @return identificadores das participações da conta
+     */
+    @Transactional(readOnly = true)
+    public List<Long> findIdsByAccount(Long userId) {
+        return participantRepository.findIdsByAccount(userId);
+    }
 }

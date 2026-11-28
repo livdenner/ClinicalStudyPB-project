@@ -20,6 +20,7 @@ import clinicalstudypb.participants.application.ParticipantQueryService;
 import clinicalstudypb.participants.domain.Participant;
 import clinicalstudypb.participants.domain.ParticipantStatus;
 import clinicalstudypb.scheduling.application.ScheduledVisitService;
+import clinicalstudypb.scheduling.application.VisitRescheduleService;
 import clinicalstudypb.scheduling.domain.ScheduledVisit;
 import clinicalstudypb.scheduling.domain.ScheduledVisitStatus;
 import clinicalstudypb.shared.CurrentActor;
@@ -63,6 +64,8 @@ class ParticipantSelfServiceTest {
     @Mock
     private ScheduledVisitService scheduledVisitService;
     @Mock
+    private VisitRescheduleService visitRescheduleService;
+    @Mock
     private StudyService studyService;
     @Mock
     private UserService userService;
@@ -74,7 +77,7 @@ class ParticipantSelfServiceTest {
     @BeforeEach
     void setUp() {
         service = new ParticipantSelfService(currentActor, participantQueryService, scheduledVisitService,
-                studyService, userService, plannedVisitLookup);
+                visitRescheduleService, studyService, userService, plannedVisitLookup);
         when(currentActor.userId()).thenReturn(ACCOUNT);
     }
 
