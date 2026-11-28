@@ -1398,6 +1398,7 @@ paths:
                     results:
                       - visitId: 101
                         activityId: 15
+                        activityName: Aferição de pressão arterial
                         value: 120x80 mmHg
                         note: Medida após 5 minutos em repouso
                         recordedByUserId: 1
