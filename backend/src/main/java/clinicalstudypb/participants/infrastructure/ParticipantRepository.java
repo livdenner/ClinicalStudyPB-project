@@ -73,4 +73,17 @@ public interface ParticipantRepository extends JpaRepository<Participant, Long> 
     @Query("SELECT p FROM Participant p, Candidate c WHERE c.id = p.candidateId AND c.userId = :userId "
             + "ORDER BY p.includedAt DESC, p.id DESC")
     List<Participant> findAllByAccountOrderByIncludedAtDesc(@Param("userId") Long userId);
+
+    /**
+     * Consulta somente o estudo de uma participação caso ela pertença à conta informada,
+     * sem pré-carregar a entidade antes do bloqueio pessimista (RF20).
+     *
+     * @param participantId identificador da participação
+     * @param userId conta autenticada dona da candidatura
+     * @return identificador do estudo ou vazio
+     */
+    @Query("SELECT p.studyId FROM Participant p, Candidate c "
+            + "WHERE p.id = :participantId AND c.id = p.candidateId AND c.userId = :userId")
+    Optional<Long> findStudyIdByIdAndAccount(@Param("participantId") Long participantId,
+                                             @Param("userId") Long userId);
 }

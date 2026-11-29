@@ -16,6 +16,9 @@ public class WithdrawalConflictException extends RuntimeException {
     /** Estudo encerrado ou cancelado, somente leitura. */
     public static final String STUDY_READ_ONLY = "STUDY_READ_ONLY";
 
+    /** Já existe uma solicitação de retirada voluntária em aberto para a participação. */
+    public static final String WITHDRAWAL_REQUEST_ALREADY_PENDING = "WITHDRAWAL_REQUEST_ALREADY_PENDING";
+
     /** Código estável publicado no contrato. */
     private final String code;
 

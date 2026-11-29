@@ -9,7 +9,9 @@ import clinicalstudypb.participants.domain.InclusionConflictException;
 import clinicalstudypb.participants.domain.InvalidWithdrawalException;
 import clinicalstudypb.participants.domain.Participant;
 import clinicalstudypb.participants.domain.WithdrawalConflictException;
+import clinicalstudypb.participants.domain.WithdrawalRequestStatus;
 import clinicalstudypb.participants.infrastructure.ParticipantRepository;
+import clinicalstudypb.participants.infrastructure.WithdrawalRequestRepository;
 import clinicalstudypb.shared.CurrentActor;
 import clinicalstudypb.shared.ResourceNotFoundException;
 import clinicalstudypb.studies.application.StudyService;
@@ -40,6 +42,7 @@ public class ParticipantService implements ParticipantSchedulingLookup {
     private static final int MAX_WITHDRAWAL_REASON_LENGTH = 500;
 
     private final ParticipantRepository participantRepository;
+    private final WithdrawalRequestRepository withdrawalRequestRepository;
     private final StudyService studyService;
     private final CandidateService candidateService;
     private final SimulatedConsentService consentService;
@@ -51,6 +54,7 @@ public class ParticipantService implements ParticipantSchedulingLookup {
      * Recebe a persistência própria e os serviços públicos das dependências.
      *
      * @param participantRepository persistência interna de participantes
+     * @param withdrawalRequestRepository persistência de solicitações de retirada voluntária
      * @param studyService consulta e bloqueio públicos de estudos
      * @param candidateService consulta e bloqueio públicos de candidatos
      * @param consentService validação e bloqueio público do consentimento concedido
@@ -58,11 +62,14 @@ public class ParticipantService implements ParticipantSchedulingLookup {
      * @param currentActor autor autenticado da inclusão e da retirada
      * @param clock relógio UTC substituível em testes
      */
-    public ParticipantService(ParticipantRepository participantRepository, StudyService studyService,
+    public ParticipantService(ParticipantRepository participantRepository,
+                              WithdrawalRequestRepository withdrawalRequestRepository,
+                              StudyService studyService,
                               CandidateService candidateService, SimulatedConsentService consentService,
                               ParticipantWithdrawalVisits withdrawalVisits, CurrentActor currentActor,
                               @Qualifier("participantClock") Clock clock) {
         this.participantRepository = participantRepository;
+        this.withdrawalRequestRepository = withdrawalRequestRepository;
         this.studyService = studyService;
         this.candidateService = candidateService;
         this.consentService = consentService;
@@ -179,6 +186,9 @@ public class ParticipantService implements ParticipantSchedulingLookup {
                 studyId, participantId, actorId, withdrawnAt);
         participant.withdraw(normalizedReason, withdrawnAt, actorId, cancelledVisits);
         Participant saved = participantRepository.saveAndFlush(participant);
+        withdrawalRequestRepository.completePendingByParticipant(
+                studyId, participantId, actorId, withdrawnAt,
+                WithdrawalRequestStatus.PENDING, WithdrawalRequestStatus.COMPLETED);
         Candidate candidate = candidateService.get(studyId, saved.getCandidateId());
         return new ParticipantResult(saved, candidate.getName());
     }

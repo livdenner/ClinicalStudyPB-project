@@ -29,6 +29,7 @@ import clinicalstudypb.participants.domain.Participant;
 import clinicalstudypb.participants.domain.ParticipantStatus;
 import clinicalstudypb.participants.domain.WithdrawalConflictException;
 import clinicalstudypb.participants.infrastructure.ParticipantRepository;
+import clinicalstudypb.participants.infrastructure.WithdrawalRequestRepository;
 import clinicalstudypb.shared.CurrentActor;
 import clinicalstudypb.shared.ResourceNotFoundException;
 import clinicalstudypb.studies.application.StudyService;
@@ -70,6 +71,8 @@ class ParticipantServiceTest {
     @Mock
     private ParticipantRepository repository;
     @Mock
+    private WithdrawalRequestRepository withdrawalRequestRepository;
+    @Mock
     private StudyService studyService;
     @Mock
     private CandidateService candidateService;
@@ -85,8 +88,9 @@ class ParticipantServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new ParticipantService(repository, studyService, candidateService, consentService,
-                withdrawalVisits, currentActor, Clock.fixed(NOW, ZoneOffset.UTC));
+        service = new ParticipantService(repository, withdrawalRequestRepository, studyService,
+                candidateService, consentService, withdrawalVisits, currentActor,
+                Clock.fixed(NOW, ZoneOffset.UTC));
         candidate = new Candidate(3L, "Ana Silva", "ana silva", 42);
         ReflectionTestUtils.setField(candidate, "id", 7L);
         candidate.updateEligibilityStatus(EligibilityStatus.ELIGIBLE);
