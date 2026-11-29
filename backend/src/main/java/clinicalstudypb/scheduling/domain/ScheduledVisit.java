@@ -10,6 +10,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import java.time.Instant;
+import org.hibernate.annotations.OptimisticLock;
 
 /**
  * Agendamento individual de uma visita prevista do protocolo para um participante.
@@ -56,6 +57,10 @@ public class ScheduledVisit {
 
     @Column(name = "outcome_note", length = 500)
     private String outcomeNote;
+
+    @OptimisticLock(excluded = true)
+    @Column(name = "presence_confirmed_at")
+    private Instant presenceConfirmedAt;
 
     @Version
     @Column(nullable = false)
@@ -190,12 +195,38 @@ public class ScheduledVisit {
     }
 
     /**
+     * Retorna o instante em que o participante confirmou presença prevista, quando houver.
+     *
+     * @return instante da confirmação ou {@code null}
+     */
+    public Instant getPresenceConfirmedAt() {
+        return presenceConfirmedAt;
+    }
+
+    /**
      * Retorna a versão para controle de concorrência otimista e ETag.
      *
      * @return versão persistida
      */
     public Long getVersion() {
         return version;
+    }
+
+    /**
+     * Registra de forma idempotente a intenção de comparecimento sem alterar o estado nem a versão.
+     *
+     * @param confirmedAt instante da confirmação atribuído pelo servidor
+     * @return {@code true} quando a confirmação foi registrada agora; {@code false} se já existia
+     */
+    public boolean confirmPresence(Instant confirmedAt) {
+        if (status != ScheduledVisitStatus.SCHEDULED) {
+            throw new SchedulingConflictException("VISIT_OUTCOME_FINAL", "A visita já possui desfecho final.");
+        }
+        if (presenceConfirmedAt != null) {
+            return false;
+        }
+        presenceConfirmedAt = confirmedAt;
+        return true;
     }
 
     /**

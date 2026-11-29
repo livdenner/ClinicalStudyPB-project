@@ -3,11 +3,15 @@ package clinicalstudypb.scheduling.application;
 import clinicalstudypb.participants.application.ParticipantSchedulingLookup;
 import clinicalstudypb.participants.application.ParticipantSchedulingView;
 import clinicalstudypb.scheduling.domain.InvalidScheduledVisitException;
+import clinicalstudypb.scheduling.domain.RescheduleRequestStatus;
 import clinicalstudypb.scheduling.domain.ScheduledVisit;
 import clinicalstudypb.scheduling.domain.ScheduledVisitStatus;
 import clinicalstudypb.scheduling.domain.SchedulingConflictException;
 import clinicalstudypb.scheduling.domain.VisitOutcome;
+import clinicalstudypb.scheduling.domain.VisitRescheduleRequest;
 import clinicalstudypb.scheduling.infrastructure.ScheduledVisitRepository;
+import clinicalstudypb.scheduling.infrastructure.ScheduledVisitScope;
+import clinicalstudypb.scheduling.infrastructure.VisitRescheduleRequestRepository;
 import clinicalstudypb.shared.CurrentActor;
 import clinicalstudypb.shared.ResourceNotFoundException;
 import clinicalstudypb.studies.application.StudyService;
@@ -21,9 +25,11 @@ import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.Collection;
 import java.util.EnumSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -47,6 +53,7 @@ public class ScheduledVisitService {
     private static final String ACTIVE_UNIQUE_INDEX = "ux_scheduled_visit_active";
 
     private final ScheduledVisitRepository scheduledVisitRepository;
+    private final VisitRescheduleRequestRepository rescheduleRequestRepository;
     private final StudyService studyService;
     private final ParticipantSchedulingLookup participantSchedulingLookup;
     private final PlannedVisitLookup plannedVisitLookup;
@@ -57,6 +64,7 @@ public class ScheduledVisitService {
      * Constrói o serviço de agendamentos com suas dependências entre módulos.
      *
      * @param scheduledVisitRepository repositório de agendamentos
+     * @param rescheduleRequestRepository repositório de solicitações de reagendamento
      * @param studyService serviço público de estudos
      * @param participantSchedulingLookup consulta pública de participantes para agendamento
      * @param plannedVisitLookup consulta pública de visitas previstas
@@ -64,12 +72,14 @@ public class ScheduledVisitService {
      * @param clock relógio UTC de referência temporal
      */
     public ScheduledVisitService(ScheduledVisitRepository scheduledVisitRepository,
+                                 VisitRescheduleRequestRepository rescheduleRequestRepository,
                                  StudyService studyService,
                                  ParticipantSchedulingLookup participantSchedulingLookup,
                                  PlannedVisitLookup plannedVisitLookup,
                                  CurrentActor currentActor,
                                  @Qualifier("schedulingClock") Clock clock) {
         this.scheduledVisitRepository = scheduledVisitRepository;
+        this.rescheduleRequestRepository = rescheduleRequestRepository;
         this.studyService = studyService;
         this.participantSchedulingLookup = participantSchedulingLookup;
         this.plannedVisitLookup = plannedVisitLookup;
@@ -157,12 +167,17 @@ public class ScheduledVisitService {
         if (visit.getStatus() != ScheduledVisitStatus.SCHEDULED) {
             throw new SchedulingConflictException("VISIT_OUTCOME_FINAL", "A visita já possui desfecho final.");
         }
-        visit.registerOutcome(outcome.toStatus(), currentActor.userId(),
-                clock.instant().truncatedTo(ChronoUnit.MICROS), normalizedNote);
+        Instant occurredAt = clock.instant().truncatedTo(ChronoUnit.MICROS);
+        visit.registerOutcome(outcome.toStatus(), currentActor.userId(), occurredAt, normalizedNote);
         ScheduledVisit saved = scheduledVisitRepository.saveAndFlush(visit);
+        rescheduleRequestRepository.cancelPendingByVisit(
+                saved.getId(), occurredAt, RescheduleRequestStatus.PENDING, RescheduleRequestStatus.CANCELLED);
+        VisitRescheduleRequest latestRequest = rescheduleRequestRepository
+                .findFirstByScheduledVisitIdOrderByCreatedAtDescIdDesc(saved.getId())
+                .orElse(null);
         String plannedVisitName = plannedVisitLookup
                 .findNameByStudyAndId(studyId, saved.getPlannedVisitId()).orElse("");
-        return new ScheduledVisitResult(saved, participant.candidateName(), plannedVisitName);
+        return new ScheduledVisitResult(saved, participant.candidateName(), plannedVisitName, latestRequest);
     }
 
     /**
@@ -183,7 +198,10 @@ public class ScheduledVisitService {
         String plannedVisitName = plannedVisitLookup
                 .findNameByStudyAndId(studyId, visit.getPlannedVisitId())
                 .orElse("");
-        return new ScheduledVisitResult(visit, participant.candidateName(), plannedVisitName);
+        VisitRescheduleRequest latestRequest = rescheduleRequestRepository
+                .findFirstByScheduledVisitIdOrderByCreatedAtDescIdDesc(visit.getId())
+                .orElse(null);
+        return new ScheduledVisitResult(visit, participant.candidateName(), plannedVisitName, latestRequest);
     }
 
     /**
@@ -203,11 +221,13 @@ public class ScheduledVisitService {
             return List.of();
         }
         Map<Long, String> plannedVisitNames = plannedVisitLookup.findNamesByStudy(studyId);
+        Map<Long, VisitRescheduleRequest> latestRequests = findLatestRescheduleRequests(visits);
         return visits.stream()
                 .map(visit -> new ScheduledVisitResult(
                         visit,
                         participant.candidateName(),
-                        plannedVisitNames.getOrDefault(visit.getPlannedVisitId(), "")))
+                        plannedVisitNames.getOrDefault(visit.getPlannedVisitId(), ""),
+                        latestRequests.get(visit.getId())))
                 .toList();
     }
 
@@ -239,11 +259,13 @@ public class ScheduledVisitService {
         }
         Map<Long, String> participantNames = participantSchedulingLookup.findNamesByStudy(studyId);
         Map<Long, String> plannedVisitNames = plannedVisitLookup.findNamesByStudy(studyId);
+        Map<Long, VisitRescheduleRequest> latestRequests = findLatestRescheduleRequests(visits);
         return visits.stream()
                 .map(visit -> new ScheduledVisitResult(
                         visit,
                         participantNames.getOrDefault(visit.getParticipantId(), ""),
-                        plannedVisitNames.getOrDefault(visit.getPlannedVisitId(), "")))
+                        plannedVisitNames.getOrDefault(visit.getPlannedVisitId(), ""),
+                        latestRequests.get(visit.getId())))
                 .toList();
     }
 
@@ -331,6 +353,34 @@ public class ScheduledVisitService {
             return List.of();
         }
         return scheduledVisitRepository.findByParticipantIdInOrderByScheduledAtAscIdAsc(participantIds);
+    }
+
+    /**
+     * Localiza estudo e participação de uma visita apenas se pertencer à conta, sem pré-carregar entidade.
+     *
+     * @param visitId identificador da visita solicitada
+     * @param participantIds participações da conta autenticada
+     * @return escopo da visita pertencente à conta ou vazio
+     */
+    @Transactional(readOnly = true)
+    public Optional<ScheduledVisitScope> findOwnedVisitScope(Long visitId, Collection<Long> participantIds) {
+        if (participantIds.isEmpty()) {
+            return Optional.empty();
+        }
+        return scheduledVisitRepository.findScopeByIdAndParticipantIdIn(visitId, participantIds);
+    }
+
+    private Map<Long, VisitRescheduleRequest> findLatestRescheduleRequests(List<ScheduledVisit> visits) {
+        List<Long> visitIds = visits.stream().map(ScheduledVisit::getId).toList();
+        if (visitIds.isEmpty()) {
+            return Map.of();
+        }
+        Map<Long, VisitRescheduleRequest> latest = new LinkedHashMap<>();
+        for (VisitRescheduleRequest request : rescheduleRequestRepository
+                .findByScheduledVisitIdInOrderByCreatedAtDescIdDesc(visitIds)) {
+            latest.putIfAbsent(request.getScheduledVisitId(), request);
+        }
+        return latest;
     }
 
     private List<ScheduledVisit> findStudyVisits(Long studyId,

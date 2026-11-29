@@ -3,6 +3,7 @@ package clinicalstudypb.history.api;
 import clinicalstudypb.history.application.ParticipantHistoryVisitView;
 import clinicalstudypb.results.api.ActivityResultResponse;
 import clinicalstudypb.scheduling.api.ScheduledVisitResponse;
+import clinicalstudypb.scheduling.api.VisitRescheduleRequestSummaryResponse;
 import clinicalstudypb.scheduling.domain.ScheduledVisitStatus;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -27,11 +28,13 @@ import java.util.List;
  * @param outcomeByUserId autor do desfecho, quando houver
  * @param outcomeAt instante do desfecho, quando houver
  * @param outcomeNote observação ou justificativa do desfecho, quando houver
+ * @param presenceConfirmedAt instante da confirmação de presença prevista, quando houver
+ * @param rescheduleRequest resumo da solicitação de reagendamento mais recente, quando houver
  * @param version versão da visita para concorrência otimista
  * @param results resultados registrados, na ordem do protocolo
  * @author Allan Guilherme
  * @since 2026-11-19
- * @version 0.0.1
+ * @version 0.0.2
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 @Schema(name = "ParticipantHistoryVisit", requiredProperties = {
@@ -52,6 +55,8 @@ public record ParticipantHistoryVisitResponse(
         Long outcomeByUserId,
         Instant outcomeAt,
         String outcomeNote,
+        Instant presenceConfirmedAt,
+        VisitRescheduleRequestSummaryResponse rescheduleRequest,
         Long version,
         List<ActivityResultResponse> results) {
 
@@ -77,6 +82,8 @@ public record ParticipantHistoryVisitResponse(
                 visit.outcomeByUserId(),
                 visit.outcomeAt(),
                 visit.outcomeNote(),
+                visit.presenceConfirmedAt(),
+                visit.rescheduleRequest(),
                 visit.version(),
                 view.results());
     }
