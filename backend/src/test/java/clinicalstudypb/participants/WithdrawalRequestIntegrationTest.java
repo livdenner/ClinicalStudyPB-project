@@ -3,6 +3,9 @@ package clinicalstudypb.participants;
 import static org.hamcrest.Matchers.contains;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -13,10 +16,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import clinicalstudypb.candidates.domain.Candidate;
 import clinicalstudypb.candidates.domain.EligibilityStatus;
 import clinicalstudypb.consent.domain.ConsentDecision;
+import clinicalstudypb.studies.application.StudyWithdrawalRequestLifecycle;
 import clinicalstudypb.studies.domain.Study;
 import clinicalstudypb.studies.domain.StudyStatus;
 import clinicalstudypb.users.domain.User;
 import clinicalstudypb.users.domain.UserRole;
+import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -28,9 +33,12 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.transaction.IllegalTransactionStateException;
 
 /**
  * Verifica ponta a ponta sobre PostgreSQL real as regras do RF20 (T29.2): abertura de solicitação
@@ -46,6 +54,9 @@ class WithdrawalRequestIntegrationTest extends ParticipantIntegrationSupport {
 
     private static final String ME_WITHDRAWAL_REQUEST = "/api/me/studies/{participantId}/withdrawal-request";
     private static final String STUDY_WITHDRAWAL_REQUESTS = "/api/studies/{studyId}/withdrawal-requests";
+
+    @Autowired
+    private StudyWithdrawalRequestLifecycle withdrawalRequestLifecycle;
 
     @Test
     void participantRequestsWithdrawalWithAndWithoutReasonBlocksDuplicateAndSeesPendingInMeStudies()
@@ -324,34 +335,17 @@ class WithdrawalRequestIntegrationTest extends ParticipantIntegrationSupport {
     void concurrentWithdrawalRequestsAllowOnlyOnePendingRecord() throws Exception {
         Long participantId = includeSuccessfully(study.getId(), candidateId).get("id").asLong();
         String participantToken = participantTokenFor(candidateId);
-        CyclicBarrier barrier = new CyclicBarrier(2);
-        ExecutorService pool = Executors.newFixedThreadPool(2);
-        try {
-            List<Callable<Integer>> calls = List.of(
-                    () -> {
-                        barrier.await(5, TimeUnit.SECONDS);
-                        return requestWithdrawal(participantId, participantToken, "{\"reason\":\"A\"}")
-                                .andReturn().getResponse().getStatus();
-                    },
-                    () -> {
-                        barrier.await(5, TimeUnit.SECONDS);
-                        return requestWithdrawal(participantId, participantToken, "{\"reason\":\"B\"}")
-                                .andReturn().getResponse().getStatus();
-                    });
-            List<Future<Integer>> futures = pool.invokeAll(calls);
-            List<Integer> statuses = new ArrayList<>();
-            for (Future<Integer> future : futures) {
-                statuses.add(future.get(15, TimeUnit.SECONDS));
-            }
-            assertEquals(1L, statuses.stream().filter(code -> code == 201).count());
-            assertEquals(1L, statuses.stream().filter(code -> code == 409).count());
-            Integer pendingRows = jdbc.queryForObject(
-                    "SELECT COUNT(*) FROM withdrawal_requests WHERE participant_id = ? AND status = 'PENDING'",
-                    Integer.class, participantId);
-            assertEquals(1, pendingRows);
-        } finally {
-            pool.shutdownNow();
-        }
+        List<Integer> statuses = runTwoConcurrentCalls(
+                () -> requestWithdrawal(participantId, participantToken, "{\"reason\":\"A\"}")
+                        .andReturn().getResponse().getStatus(),
+                () -> requestWithdrawal(participantId, participantToken, "{\"reason\":\"B\"}")
+                        .andReturn().getResponse().getStatus());
+        assertEquals(1L, statuses.stream().filter(code -> code == 201).count());
+        assertEquals(1L, statuses.stream().filter(code -> code == 409).count());
+        Integer pendingRows = jdbc.queryForObject(
+                "SELECT COUNT(*) FROM withdrawal_requests WHERE participant_id = ? AND status = 'PENDING'",
+                Integer.class, participantId);
+        assertEquals(1, pendingRows);
     }
 
     @Test
@@ -360,6 +354,310 @@ class WithdrawalRequestIntegrationTest extends ParticipantIntegrationSupport {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.paths['/api/me/studies/{participantId}/withdrawal-request'].post").exists())
                 .andExpect(jsonPath("$.paths['/api/studies/{studyId}/withdrawal-requests'].get").exists());
+    }
+
+    @Test
+    void reasonBoundaryPasswordChangeBlockAndListQueryValidationAreEnforced() throws Exception {
+        Study largeStudy = openStudy("Estudo Fronteira RF20", 3);
+        Long cand1 = candidate(largeStudy, "Ana Fronteira", EligibilityStatus.ELIGIBLE, ConsentDecision.GRANTED);
+        Long cand2 = candidate(largeStudy, "Bruno Senha", EligibilityStatus.ELIGIBLE, ConsentDecision.GRANTED);
+        Long p1 = includeSuccessfully(largeStudy.getId(), cand1).get("id").asLong();
+        Long p2 = includeSuccessfully(largeStudy.getId(), cand2).get("id").asLong();
+        String exact500 = "x".repeat(500);
+
+        requestWithdrawal(p1, participantTokenFor(cand1), "{\"reason\":\"   " + exact500 + "   \"}")
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.reason").value(exact500));
+
+        Candidate secondCandidate = candidateRepository.findById(cand2).orElseThrow();
+        jdbc.update("UPDATE users SET activation_pending = true WHERE id = ?", secondCandidate.getUserId());
+        String restrictedToken = participantTokenFor(cand2);
+        requestWithdrawal(p2, restrictedToken, "{\"reason\":\"Bloqueado\"}")
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("PASSWORD_CHANGE_REQUIRED"));
+        assertEquals(0, jdbc.queryForObject(
+                "SELECT COUNT(*) FROM withdrawal_requests WHERE participant_id = ?", Integer.class, p2));
+
+        mockMvc.perform(get(STUDY_WITHDRAWAL_REQUESTS, largeStudy.getId()))
+                .andExpect(status().isUnauthorized());
+
+        mockMvc.perform(get(STUDY_WITHDRAWAL_REQUESTS, largeStudy.getId())
+                        .param("status", "INVALID")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(researcherToken)))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void rf16WithdrawalCompletesOnlyTargetParticipantAndWorksWithoutVoluntaryRequest() throws Exception {
+        Study largeStudy = openStudy("Estudo Isolamento RF20", 4);
+        Long c1 = candidate(largeStudy, "Ana Alvo", EligibilityStatus.ELIGIBLE, ConsentDecision.GRANTED);
+        Long c2 = candidate(largeStudy, "Bruno Intacto", EligibilityStatus.ELIGIBLE, ConsentDecision.GRANTED);
+        Long c3 = candidate(largeStudy, "Carla Direta", EligibilityStatus.ELIGIBLE, ConsentDecision.GRANTED);
+        Long p1 = includeSuccessfully(largeStudy.getId(), c1).get("id").asLong();
+        Long p2 = includeSuccessfully(largeStudy.getId(), c2).get("id").asLong();
+        Long p3 = includeSuccessfully(largeStudy.getId(), c3).get("id").asLong();
+        transition(largeStudy.getId(), StudyStatus.EXECUTION, StudyStatus.RECRUITMENT).andExpect(status().isOk());
+
+        Long plannedVisitId = jdbc.queryForObject(
+                "SELECT id FROM planned_visits WHERE study_id = ? LIMIT 1", Long.class, largeStudy.getId());
+        scheduleVisit(largeStudy.getId(), p1, plannedVisitId, "2027-06-01T09:00:00-03:00");
+        scheduleVisit(largeStudy.getId(), p2, plannedVisitId, "2027-06-02T09:00:00-03:00");
+
+        long req1 = createRequestId(p1, participantTokenFor(c1), "Pedido Ana");
+        long req2 = createRequestId(p2, participantTokenFor(c2), "Pedido Bruno");
+
+        when(clock.instant()).thenReturn(Instant.parse("2027-03-01T12:00:00Z"));
+        withdrawViaRf16(largeStudy.getId(), p1, "Efetivação Ana")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.withdrawal.cancelledVisitCount").value(1));
+
+        withdrawViaRf16(largeStudy.getId(), p3, "Retirada direta sem pedido")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("WITHDRAWN"));
+
+        assertEquals("COMPLETED", jdbc.queryForObject(
+                "SELECT status FROM withdrawal_requests WHERE id = ?", String.class, req1));
+        assertPendingAndUnresolved(req2);
+        assertEquals("ACTIVE", jdbc.queryForObject(
+                "SELECT status FROM participants WHERE id = ?", String.class, p2));
+        assertEquals("SCHEDULED", jdbc.queryForObject(
+                "SELECT status FROM scheduled_visits WHERE participant_id = ?", String.class, p2));
+    }
+
+    @Test
+    void rf16IntegrationRollsBackAtomicallyOnRequestCompletionOrVisitCancellationFailure() throws Exception {
+        Long participantId = includeSuccessfully(study.getId(), candidateId).get("id").asLong();
+        String participantToken = participantTokenFor(candidateId);
+        transition(study.getId(), StudyStatus.EXECUTION, StudyStatus.RECRUITMENT).andExpect(status().isOk());
+
+        Long plannedVisitId = jdbc.queryForObject(
+                "SELECT id FROM planned_visits WHERE study_id = ? LIMIT 1", Long.class, study.getId());
+        Long visitId = scheduleVisit(study.getId(), participantId, plannedVisitId, "2027-06-01T09:00:00-03:00");
+        long requestId = createRequestId(participantId, participantToken, "Pedido atômico");
+
+        when(clock.instant()).thenReturn(Instant.parse("2027-03-01T12:00:00Z"));
+        try {
+            jdbc.execute("""
+                    CREATE FUNCTION test_fail_wr_complete() RETURNS trigger LANGUAGE plpgsql AS $$
+                    BEGIN
+                        RAISE EXCEPTION 'falha simulada ao concluir pedido RF20' USING ERRCODE = 'check_violation';
+                    END $$""");
+            jdbc.execute("CREATE TRIGGER test_fail_wr_complete AFTER UPDATE ON withdrawal_requests "
+                    + "FOR EACH STATEMENT EXECUTE FUNCTION test_fail_wr_complete()");
+            withdrawViaRf16(study.getId(), participantId, "Efetivação com erro")
+                    .andExpect(status().isConflict());
+        } finally {
+            jdbc.execute("DROP TRIGGER IF EXISTS test_fail_wr_complete ON withdrawal_requests");
+            jdbc.execute("DROP FUNCTION IF EXISTS test_fail_wr_complete()");
+        }
+        assertEquals("ACTIVE", jdbc.queryForObject(
+                "SELECT status FROM participants WHERE id = ?", String.class, participantId));
+        assertEquals("SCHEDULED", jdbc.queryForObject(
+                "SELECT status FROM scheduled_visits WHERE id = ?", String.class, visitId));
+        assertEquals(0L, jdbc.queryForObject(
+                "SELECT version FROM scheduled_visits WHERE id = ?", Long.class, visitId));
+        assertPendingAndUnresolved(requestId);
+
+        try {
+            jdbc.execute("""
+                    CREATE FUNCTION test_fail_visit_cancel_rf20() RETURNS trigger LANGUAGE plpgsql AS $$
+                    BEGIN
+                        RAISE EXCEPTION 'falha simulada nas visitas' USING ERRCODE = 'check_violation';
+                    END $$""");
+            jdbc.execute("CREATE TRIGGER test_fail_visit_cancel_rf20 AFTER UPDATE ON scheduled_visits "
+                    + "FOR EACH STATEMENT EXECUTE FUNCTION test_fail_visit_cancel_rf20()");
+            withdrawViaRf16(study.getId(), participantId, "Efetivação com erro em visitas")
+                    .andExpect(status().isConflict());
+        } finally {
+            jdbc.execute("DROP TRIGGER IF EXISTS test_fail_visit_cancel_rf20 ON scheduled_visits");
+            jdbc.execute("DROP FUNCTION IF EXISTS test_fail_visit_cancel_rf20()");
+        }
+        assertEquals("ACTIVE", jdbc.queryForObject(
+                "SELECT status FROM participants WHERE id = ?", String.class, participantId));
+        assertPendingAndUnresolved(requestId);
+
+        withdrawViaRf16(study.getId(), participantId, "Efetivação concluída")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.withdrawal.cancelledVisitCount").value(1));
+        assertEquals("COMPLETED", jdbc.queryForObject(
+                "SELECT status FROM withdrawal_requests WHERE id = ?", String.class, requestId));
+    }
+
+    @Test
+    void studyLifecycleEnforcesMandatoryTxPreservesCompletedAndIsolatesOtherStudies() throws Exception {
+        Study studyA = openStudy("Estudo A Ciclo RF20", 3);
+        Study studyB = openStudy("Estudo B Isolado RF20", 2);
+        Long candA1 = candidate(studyA, "Ana Concluída", EligibilityStatus.ELIGIBLE, ConsentDecision.GRANTED);
+        Long candA2 = candidate(studyA, "Bruno Pendente", EligibilityStatus.ELIGIBLE, ConsentDecision.GRANTED);
+        Long candB1 = candidate(studyB, "Carla Outro", EligibilityStatus.ELIGIBLE, ConsentDecision.GRANTED);
+        Long pA1 = includeSuccessfully(studyA.getId(), candA1).get("id").asLong();
+        Long pA2 = includeSuccessfully(studyA.getId(), candA2).get("id").asLong();
+        Long pB1 = includeSuccessfully(studyB.getId(), candB1).get("id").asLong();
+
+        transition(studyA.getId(), StudyStatus.EXECUTION, StudyStatus.RECRUITMENT).andExpect(status().isOk());
+        Long plannedVisitA = jdbc.queryForObject(
+                "SELECT id FROM planned_visits WHERE study_id = ? LIMIT 1", Long.class, studyA.getId());
+        Long openVisit = scheduleVisit(studyA.getId(), pA2, plannedVisitA, "2027-06-01T09:00:00-03:00");
+
+        long completedReq = createRequestId(pA1, participantTokenFor(candA1), "Já vai concluir");
+        withdrawViaRf16(studyA.getId(), pA1, "Retirada prévia").andExpect(status().isOk());
+        long pendingReqA = createRequestId(pA2, participantTokenFor(candA2), "Pendente A");
+        long pendingReqB = createRequestId(pB1, participantTokenFor(candB1), "Pendente B");
+
+        assertThrows(IllegalTransactionStateException.class,
+                () -> withdrawalRequestLifecycle.cancelPendingWithdrawalRequests(
+                        studyA.getId(), researcher.getId(), NOW));
+        assertPendingAndUnresolved(pendingReqA);
+
+        transition(studyA.getId(), StudyStatus.CLOSED, StudyStatus.EXECUTION)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("STUDY_HAS_SCHEDULED_VISITS"));
+        assertPendingAndUnresolved(pendingReqA);
+
+        jdbc.update("UPDATE scheduled_visits SET status = 'DONE', version = 1 WHERE id = ?", openVisit);
+        transition(studyA.getId(), StudyStatus.CLOSED, StudyStatus.EXECUTION).andExpect(status().isOk());
+
+        assertCancelledByResearcher(pendingReqA);
+        assertEquals("COMPLETED", jdbc.queryForObject(
+                "SELECT status FROM withdrawal_requests WHERE id = ?", String.class, completedReq));
+        assertPendingAndUnresolved(pendingReqB);
+    }
+
+    @Test
+    void concurrentVoluntaryRequestAgainstRf16NeverLeavesPendingRequestForWithdrawnParticipant() throws Exception {
+        Long participantId = includeSuccessfully(study.getId(), candidateId).get("id").asLong();
+        String participantToken = participantTokenFor(candidateId);
+        transition(study.getId(), StudyStatus.EXECUTION, StudyStatus.RECRUITMENT).andExpect(status().isOk());
+
+        List<Integer> statuses = runTwoConcurrentCalls(
+                () -> requestWithdrawal(participantId, participantToken, "{\"reason\":\"Corrida RF20\"}")
+                        .andReturn().getResponse().getStatus(),
+                () -> withdrawViaRf16(study.getId(), participantId, "Corrida RF16")
+                        .andReturn().getResponse().getStatus());
+        int rf20Status = statuses.get(0);
+        int rf16Status = statuses.get(1);
+
+        assertEquals(200, rf16Status);
+        assertTrue(rf20Status == 201 || rf20Status == 409);
+        assertEquals("WITHDRAWN", jdbc.queryForObject(
+                "SELECT status FROM participants WHERE id = ?", String.class, participantId));
+        assertEquals(0, jdbc.queryForObject(
+                "SELECT COUNT(*) FROM withdrawal_requests WHERE participant_id = ? AND status = 'PENDING'",
+                Integer.class, participantId));
+        int totalRows = jdbc.queryForObject(
+                "SELECT COUNT(*) FROM withdrawal_requests WHERE participant_id = ?", Integer.class, participantId);
+        if (rf20Status == 201) {
+            assertEquals(1, totalRows);
+            assertEquals("COMPLETED", jdbc.queryForObject(
+                    "SELECT status FROM withdrawal_requests WHERE participant_id = ?", String.class, participantId));
+        } else {
+            assertEquals(0, totalRows);
+        }
+    }
+
+    @Test
+    void concurrentVoluntaryRequestAgainstStudyCancellationNeverLeavesPendingRequestInCancelledStudy()
+            throws Exception {
+        Long participantId = includeSuccessfully(study.getId(), candidateId).get("id").asLong();
+        String participantToken = participantTokenFor(candidateId);
+
+        List<Integer> statuses = runTwoConcurrentCalls(
+                () -> requestWithdrawal(participantId, participantToken, "{\"reason\":\"Corrida cancelamento\"}")
+                        .andReturn().getResponse().getStatus(),
+                () -> transition(study.getId(), StudyStatus.CANCELLED, StudyStatus.RECRUITMENT)
+                        .andReturn().getResponse().getStatus());
+        int rf20Status = statuses.get(0);
+        int cancelStatus = statuses.get(1);
+
+        assertEquals(200, cancelStatus);
+        assertTrue(rf20Status == 201 || rf20Status == 409);
+        assertEquals(0, jdbc.queryForObject(
+                "SELECT COUNT(*) FROM withdrawal_requests WHERE participant_id = ? AND status = 'PENDING'",
+                Integer.class, participantId));
+        int totalRows = jdbc.queryForObject(
+                "SELECT COUNT(*) FROM withdrawal_requests WHERE participant_id = ?", Integer.class, participantId);
+        if (rf20Status == 201) {
+            assertEquals(1, totalRows);
+            assertEquals("CANCELLED", jdbc.queryForObject(
+                    "SELECT status FROM withdrawal_requests WHERE participant_id = ?", String.class, participantId));
+        } else {
+            assertEquals(0, totalRows);
+        }
+    }
+
+    @Test
+    void databaseConstraintsRejectInvalidStatusBlankReasonAndInconsistentResolutionMetadata() throws Exception {
+        Long participantId = includeSuccessfully(study.getId(), candidateId).get("id").asLong();
+        Timestamp ts = Timestamp.from(NOW);
+
+        assertThrows(DataIntegrityViolationException.class, () -> jdbc.update(
+                "INSERT INTO withdrawal_requests (study_id, participant_id, status, requested_at) "
+                        + "VALUES (?, ?, 'DECLINED', ?)", study.getId(), participantId, ts));
+
+        assertThrows(DataIntegrityViolationException.class, () -> jdbc.update(
+                "INSERT INTO withdrawal_requests (study_id, participant_id, status, reason, requested_at) "
+                        + "VALUES (?, ?, 'PENDING', '   ', ?)", study.getId(), participantId, ts));
+
+        assertThrows(DataIntegrityViolationException.class, () -> jdbc.update(
+                "INSERT INTO withdrawal_requests (study_id, participant_id, status, requested_at, "
+                        + "resolved_by_user_id, resolved_at) VALUES (?, ?, 'PENDING', ?, ?, ?)",
+                study.getId(), participantId, ts, coordinator.getId(), ts));
+
+        assertThrows(DataIntegrityViolationException.class, () -> jdbc.update(
+                "INSERT INTO withdrawal_requests (study_id, participant_id, status, requested_at) "
+                        + "VALUES (?, ?, 'COMPLETED', ?)", study.getId(), participantId, ts));
+    }
+
+    private void assertPendingAndUnresolved(long requestId) {
+        var row = jdbc.queryForMap(
+                "SELECT status, resolved_by_user_id, resolved_at FROM withdrawal_requests WHERE id = ?",
+                requestId);
+        assertEquals("PENDING", row.get("status"));
+        assertNull(row.get("resolved_by_user_id"));
+        assertNull(row.get("resolved_at"));
+    }
+
+    private Long scheduleVisit(Long targetStudyId, Long participantId, Long plannedVisitId, String scheduledAt)
+            throws Exception {
+        String body = mockMvc.perform(post(studyPath(targetStudyId) + "/participants/" + participantId + "/visits")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(coordinatorToken))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "plannedVisitId", plannedVisitId,
+                                "scheduledAt", scheduledAt))))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        return objectMapper.readTree(body).path("id").asLong();
+    }
+
+    private ResultActions withdrawViaRf16(Long targetStudyId, Long participantId, String reason) throws Exception {
+        return mockMvc.perform(post(studyPath(targetStudyId) + "/participants/" + participantId + "/withdrawal")
+                .header(HttpHeaders.AUTHORIZATION, bearer(coordinatorToken))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of("reason", reason))));
+    }
+
+    private List<Integer> runTwoConcurrentCalls(Callable<Integer> first, Callable<Integer> second) throws Exception {
+        CyclicBarrier barrier = new CyclicBarrier(2);
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        try {
+            List<Future<Integer>> futures = pool.invokeAll(List.of(
+                    () -> {
+                        barrier.await(5, TimeUnit.SECONDS);
+                        return first.call();
+                    },
+                    () -> {
+                        barrier.await(5, TimeUnit.SECONDS);
+                        return second.call();
+                    }));
+            List<Integer> statuses = new ArrayList<>();
+            for (Future<Integer> future : futures) {
+                statuses.add(future.get(15, TimeUnit.SECONDS));
+            }
+            return statuses;
+        } finally {
+            pool.shutdownNow();
+        }
     }
 
     private void assertCancelledByResearcher(long requestId) {

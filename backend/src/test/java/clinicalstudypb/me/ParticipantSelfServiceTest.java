@@ -20,6 +20,8 @@ import clinicalstudypb.participants.application.ParticipantQueryService;
 import clinicalstudypb.participants.application.WithdrawalRequestService;
 import clinicalstudypb.participants.domain.Participant;
 import clinicalstudypb.participants.domain.ParticipantStatus;
+import clinicalstudypb.participants.domain.WithdrawalRequest;
+import clinicalstudypb.participants.domain.WithdrawalRequestStatus;
 import clinicalstudypb.scheduling.application.ScheduledVisitService;
 import clinicalstudypb.scheduling.domain.ScheduledVisit;
 import clinicalstudypb.scheduling.domain.ScheduledVisitStatus;
@@ -35,6 +37,7 @@ import clinicalstudypb.visits.application.PlannedVisitLookup;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -149,7 +152,31 @@ class ParticipantSelfServiceTest {
         assertTrue(visits.upcoming().isEmpty());
         assertTrue(visits.history().isEmpty());
         assertTrue(service.listStudies().isEmpty());
-        verifyNoInteractions(scheduledVisitService, studyService, userService, plannedVisitLookup);
+        verifyNoInteractions(scheduledVisitService, studyService, userService, plannedVisitLookup,
+                withdrawalRequestService);
+    }
+
+    @Test
+    void studiesAttachLatestWithdrawalRequestInBatchAndDelegateVoluntaryWithdrawal() {
+        Participant active = participant(1L, 10L);
+        WithdrawalRequest pending = new WithdrawalRequest(10L, 1L, "Mudança", INCLUDED.plusSeconds(30));
+        ReflectionTestUtils.setField(pending, "id", 88L);
+        when(participantQueryService.listByAccount(ACCOUNT)).thenReturn(List.of(active));
+        when(studyService.getStudy(10L)).thenReturn(study(10L, "Estudo A", 7L));
+        when(userService.getUser(7L)).thenReturn(new User("Paula", "paula@test.local", "hash", UserRole.RESEARCHER));
+        when(plannedVisitLookup.findByStudy(10L)).thenReturn(List.of());
+        when(withdrawalRequestService.findLatestByParticipantIds(List.of(1L))).thenReturn(Map.of(1L, pending));
+        when(withdrawalRequestService.requestVoluntaryWithdrawal(1L, "Mudança")).thenReturn(pending);
+
+        List<ParticipantStudyView> studies = service.listStudies();
+        ParticipantStudyResponse response = ParticipantStudyResponse.from(studies.get(0));
+        assertSame(pending, studies.get(0).latestWithdrawalRequest());
+        assertEquals(88L, response.withdrawalRequest().id());
+        assertEquals(WithdrawalRequestStatus.PENDING, response.withdrawalRequest().status());
+        assertEquals("Mudança", response.withdrawalRequest().reason());
+        assertSame(pending, service.requestVoluntaryWithdrawal(1L, "Mudança"));
+        verify(withdrawalRequestService).findLatestByParticipantIds(List.of(1L));
+        verify(withdrawalRequestService).requestVoluntaryWithdrawal(1L, "Mudança");
     }
 
     @Test

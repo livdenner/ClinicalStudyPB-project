@@ -7,14 +7,17 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import clinicalstudypb.me.api.ParticipantWithdrawalRequestViewResponse;
 import clinicalstudypb.participants.application.ParticipantService;
 import clinicalstudypb.participants.application.ParticipantWithdrawalRequestStudyLifecycle;
 import clinicalstudypb.participants.application.WithdrawalRequestResult;
 import clinicalstudypb.participants.application.WithdrawalRequestService;
+import clinicalstudypb.participants.domain.InvalidWithdrawalException;
 import clinicalstudypb.participants.domain.Participant;
 import clinicalstudypb.participants.domain.WithdrawalConflictException;
 import clinicalstudypb.participants.domain.WithdrawalRequest;
@@ -38,6 +41,10 @@ import org.hibernate.exception.ConstraintViolationException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -196,6 +203,149 @@ class WithdrawalRequestServiceTest {
         adapter.cancelPendingWithdrawalRequests(10L, 77L, STORED);
         verify(withdrawalRequestRepository).cancelPendingByStudy(
                 10L, 77L, STORED, WithdrawalRequestStatus.PENDING, WithdrawalRequestStatus.CANCELLED);
+    }
+
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(strings = {"", "   ", "\t\n"})
+    void requestVoluntaryWithdrawalNormalizesNullOrBlankReasonToNull(String rawReason) {
+        prepareActiveStudyAndParticipant(StudyStatus.RECRUITMENT);
+        when(withdrawalRequestRepository.existsByParticipantIdAndStatus(5L, WithdrawalRequestStatus.PENDING))
+                .thenReturn(false);
+        when(withdrawalRequestRepository.saveAndFlush(any(WithdrawalRequest.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        WithdrawalRequest saved = service.requestVoluntaryWithdrawal(5L, rawReason);
+
+        assertNull(saved.getReason());
+    }
+
+    @Test
+    void requestVoluntaryWithdrawalAcceptsExactFiveHundredCharsAndRejectsLongerBeforeLocking() {
+        String exactReason = "a".repeat(500);
+        prepareActiveStudyAndParticipant(StudyStatus.PLANNING);
+        when(withdrawalRequestRepository.existsByParticipantIdAndStatus(5L, WithdrawalRequestStatus.PENDING))
+                .thenReturn(false);
+        when(withdrawalRequestRepository.saveAndFlush(any(WithdrawalRequest.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        WithdrawalRequest saved = service.requestVoluntaryWithdrawal(5L, "  " + exactReason + "  ");
+        assertEquals(exactReason, saved.getReason());
+
+        assertThrows(InvalidWithdrawalException.class,
+                () -> service.requestVoluntaryWithdrawal(5L, "a".repeat(501)));
+    }
+
+    @Test
+    void requestVoluntaryWithdrawalRejectsMissingOwnershipWithoutLockingStudy() {
+        when(currentActor.userId()).thenReturn(99L);
+        when(participantRepository.findStudyIdByIdAndAccount(5L, 99L)).thenReturn(Optional.empty());
+
+        assertThrows(ResourceNotFoundException.class, () -> service.requestVoluntaryWithdrawal(5L, "Motivo"));
+        verifyNoInteractions(studyService, withdrawalRequestRepository);
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = StudyStatus.class, names = {"PLANNING", "RECRUITMENT", "EXECUTION"})
+    void requestVoluntaryWithdrawalAllowsAllWritableStudyStatuses(StudyStatus status) {
+        prepareActiveStudyAndParticipant(status);
+        when(withdrawalRequestRepository.existsByParticipantIdAndStatus(5L, WithdrawalRequestStatus.PENDING))
+                .thenReturn(false);
+        when(withdrawalRequestRepository.saveAndFlush(any(WithdrawalRequest.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        WithdrawalRequest saved = service.requestVoluntaryWithdrawal(5L, "Motivo");
+        assertEquals(WithdrawalRequestStatus.PENDING, saved.getStatus());
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = StudyStatus.class, names = {"CLOSED", "CANCELLED"})
+    void requestVoluntaryWithdrawalRejectsReadOnlyStudyStatuses(StudyStatus status) {
+        prepareActiveStudyAndParticipant(status);
+
+        WithdrawalConflictException conflict = assertThrows(WithdrawalConflictException.class,
+                () -> service.requestVoluntaryWithdrawal(5L, "Motivo"));
+
+        assertEquals(WithdrawalConflictException.STUDY_READ_ONLY, conflict.getCode());
+        verifyNoInteractions(withdrawalRequestRepository);
+    }
+
+    @Test
+    void requestVoluntaryWithdrawalRejectsAlreadyWithdrawnParticipant() {
+        Study study = studyInStatus(10L, StudyStatus.EXECUTION);
+        Participant withdrawn = new Participant(10L, 20L, 30L, STORED);
+        withdrawn.withdraw("Retirado", STORED, 7L, 0);
+        when(currentActor.userId()).thenReturn(99L);
+        when(participantRepository.findStudyIdByIdAndAccount(5L, 99L)).thenReturn(Optional.of(10L));
+        when(studyService.lockForParticipantWithdrawal(10L)).thenReturn(study);
+        when(participantRepository.findByIdAndStudyIdForUpdate(5L, 10L)).thenReturn(Optional.of(withdrawn));
+
+        WithdrawalConflictException conflict = assertThrows(WithdrawalConflictException.class,
+                () -> service.requestVoluntaryWithdrawal(5L, "Motivo"));
+
+        assertEquals(WithdrawalConflictException.PARTICIPANT_ALREADY_WITHDRAWN, conflict.getCode());
+        verifyNoInteractions(withdrawalRequestRepository);
+    }
+
+    @Test
+    void requestVoluntaryWithdrawalRejectsExistingPendingRequest() {
+        prepareActiveStudyAndParticipant(StudyStatus.EXECUTION);
+        when(withdrawalRequestRepository.existsByParticipantIdAndStatus(5L, WithdrawalRequestStatus.PENDING))
+                .thenReturn(true);
+
+        WithdrawalConflictException conflict = assertThrows(WithdrawalConflictException.class,
+                () -> service.requestVoluntaryWithdrawal(5L, "Motivo"));
+
+        assertEquals(WithdrawalConflictException.WITHDRAWAL_REQUEST_ALREADY_PENDING, conflict.getCode());
+        verify(withdrawalRequestRepository, never()).saveAndFlush(any(WithdrawalRequest.class));
+    }
+
+    @ParameterizedTest
+    @ValueSource(longs = {0L, -1L, -99L})
+    void listByStudyRejectsNonPositiveParticipantIdBeforeQuerying(long invalidParticipantId) {
+        assertThrows(InvalidWithdrawalException.class,
+                () -> service.listByStudy(10L, null, invalidParticipantId));
+        verifyNoInteractions(studyService, participantService, withdrawalRequestRepository);
+    }
+
+    @Test
+    void listByStudySupportsAllFilterCombinationsAndSkipsNameLookupWhenEmpty() {
+        when(withdrawalRequestRepository.findByStudyId(10L)).thenReturn(List.of());
+        assertTrue(service.listByStudy(10L, null, null).isEmpty());
+        verify(studyService).getStudy(10L);
+        verify(participantService, never()).findNamesByStudy(10L);
+
+        WithdrawalRequest pending = request(1L, 10L, 5L, WithdrawalRequestStatus.PENDING, STORED);
+        when(withdrawalRequestRepository.findByStudyIdAndStatus(10L, WithdrawalRequestStatus.PENDING))
+                .thenReturn(List.of(pending));
+        when(participantService.findNamesByStudy(10L)).thenReturn(Map.of());
+        List<WithdrawalRequestResult> byStatus = service.listByStudy(10L, WithdrawalRequestStatus.PENDING, null);
+        assertEquals(1, byStatus.size());
+        assertEquals("", byStatus.get(0).participantName());
+
+        when(withdrawalRequestRepository.findByStudyIdAndParticipantId(10L, 5L))
+                .thenReturn(List.of(pending));
+        assertEquals(1, service.listByStudy(10L, null, 5L).size());
+        verify(participantService).get(10L, 5L);
+
+        when(withdrawalRequestRepository.findByStudyIdAndParticipantIdAndStatus(
+                10L, 5L, WithdrawalRequestStatus.COMPLETED)).thenReturn(List.of());
+        assertTrue(service.listByStudy(10L, WithdrawalRequestStatus.COMPLETED, 5L).isEmpty());
+    }
+
+    @Test
+    void participantViewResponseReturnsNullForMissingRequest() {
+        assertNull(ParticipantWithdrawalRequestViewResponse.from(null));
+    }
+
+    private void prepareActiveStudyAndParticipant(StudyStatus status) {
+        Study study = studyInStatus(10L, status);
+        Participant participant = new Participant(10L, 20L, 30L, STORED);
+        ReflectionTestUtils.setField(participant, "id", 5L);
+        when(currentActor.userId()).thenReturn(99L);
+        when(participantRepository.findStudyIdByIdAndAccount(5L, 99L)).thenReturn(Optional.of(10L));
+        when(studyService.lockForParticipantWithdrawal(10L)).thenReturn(study);
+        when(participantRepository.findByIdAndStudyIdForUpdate(5L, 10L)).thenReturn(Optional.of(participant));
     }
 
     private static Study studyInStatus(Long id, StudyStatus status) {

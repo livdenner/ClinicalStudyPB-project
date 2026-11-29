@@ -28,6 +28,7 @@ import clinicalstudypb.participants.domain.InvalidWithdrawalException;
 import clinicalstudypb.participants.domain.Participant;
 import clinicalstudypb.participants.domain.ParticipantStatus;
 import clinicalstudypb.participants.domain.WithdrawalConflictException;
+import clinicalstudypb.participants.domain.WithdrawalRequestStatus;
 import clinicalstudypb.participants.infrastructure.ParticipantRepository;
 import clinicalstudypb.participants.infrastructure.WithdrawalRequestRepository;
 import clinicalstudypb.shared.CurrentActor;
@@ -246,11 +247,14 @@ class ParticipantServiceTest {
 
         ParticipantResult result = service.withdraw(3L, 12L, "  Mudou de cidade  ");
 
-        InOrder order = inOrder(studyService, repository, withdrawalVisits);
+        InOrder order = inOrder(studyService, repository, withdrawalVisits, withdrawalRequestRepository);
         order.verify(studyService).lockForParticipantWithdrawal(3L);
         order.verify(repository).findByIdAndStudyIdForUpdate(12L, 3L);
         order.verify(withdrawalVisits).cancelFutureScheduledVisits(3L, 12L, 9L, STORED_TIME);
         order.verify(repository).saveAndFlush(participant);
+        order.verify(withdrawalRequestRepository).completePendingByParticipant(
+                3L, 12L, 9L, STORED_TIME,
+                WithdrawalRequestStatus.PENDING, WithdrawalRequestStatus.COMPLETED);
         assertSame(participant, result.participant());
         assertEquals("Ana Silva", result.candidateName());
         assertEquals(ParticipantStatus.WITHDRAWN, participant.getStatus());
@@ -379,6 +383,7 @@ class ParticipantServiceTest {
 
         assertFalse(participant.isWithdrawn());
         verify(repository, never()).saveAndFlush(any(Participant.class));
+        verifyNoInteractions(withdrawalRequestRepository);
     }
 
     @Test
@@ -408,7 +413,7 @@ class ParticipantServiceTest {
     }
 
     private void assertNoWithdrawalWrite() {
-        verifyNoInteractions(withdrawalVisits, currentActor);
+        verifyNoInteractions(withdrawalVisits, withdrawalRequestRepository, currentActor);
         verify(repository, never()).saveAndFlush(any(Participant.class));
     }
 
