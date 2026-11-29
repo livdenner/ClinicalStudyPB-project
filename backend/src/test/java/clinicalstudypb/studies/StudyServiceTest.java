@@ -15,6 +15,7 @@ import clinicalstudypb.shared.CurrentActor;
 import clinicalstudypb.studies.application.StudyService;
 import clinicalstudypb.studies.application.StudySchedulingLifecycle;
 import clinicalstudypb.studies.application.StudyReadiness;
+import clinicalstudypb.studies.application.StudyWithdrawalRequestLifecycle;
 import clinicalstudypb.studies.domain.InvalidStudyException;
 import clinicalstudypb.studies.domain.Study;
 import clinicalstudypb.studies.domain.StudyStatus;
@@ -77,6 +78,9 @@ class StudyServiceTest {
     private ObjectProvider<StudySchedulingLifecycle> schedulingLifecycleProvider;
 
     @Mock
+    private ObjectProvider<StudyWithdrawalRequestLifecycle> withdrawalRequestLifecycleProvider;
+
+    @Mock
     private StudySchedulingLifecycle schedulingLifecycle;
 
     @Mock
@@ -90,7 +94,8 @@ class StudyServiceTest {
     @BeforeEach
     void setUp() {
         studyService = new StudyService(studyRepository, userService, historyRepository,
-                currentActor, jdbc, readinessProvider, participantLookup, schedulingLifecycleProvider);
+                currentActor, jdbc, readinessProvider, participantLookup, schedulingLifecycleProvider,
+                withdrawalRequestLifecycleProvider);
         org.mockito.Mockito.lenient().when(currentActor.userId()).thenReturn(7L);
     }
 

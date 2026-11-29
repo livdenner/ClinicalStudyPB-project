@@ -13,7 +13,7 @@ import java.time.LocalDate;
 import java.util.List;
 
 /**
- * Estudo em que a conta autenticada participa, como o app exibe (RF17).
+ * Estudo em que a conta autenticada participa, como o app exibe (RF17 e RF20).
  *
  * @param participantId participação da conta neste estudo
  * @param studyId identificador do estudo
@@ -26,10 +26,12 @@ import java.util.List;
  * @param participationStatus situação da participação (ACTIVE ou WITHDRAWN)
  * @param includedAt instante da inclusão
  * @param withdrawnAt instante da retirada; omitido quando a participação está ativa
+ * @param withdrawalRequest solicitação de retirada voluntária mais recente, quando houver
  * @param plannedVisits visitas previstas na ordem do protocolo com suas atividades
  * @author Allan Guilherme
+ * @author Lucas N. de Araújo
  * @since 2026-11-17
- * @version 0.0.1
+ * @version 0.0.2
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 @Schema(name = "ParticipantStudy", requiredProperties = {
@@ -48,6 +50,7 @@ public record ParticipantStudyResponse(
         ParticipantStatus participationStatus,
         Instant includedAt,
         Instant withdrawnAt,
+        ParticipantWithdrawalRequestViewResponse withdrawalRequest,
         List<PlannedVisitResponse> plannedVisits) {
 
     /**
@@ -60,7 +63,7 @@ public record ParticipantStudyResponse(
     /**
      * Converte a participação no payload do contrato, sem motivo nem autoria da retirada.
      *
-     * @param view participação com o estudo, o responsável e o protocolo previsto
+     * @param view participação com o estudo, o responsável, o protocolo previsto e eventual pedido RF20
      * @return resposta da rota GET /api/me/studies
      */
     public static ParticipantStudyResponse from(ParticipantStudyView view) {
@@ -78,6 +81,7 @@ public record ParticipantStudyResponse(
                 participant.getStatus(),
                 participant.getIncludedAt(),
                 participant.getWithdrawnAt(),
+                ParticipantWithdrawalRequestViewResponse.from(view.latestWithdrawalRequest()),
                 view.plannedVisits());
     }
 }

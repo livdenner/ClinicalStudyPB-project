@@ -68,6 +68,38 @@ public class ParticipantSelfController {
     }
 
     /**
+     * Registra uma solicitação de retirada voluntária para uma participação ativa da conta autenticada.
+     *
+     * @param participantId identificador da participação no estudo
+     * @param request motivo opcional informado pelo participante
+     * @return solicitação registrada em estado {@code PENDING}
+     */
+    @PostMapping("/studies/{participantId}/withdrawal-request")
+    @Operation(summary = "Solicita a retirada voluntária do estudo (RF20, T29.2)",
+            description = "Somente PARTICIPANT dono da participação. Abre no máximo uma solicitação "
+                    + "PENDING por participação ACTIVE; a efetivação ocorre via RF16 sem opção de recusa.",
+            responses = {
+                @ApiResponse(responseCode = "201", description = "Solicitação de retirada voluntária registrada",
+                        content = @Content(
+                                schema = @Schema(implementation = ParticipantWithdrawalRequestViewResponse.class))),
+                @ApiResponse(responseCode = "400", description = "Corpo malformado ou motivo maior que 500 caracteres"),
+                @ApiResponse(responseCode = "401", description = "Token ausente ou inválido"),
+                @ApiResponse(responseCode = "403", description = "Perfil sem permissão ou troca de senha pendente"),
+                @ApiResponse(responseCode = "404", description = "Participação inexistente ou de outra conta"),
+                @ApiResponse(responseCode = "409",
+                        description = "STUDY_READ_ONLY, PARTICIPANT_ALREADY_WITHDRAWN ou "
+                                + "WITHDRAWAL_REQUEST_ALREADY_PENDING")
+            })
+    public ResponseEntity<ParticipantWithdrawalRequestViewResponse> requestVoluntaryWithdrawal(
+            @PathVariable Long participantId,
+            @RequestBody(required = false) VoluntaryWithdrawalRequestCreateRequest request) {
+        String reason = request != null ? request.reason() : null;
+        ParticipantWithdrawalRequestViewResponse created = ParticipantWithdrawalRequestViewResponse.from(
+                participantSelfService.requestVoluntaryWithdrawal(participantId, reason));
+        return ResponseEntity.status(HttpStatus.CREATED).body(created);
+    }
+
+    /**
      * Lista as próximas visitas e o histórico de desfechos da conta autenticada.
      *
      * @return visitas separadas em próximas e histórico

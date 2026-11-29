@@ -42,6 +42,7 @@ public class StudyService {
     private final JdbcTemplate jdbc;
     private final ObjectProvider<StudyReadiness> readinessProvider;
     private final ObjectProvider<StudySchedulingLifecycle> schedulingLifecycleProvider;
+    private final ObjectProvider<StudyWithdrawalRequestLifecycle> withdrawalRequestLifecycleProvider;
     private final ParticipantLookup participantLookup;
 
     /**
@@ -53,14 +54,16 @@ public class StudyService {
      * @param currentActor usuário autenticado
      * @param jdbc acesso às visitas previstas para validar o protocolo
      * @param readinessProvider verificação de critérios e participantes quando integrada
-     * @param schedulingLifecycleProvider integração com visitas agendadas
      * @param participantLookup contagem pública de inclusões para proteger o limite
+     * @param schedulingLifecycleProvider integração com visitas agendadas
+     * @param withdrawalRequestLifecycleProvider integração com solicitações de retirada voluntária
      */
     public StudyService(StudyRepository studyRepository, UserService userService,
                         StudyStatusHistoryRepository historyRepository, CurrentActor currentActor,
                         JdbcTemplate jdbc, ObjectProvider<StudyReadiness> readinessProvider,
                         ParticipantLookup participantLookup,
-                        ObjectProvider<StudySchedulingLifecycle> schedulingLifecycleProvider) {
+                        ObjectProvider<StudySchedulingLifecycle> schedulingLifecycleProvider,
+                        ObjectProvider<StudyWithdrawalRequestLifecycle> withdrawalRequestLifecycleProvider) {
         this.studyRepository = studyRepository;
         this.userService = userService;
         this.historyRepository = historyRepository;
@@ -69,6 +72,7 @@ public class StudyService {
         this.readinessProvider = readinessProvider;
         this.participantLookup = participantLookup;
         this.schedulingLifecycleProvider = schedulingLifecycleProvider;
+        this.withdrawalRequestLifecycleProvider = withdrawalRequestLifecycleProvider;
     }
 
     /**
@@ -245,6 +249,12 @@ public class StudyService {
         Long actorUserId = currentActor.userId();
         if (nextStatus == StudyStatus.CANCELLED && schedulingLifecycle != null) {
             schedulingLifecycle.cancelPendingScheduledVisits(id, actorUserId, now);
+        }
+        StudyWithdrawalRequestLifecycle withdrawalRequestLifecycle =
+                withdrawalRequestLifecycleProvider.getIfAvailable();
+        if ((nextStatus == StudyStatus.CLOSED || nextStatus == StudyStatus.CANCELLED)
+                && withdrawalRequestLifecycle != null) {
+            withdrawalRequestLifecycle.cancelPendingWithdrawalRequests(id, actorUserId, now);
         }
         historyRepository.save(new StudyStatusHistory(id, actorUserId, now,
                 previous, nextStatus, nextStatus == StudyStatus.CANCELLED ? normalizedReason : null));

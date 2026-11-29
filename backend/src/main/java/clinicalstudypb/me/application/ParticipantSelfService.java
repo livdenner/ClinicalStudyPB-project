@@ -1,7 +1,9 @@
 package clinicalstudypb.me.application;
 
 import clinicalstudypb.participants.application.ParticipantQueryService;
+import clinicalstudypb.participants.application.WithdrawalRequestService;
 import clinicalstudypb.participants.domain.Participant;
+import clinicalstudypb.participants.domain.WithdrawalRequest;
 import clinicalstudypb.scheduling.application.ScheduledVisitService;
 import clinicalstudypb.scheduling.application.VisitRescheduleService;
 import clinicalstudypb.scheduling.domain.ScheduledVisit;
@@ -47,6 +49,7 @@ public class ParticipantSelfService {
 
     private final CurrentActor currentActor;
     private final ParticipantQueryService participantQueryService;
+    private final WithdrawalRequestService withdrawalRequestService;
     private final ScheduledVisitService scheduledVisitService;
     private final VisitRescheduleService visitRescheduleService;
     private final StudyService studyService;
@@ -58,6 +61,7 @@ public class ParticipantSelfService {
      *
      * @param currentActor conta autenticada na requisição
      * @param participantQueryService participações da conta
+     * @param withdrawalRequestService solicitações de retirada voluntária (RF20)
      * @param scheduledVisitService agendamentos das participações
      * @param visitRescheduleService confirmação de presença e solicitações de reagendamento
      * @param studyService dados dos estudos
@@ -66,6 +70,7 @@ public class ParticipantSelfService {
      */
     public ParticipantSelfService(CurrentActor currentActor,
                                   ParticipantQueryService participantQueryService,
+                                  WithdrawalRequestService withdrawalRequestService,
                                   ScheduledVisitService scheduledVisitService,
                                   VisitRescheduleService visitRescheduleService,
                                   StudyService studyService,
@@ -73,6 +78,7 @@ public class ParticipantSelfService {
                                   PlannedVisitLookup plannedVisitLookup) {
         this.currentActor = currentActor;
         this.participantQueryService = participantQueryService;
+        this.withdrawalRequestService = withdrawalRequestService;
         this.scheduledVisitService = scheduledVisitService;
         this.visitRescheduleService = visitRescheduleService;
         this.studyService = studyService;
@@ -81,13 +87,19 @@ public class ParticipantSelfService {
     }
 
     /**
-     * Lista os estudos em que a conta autenticada participa, com participação ativa ou retirada.
+     * Lista os estudos em que a conta autenticada participa, com participação ativa ou retirada
+     * e eventual solicitação de retirada voluntária mais recente (RF17 e RF20).
      *
      * @return participações da inclusão mais recente para a mais antiga; vazio sem inclusão
      */
     @Transactional(readOnly = true)
     public List<ParticipantStudyView> listStudies() {
         List<Participant> participations = participantQueryService.listByAccount(currentActor.userId());
+        if (participations.isEmpty()) {
+            return List.of();
+        }
+        Map<Long, WithdrawalRequest> latestRequests = withdrawalRequestService.findLatestByParticipantIds(
+                participations.stream().map(Participant::getId).toList());
         Map<Long, Study> studies = new HashMap<>();
         Map<Long, String> responsibleNames = new HashMap<>();
         Map<Long, List<PlannedVisitResponse>> plannedVisitsByStudy = new HashMap<>();
@@ -98,9 +110,22 @@ public class ParticipantSelfService {
                             id -> userService.getUser(id).getName());
                     List<PlannedVisitResponse> plannedVisits = plannedVisitsByStudy.computeIfAbsent(
                             participant.getStudyId(), plannedVisitLookup::findByStudy);
-                    return new ParticipantStudyView(participant, study, responsibleName, plannedVisits);
+                    return new ParticipantStudyView(participant, study, responsibleName, plannedVisits,
+                            latestRequests.get(participant.getId()));
                 })
                 .toList();
+    }
+
+    /**
+     * Solicita retirada voluntária para uma participação ativa da conta autenticada (RF20).
+     *
+     * @param participantId identificador da participação
+     * @param reason motivo opcional informado pelo participante
+     * @return solicitação persistida em estado {@code PENDING}
+     */
+    @Transactional
+    public WithdrawalRequest requestVoluntaryWithdrawal(Long participantId, String reason) {
+        return withdrawalRequestService.requestVoluntaryWithdrawal(participantId, reason);
     }
 
     /**
