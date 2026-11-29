@@ -1,6 +1,7 @@
 package clinicalstudypb.participants.application;
 
 import clinicalstudypb.participants.domain.Participant;
+import clinicalstudypb.participants.domain.ParticipantStatus;
 import clinicalstudypb.participants.infrastructure.ParticipantRepository;
 import java.util.List;
 import org.springframework.stereotype.Service;
@@ -42,6 +43,13 @@ public class ParticipantQueryService implements ParticipantLookup {
         return participantRepository.countByStudyId(studyId);
     }
 
+    /** {@inheritDoc} */
+    @Override
+    @Transactional(readOnly = true)
+    public long countActiveIncluded(Long studyId) {
+        return participantRepository.countByStudyIdAndStatus(studyId, ParticipantStatus.ACTIVE);
+    }
+
     /**
      * Lista as participações da conta autenticada, ativas ou retiradas (RF17, T23.1).
      *
@@ -51,5 +59,16 @@ public class ParticipantQueryService implements ParticipantLookup {
     @Transactional(readOnly = true)
     public List<Participant> listByAccount(Long userId) {
         return participantRepository.findAllByAccountOrderByIncludedAtDesc(userId);
+    }
+
+    /**
+     * Lista apenas os identificadores de participação da conta autenticada (RF19).
+     *
+     * @param userId conta dona das candidaturas, vinda do token
+     * @return identificadores das participações da conta
+     */
+    @Transactional(readOnly = true)
+    public List<Long> findIdsByAccount(Long userId) {
+        return participantRepository.findIdsByAccount(userId);
     }
 }

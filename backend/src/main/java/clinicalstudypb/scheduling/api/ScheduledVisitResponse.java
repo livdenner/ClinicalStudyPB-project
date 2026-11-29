@@ -23,10 +23,12 @@ import java.time.Instant;
  * @param outcomeByUserId identificador do autor do desfecho, quando houver
  * @param outcomeAt instante do desfecho, quando houver
  * @param outcomeNote observação do desfecho, quando houver
+ * @param presenceConfirmedAt instante da confirmação de presença prevista, quando houver
+ * @param rescheduleRequest resumo da solicitação de reagendamento mais recente, quando houver
  * @param version versão para ETag e concorrência otimista
  * @author Lucas N. de Araújo
  * @since 2026-11-13
- * @version 0.0.1
+ * @version 0.0.2
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 @Schema(name = "ScheduledVisit", requiredProperties = {
@@ -47,12 +49,14 @@ public record ScheduledVisitResponse(
         Long outcomeByUserId,
         Instant outcomeAt,
         String outcomeNote,
+        Instant presenceConfirmedAt,
+        VisitRescheduleRequestSummaryResponse rescheduleRequest,
         Long version) {
 
     /**
      * Converte o resultado de aplicação para o payload HTTP da API.
      *
-     * @param result agendamento combinado com nomes públicos
+     * @param result agendamento combinado com nomes públicos e solicitação mais recente
      * @return representação serializável da visita agendada
      */
     public static ScheduledVisitResponse from(ScheduledVisitResult result) {
@@ -71,6 +75,8 @@ public record ScheduledVisitResponse(
                 visit.getOutcomeByUserId(),
                 visit.getOutcomeAt(),
                 visit.getOutcomeNote(),
+                visit.getPresenceConfirmedAt(),
+                VisitRescheduleRequestSummaryResponse.from(result.latestRescheduleRequest()),
                 visit.getVersion());
     }
 }

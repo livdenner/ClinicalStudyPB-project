@@ -10,7 +10,7 @@ import java.time.Instant;
 import java.util.List;
 
 /**
- * Visita agendada da conta autenticada, como o app exibe (RF18).
+ * Visita agendada da conta autenticada, como o app exibe (RF18 e RF19).
  *
  * @param id identificador do agendamento
  * @param studyId estudo da visita
@@ -22,10 +22,13 @@ import java.util.List;
  * @param status situação da visita
  * @param outcomeAt instante do desfecho; omitido enquanto a visita está agendada
  * @param cancellationReason justificativa do cancelamento; presente só em visitas canceladas
+ * @param presenceConfirmedAt instante da confirmação de presença prevista, quando houver
+ * @param rescheduleRequest solicitação de reagendamento mais recente da visita, quando houver
  * @param activities atividades previstas da visita na ordem do protocolo
  * @author Allan Guilherme
+ * @author Lucas N. de Araújo
  * @since 2026-11-17
- * @version 0.0.1
+ * @version 0.0.2
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 @Schema(name = "ParticipantVisit", requiredProperties = {
@@ -43,6 +46,8 @@ public record ParticipantVisitResponse(
         ScheduledVisitStatus status,
         Instant outcomeAt,
         String cancellationReason,
+        Instant presenceConfirmedAt,
+        ParticipantRescheduleRequestResponse rescheduleRequest,
         List<PlannedActivityResponse> activities) {
 
     /**
@@ -56,8 +61,8 @@ public record ParticipantVisitResponse(
      * Converte a visita no payload do contrato. Observações de visitas realizadas ou de ausência
      * são registros internos da equipe e não são expostas ao participante.
      *
-     * @param view visita com o título do estudo e o nome da visita prevista
-     * @return resposta usada em GET /api/me/visits
+     * @param view visita com o título do estudo, atividades e solicitação mais recente
+     * @return resposta usada em GET /api/me/visits e POST /api/me/visits/{visitId}/confirmation
      */
     public static ParticipantVisitResponse from(ParticipantVisitView view) {
         ScheduledVisit visit = view.visit();
@@ -75,6 +80,8 @@ public record ParticipantVisitResponse(
                 visit.getStatus(),
                 visit.getOutcomeAt(),
                 cancellationReason,
+                visit.getPresenceConfirmedAt(),
+                ParticipantRescheduleRequestResponse.from(view.latestRescheduleRequest()),
                 view.activities());
     }
 }

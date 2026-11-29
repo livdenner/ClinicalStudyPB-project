@@ -9,8 +9,10 @@ import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import clinicalstudypb.scheduling.application.ScheduledVisitParticipantWithdrawal;
+import clinicalstudypb.scheduling.domain.RescheduleRequestStatus;
 import clinicalstudypb.scheduling.domain.ScheduledVisitStatus;
 import clinicalstudypb.scheduling.infrastructure.ScheduledVisitRepository;
+import clinicalstudypb.scheduling.infrastructure.VisitRescheduleRequestRepository;
 import java.time.Instant;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -27,7 +29,7 @@ import org.springframework.transaction.annotation.Transactional;
  *
  * @author Allan Guilherme
  * @since 2026-11-16
- * @version 0.0.1
+ * @version 0.0.2
  */
 @ExtendWith(MockitoExtension.class)
 class ScheduledVisitParticipantWithdrawalTest {
@@ -38,11 +40,14 @@ class ScheduledVisitParticipantWithdrawalTest {
     @Mock
     private ScheduledVisitRepository repository;
 
+    @Mock
+    private VisitRescheduleRequestRepository rescheduleRequestRepository;
+
     private ScheduledVisitParticipantWithdrawal cancellation;
 
     @BeforeEach
     void setUp() {
-        cancellation = new ScheduledVisitParticipantWithdrawal(repository);
+        cancellation = new ScheduledVisitParticipantWithdrawal(repository, rescheduleRequestRepository);
     }
 
     @Test
@@ -55,7 +60,9 @@ class ScheduledVisitParticipantWithdrawalTest {
         assertEquals(2, cancelled);
         verify(repository).cancelFutureByParticipant(3L, 12L, 9L, WITHDRAWN_AT, CONTRACT_NOTE,
                 ScheduledVisitStatus.SCHEDULED, ScheduledVisitStatus.CANCELLED);
-        verifyNoMoreInteractions(repository);
+        verify(rescheduleRequestRepository).cancelPendingByParticipant(3L, 12L, WITHDRAWN_AT,
+                RescheduleRequestStatus.PENDING, RescheduleRequestStatus.CANCELLED);
+        verifyNoMoreInteractions(repository, rescheduleRequestRepository);
     }
 
     @Test

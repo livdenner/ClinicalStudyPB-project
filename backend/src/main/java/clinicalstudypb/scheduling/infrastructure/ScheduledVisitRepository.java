@@ -101,6 +101,44 @@ public interface ScheduledVisitRepository extends Repository<ScheduledVisit, Lon
             Collection<ScheduledVisitStatus> statuses);
 
     /**
+     * Verifica se há outro agendamento bloqueante do participante para a mesma visita prevista,
+     * desconsiderando uma visita específica (usado no aceite atômico de reagendamento).
+     *
+     * @param participantId identificador do participante
+     * @param plannedVisitId identificador da visita prevista
+     * @param statuses estados que impedem novo agendamento
+     * @param excludedId identificador da visita desconsiderada
+     * @return {@code true} quando há outro agendamento bloqueante
+     */
+    boolean existsByParticipantIdAndPlannedVisitIdAndStatusInAndIdNot(
+            Long participantId,
+            Long plannedVisitId,
+            Collection<ScheduledVisitStatus> statuses,
+            Long excludedId);
+
+    /**
+     * Consulta somente estudo e participação de uma visita se ela pertencer à conta informada,
+     * sem carregar a entidade no contexto JPA antes do bloqueio pessimista.
+     *
+     * @param id identificador do agendamento
+     * @param participantIds participações da conta autenticada
+     * @return escopo da visita ou vazio
+     */
+    @Query("SELECT new clinicalstudypb.scheduling.infrastructure.ScheduledVisitScope(v.studyId, v.participantId) "
+            + "FROM ScheduledVisit v WHERE v.id = :id AND v.participantId IN :participantIds")
+    Optional<ScheduledVisitScope> findScopeByIdAndParticipantIdIn(
+            @Param("id") Long id,
+            @Param("participantIds") Collection<Long> participantIds);
+
+    /**
+     * Carrega um conjunto de agendamentos pelos seus identificadores.
+     *
+     * @param ids identificadores desejados
+     * @return visitas encontradas
+     */
+    List<ScheduledVisit> findByIdIn(Collection<Long> ids);
+
+    /**
      * Busca um agendamento garantindo que pertença ao estudo e ao participante da rota.
      *
      * @param id identificador do agendamento

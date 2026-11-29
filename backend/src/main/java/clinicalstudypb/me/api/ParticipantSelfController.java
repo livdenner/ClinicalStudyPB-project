@@ -8,6 +8,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.time.Instant;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -20,12 +21,13 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Expõe ao app os estudos e as visitas do participante autenticado (RF17 e RF18, T23.1).
- * Só o perfil PARTICIPANT acessa; a conta vem do token, nunca de parâmetro.
+ * Expõe ao app os estudos, as visitas e as ações de confirmação/reagendamento do participante
+ * autenticado (RF17, RF18 e RF19). Só o perfil PARTICIPANT acessa; a conta vem do token.
  *
  * @author Allan Guilherme
+ * @author Lucas N. de Araújo
  * @since 2026-11-17
- * @version 0.0.1
+ * @version 0.0.2
  */
 @RestController
 @RequestMapping("/api/me")
@@ -37,9 +39,9 @@ public class ParticipantSelfController {
     private final ParticipantSelfService participantSelfService;
 
     /**
-     * Recebe o serviço de consulta da conta autenticada.
+     * Recebe o serviço da conta autenticada.
      *
-     * @param participantSelfService estudos e visitas da conta
+     * @param participantSelfService estudos, visitas e ações da conta
      */
     public ParticipantSelfController(ParticipantSelfService participantSelfService) {
         this.participantSelfService = participantSelfService;
@@ -106,7 +108,7 @@ public class ParticipantSelfController {
     @Operation(summary = "Lista as visitas do participante autenticado (RF18, T23.1)",
             description = "Somente PARTICIPANT. Próximas visitas (SCHEDULED) e histórico de desfechos "
                     + "(DONE, ABSENT, CANCELLED) de todos os estudos da própria conta, "
-                    + "com as atividades previstas do protocolo.",
+                    + "com atividades previstas, confirmação de presença e solicitação de reagendamento.",
             responses = {
                 @ApiResponse(responseCode = "200", description = "Visitas do participante",
                         content = @Content(schema = @Schema(implementation = ParticipantVisitsResponse.class))),
@@ -115,5 +117,59 @@ public class ParticipantSelfController {
             })
     public ParticipantVisitsResponse listVisits() {
         return ParticipantVisitsResponse.from(participantSelfService.listVisits());
+    }
+
+    /**
+     * Confirma de forma idempotente a presença prevista em uma visita futura da conta autenticada.
+     *
+     * @param visitId identificador da visita agendada
+     * @return visita atualizada com {@code presenceConfirmedAt} preservando {@code status=SCHEDULED}
+     */
+    @PostMapping("/visits/{visitId}/confirmation")
+    @Operation(summary = "Confirma a presença prevista em visita agendada (RF19, T28.2)",
+            description = "Somente PARTICIPANT dono da participação. Operação idempotente que registra "
+                    + "presenceConfirmedAt sem alterar status=SCHEDULED nem ScheduledVisit.version.",
+            responses = {
+                @ApiResponse(responseCode = "200", description = "Presença prevista confirmada",
+                        content = @Content(schema = @Schema(implementation = ParticipantVisitResponse.class))),
+                @ApiResponse(responseCode = "401", description = "Token ausente ou inválido"),
+                @ApiResponse(responseCode = "403", description = "Perfil sem permissão ou troca de senha pendente"),
+                @ApiResponse(responseCode = "404", description = "Visita inexistente ou de outra conta"),
+                @ApiResponse(responseCode = "409", description = "Estudo somente leitura, retirado, final ou passada")
+            })
+    public ParticipantVisitResponse confirmVisitPresence(@PathVariable Long visitId) {
+        return ParticipantVisitResponse.from(participantSelfService.confirmVisitPresence(visitId));
+    }
+
+    /**
+     * Solicita o reagendamento de uma visita futura da conta autenticada.
+     *
+     * @param visitId identificador da visita agendada
+     * @param request motivo obrigatório e data sugerida opcional
+     * @return solicitação criada em estado {@code PENDING}
+     */
+    @PostMapping("/visits/{visitId}/reschedule-request")
+    @Operation(summary = "Solicita o reagendamento de uma visita agendada (RF19, T28.2)",
+            description = "Somente PARTICIPANT dono da participação. Abre no máximo uma solicitação "
+                    + "PENDING por visita futura SCHEDULED, mantendo a visita original válida até decisão.",
+            responses = {
+                @ApiResponse(responseCode = "201", description = "Solicitação de reagendamento registrada",
+                        content = @Content(
+                                schema = @Schema(implementation = ParticipantRescheduleRequestResponse.class))),
+                @ApiResponse(responseCode = "400", description = "Motivo ou data sugerida inválidos"),
+                @ApiResponse(responseCode = "401", description = "Token ausente ou inválido"),
+                @ApiResponse(responseCode = "403", description = "Perfil sem permissão ou troca de senha pendente"),
+                @ApiResponse(responseCode = "404", description = "Visita inexistente ou de outra conta"),
+                @ApiResponse(responseCode = "409", description = "Estado incompatível ou já existe pedido PENDING")
+            })
+    public ResponseEntity<ParticipantRescheduleRequestResponse> requestVisitReschedule(
+            @PathVariable Long visitId,
+            @RequestBody VisitRescheduleRequestCreateRequest request) {
+        Instant suggested = request.suggestedScheduledAt() != null
+                ? request.suggestedScheduledAt().toInstant()
+                : null;
+        ParticipantRescheduleRequestResponse created = ParticipantRescheduleRequestResponse.from(
+                participantSelfService.requestVisitReschedule(visitId, request.reason(), suggested));
+        return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 }
