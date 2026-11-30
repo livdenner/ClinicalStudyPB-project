@@ -8,12 +8,15 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
+import clinicalstudypb.monitoring.api.MonitoringDashboardResponse;
+import clinicalstudypb.monitoring.api.MonitoringSummaryResponse;
 import clinicalstudypb.monitoring.application.MonitoringService;
 import clinicalstudypb.monitoring.domain.CandidateMetrics;
 import clinicalstudypb.monitoring.domain.CandidateStatusCounts;
 import clinicalstudypb.monitoring.domain.EligibilityStatusCounts;
 import clinicalstudypb.monitoring.domain.InvalidMonitoringFilterException;
 import clinicalstudypb.monitoring.domain.MonitoringDashboard;
+import clinicalstudypb.monitoring.domain.MonitoringSummary;
 import clinicalstudypb.monitoring.domain.ParticipantMetrics;
 import clinicalstudypb.monitoring.domain.StudyCounts;
 import clinicalstudypb.monitoring.domain.StudySnapshot;
@@ -150,5 +153,73 @@ class MonitoringServiceTest {
         assertEquals(candidates, dashboard.summary().candidates());
         assertEquals(1, dashboard.studies().size());
         assertEquals(2L, dashboard.studies().getFirst().study().studyId());
+    }
+
+    @Test
+    void summaryDistinctPeopleUsesRepositoryGlobalValueInsteadOfSummingStudies() {
+        StudySnapshot study1 = new StudySnapshot(1L, "Estudo 1", StudyStatus.EXECUTION,
+                LocalDate.of(2027, 1, 1), LocalDate.of(2027, 12, 31), 10);
+        StudySnapshot study2 = new StudySnapshot(2L, "Estudo 2", StudyStatus.RECRUITMENT,
+                LocalDate.of(2027, 1, 1), LocalDate.of(2027, 12, 31), 10);
+        CandidateMetrics perStudyCand = new CandidateMetrics(
+                2L, 2L,
+                new CandidateStatusCounts(0L, 0L, 0L, 0L, 0L, 2L, 0L),
+                new EligibilityStatusCounts(0L, 2L, 0L));
+        CandidateMetrics globalCand = new CandidateMetrics(
+                4L, 2L,
+                new CandidateStatusCounts(0L, 0L, 0L, 0L, 0L, 4L, 0L),
+                new EligibilityStatusCounts(0L, 4L, 0L));
+        ParticipantMetrics study1Part = new ParticipantMetrics(2L, 2L, 0L, 2L);
+        ParticipantMetrics study2Part = new ParticipantMetrics(2L, 1L, 1L, 2L);
+        ParticipantMetrics globalPart = new ParticipantMetrics(4L, 3L, 1L, 2L);
+
+        when(repository.findStudies(null)).thenReturn(List.of(study1, study2));
+        when(repository.aggregateCandidates(null))
+                .thenReturn(new ScopedMetrics<>(globalCand, Map.of(1L, perStudyCand, 2L, perStudyCand)));
+        when(repository.aggregateParticipants(null, null, null))
+                .thenReturn(new ScopedMetrics<>(globalPart, Map.of(1L, study1Part, 2L, study2Part)));
+        when(repository.aggregateVisits(null, GENERATED_AT, null, null))
+                .thenReturn(new ScopedMetrics<>(VisitMetrics.zero(), Map.of()));
+
+        MonitoringDashboard dashboard = service.getDashboard(null);
+
+        assertEquals(4L, dashboard.summary().candidates().total());
+        assertEquals(2L, dashboard.summary().candidates().distinctPeople());
+        assertEquals(4L, dashboard.summary().participants().total());
+        assertEquals(3L, dashboard.summary().participants().active());
+        assertEquals(1L, dashboard.summary().participants().withdrawn());
+        assertEquals(2L, dashboard.summary().participants().distinctPeople());
+        assertEquals(1L, dashboard.studies().get(1).participants().withdrawn());
+    }
+
+    @Test
+    void studyCountsAndMonitoringRecordsHandleNullCollectionsAndAllStatuses() {
+        assertEquals(StudyCounts.zero(), StudyCounts.from(null));
+        assertEquals(StudyCounts.zero(), StudyCounts.from(List.of()));
+
+        StudyCounts allStatuses = StudyCounts.from(List.of(
+                snapshot(1L, StudyStatus.PLANNING),
+                snapshot(2L, StudyStatus.RECRUITMENT),
+                snapshot(3L, StudyStatus.EXECUTION),
+                snapshot(4L, StudyStatus.CLOSED),
+                snapshot(5L, StudyStatus.CANCELLED),
+                snapshot(6L, null)));
+        assertEquals(new StudyCounts(6L, 1L, 1L, 1L, 1L, 1L), allStatuses);
+
+        MonitoringDashboard nullStudiesDashboard = new MonitoringDashboard(
+                GENERATED_AT, 1L, MonitoringSummary.zero(), null);
+        assertTrue(nullStudiesDashboard.studies().isEmpty());
+
+        MonitoringDashboardResponse nullStudiesResponse = new MonitoringDashboardResponse(
+                GENERATED_AT, null, MonitoringSummaryResponse.from(MonitoringSummary.zero()), null);
+        assertTrue(nullStudiesResponse.studies().isEmpty());
+
+        ScopedMetrics<VisitMetrics> nullMap = new ScopedMetrics<>(VisitMetrics.zero(), null);
+        assertTrue(nullMap.byStudy().isEmpty());
+    }
+
+    private static StudySnapshot snapshot(Long id, StudyStatus status) {
+        return new StudySnapshot(id, "Estudo " + id, status,
+                LocalDate.of(2027, 1, 1), LocalDate.of(2027, 12, 31), 10);
     }
 }
