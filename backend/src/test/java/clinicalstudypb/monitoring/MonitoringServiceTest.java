@@ -1,0 +1,154 @@
+package clinicalstudypb.monitoring;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
+import static org.mockito.Mockito.when;
+
+import clinicalstudypb.monitoring.application.MonitoringService;
+import clinicalstudypb.monitoring.domain.CandidateMetrics;
+import clinicalstudypb.monitoring.domain.CandidateStatusCounts;
+import clinicalstudypb.monitoring.domain.EligibilityStatusCounts;
+import clinicalstudypb.monitoring.domain.InvalidMonitoringFilterException;
+import clinicalstudypb.monitoring.domain.MonitoringDashboard;
+import clinicalstudypb.monitoring.domain.ParticipantMetrics;
+import clinicalstudypb.monitoring.domain.StudyCounts;
+import clinicalstudypb.monitoring.domain.StudySnapshot;
+import clinicalstudypb.monitoring.domain.VisitMetrics;
+import clinicalstudypb.monitoring.infrastructure.MonitoringMetricsRepository;
+import clinicalstudypb.monitoring.infrastructure.MonitoringMetricsRepository.ScopedMetrics;
+import clinicalstudypb.shared.ResourceNotFoundException;
+import clinicalstudypb.studies.domain.StudyStatus;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+/** Verifica as regras de orquestração e consolidação de métricas do painel (RF21, T30.2). */
+@ExtendWith(MockitoExtension.class)
+class MonitoringServiceTest {
+
+    private static final Instant GENERATED_AT = Instant.parse("2026-11-29T15:00:00.123456Z");
+
+    @Mock
+    private MonitoringMetricsRepository repository;
+
+    private MonitoringService service;
+
+    @BeforeEach
+    void setUp() {
+        Clock fixedClock = Clock.fixed(Instant.parse("2026-11-29T15:00:00.123456789Z"), ZoneOffset.UTC);
+        service = new MonitoringService(repository, fixedClock);
+    }
+
+    @Test
+    void emptyDatabaseReturnsValidZerosWithoutRunningAggregations() {
+        when(repository.findStudies(null)).thenReturn(List.of());
+
+        MonitoringDashboard dashboard = service.getDashboard(null);
+
+        assertEquals(GENERATED_AT, dashboard.generatedAt());
+        assertNull(dashboard.studyId());
+        assertEquals(StudyCounts.zero(), dashboard.summary().studies());
+        assertEquals(CandidateMetrics.zero(), dashboard.summary().candidates());
+        assertEquals(ParticipantMetrics.zero(), dashboard.summary().participants());
+        assertEquals(VisitMetrics.zero(), dashboard.summary().visits());
+        assertTrue(dashboard.studies().isEmpty());
+        verify(repository).findStudies(null);
+        verifyNoMoreInteractions(repository);
+    }
+
+    @Test
+    void nonPositiveStudyIdThrowsInvalidMonitoringFilterException() {
+        InvalidMonitoringFilterException zeroError = assertThrows(
+                InvalidMonitoringFilterException.class, () -> service.getDashboard(0L));
+        InvalidMonitoringFilterException negativeError = assertThrows(
+                InvalidMonitoringFilterException.class, () -> service.getDashboard(-3L));
+
+        assertEquals("INVALID_STUDY_ID", zeroError.getCode());
+        assertEquals("INVALID_STUDY_ID", negativeError.getCode());
+        verifyNoMoreInteractions(repository);
+    }
+
+    @Test
+    void unknownStudyIdThrowsResourceNotFoundException() {
+        when(repository.findStudies(99L)).thenReturn(List.of());
+
+        assertThrows(ResourceNotFoundException.class, () -> service.getDashboard(99L));
+        verify(repository).findStudies(99L);
+        verifyNoMoreInteractions(repository);
+    }
+
+    @Test
+    void preservesGlobalDistinctCountsAndZeroDefaultsForStudiesWithoutRecords() {
+        StudySnapshot study1 = new StudySnapshot(1L, "Estudo 1", StudyStatus.EXECUTION,
+                LocalDate.of(2027, 1, 1), LocalDate.of(2027, 12, 31), 30);
+        StudySnapshot study2 = new StudySnapshot(2L, "Estudo 2", StudyStatus.PLANNING,
+                LocalDate.of(2027, 2, 1), LocalDate.of(2027, 11, 30), 20);
+        CandidateMetrics study1Candidates = new CandidateMetrics(
+                3L, 2L,
+                new CandidateStatusCounts(0L, 1L, 0L, 0L, 0L, 1L, 1L),
+                new EligibilityStatusCounts(1L, 1L, 0L));
+        CandidateMetrics globalCandidates = new CandidateMetrics(
+                3L, 2L,
+                new CandidateStatusCounts(0L, 1L, 0L, 0L, 0L, 1L, 1L),
+                new EligibilityStatusCounts(1L, 1L, 0L));
+        ParticipantMetrics study1Participants = new ParticipantMetrics(1L, 1L, 0L, 1L);
+        VisitMetrics study1Visits = new VisitMetrics(2L, 1L, 0L, 0L, 1L, 1L);
+
+        when(repository.findStudies(null)).thenReturn(List.of(study1, study2));
+        when(repository.aggregateCandidates(null))
+                .thenReturn(new ScopedMetrics<>(globalCandidates, Map.of(1L, study1Candidates)));
+        when(repository.aggregateParticipants(null, null, null))
+                .thenReturn(new ScopedMetrics<>(study1Participants, Map.of(1L, study1Participants)));
+        when(repository.aggregateVisits(null, GENERATED_AT, null, null))
+                .thenReturn(new ScopedMetrics<>(study1Visits, Map.of(1L, study1Visits)));
+
+        MonitoringDashboard dashboard = service.getDashboard(null);
+
+        assertEquals(2L, dashboard.summary().studies().total());
+        assertEquals(1L, dashboard.summary().studies().execution());
+        assertEquals(1L, dashboard.summary().studies().planning());
+        assertEquals(2L, dashboard.studies().size());
+        assertEquals(study1Candidates, dashboard.studies().get(0).candidates());
+        assertEquals(CandidateMetrics.zero(), dashboard.studies().get(1).candidates());
+        assertEquals(ParticipantMetrics.zero(), dashboard.studies().get(1).participants());
+        assertEquals(VisitMetrics.zero(), dashboard.studies().get(1).visits());
+    }
+
+    @Test
+    void filteredDashboardSetsStudyIdAndReturnsSingleStudyMetrics() {
+        StudySnapshot study2 = new StudySnapshot(2L, "Estudo Filtrado", StudyStatus.RECRUITMENT,
+                LocalDate.of(2027, 3, 1), LocalDate.of(2027, 9, 30), 15);
+        CandidateMetrics candidates = new CandidateMetrics(
+                1L, 1L,
+                new CandidateStatusCounts(1L, 0L, 0L, 0L, 0L, 0L, 0L),
+                new EligibilityStatusCounts(1L, 0L, 0L));
+
+        when(repository.findStudies(2L)).thenReturn(List.of(study2));
+        when(repository.aggregateCandidates(2L)).thenReturn(new ScopedMetrics<>(candidates, Map.of(2L, candidates)));
+        when(repository.aggregateParticipants(2L, null, null))
+                .thenReturn(new ScopedMetrics<>(ParticipantMetrics.zero(), Map.of(2L, ParticipantMetrics.zero())));
+        when(repository.aggregateVisits(2L, GENERATED_AT, null, null))
+                .thenReturn(new ScopedMetrics<>(VisitMetrics.zero(), Map.of(2L, VisitMetrics.zero())));
+
+        MonitoringDashboard dashboard = service.getDashboard(2L);
+
+        assertEquals(2L, dashboard.studyId());
+        assertEquals(1L, dashboard.summary().studies().total());
+        assertEquals(1L, dashboard.summary().studies().recruitment());
+        assertEquals(candidates, dashboard.summary().candidates());
+        assertEquals(1, dashboard.studies().size());
+        assertEquals(2L, dashboard.studies().getFirst().study().studyId());
+    }
+}

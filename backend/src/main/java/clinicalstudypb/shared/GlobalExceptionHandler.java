@@ -5,6 +5,7 @@ import clinicalstudypb.candidates.domain.InvalidCandidateException;
 import clinicalstudypb.candidates.domain.InvalidEligibilityEvaluationException;
 import clinicalstudypb.consent.domain.ConsentConflictException;
 import clinicalstudypb.consent.domain.ConsentDecidedByCandidateException;
+import clinicalstudypb.monitoring.domain.InvalidMonitoringFilterException;
 import clinicalstudypb.participants.domain.InclusionConflictException;
 import clinicalstudypb.participants.domain.InvalidWithdrawalException;
 import clinicalstudypb.participants.domain.WithdrawalConflictException;
@@ -248,6 +249,21 @@ public class GlobalExceptionHandler {
     public ProblemDetail handleUserConflict(UserConflictException exception) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, exception.getMessage());
         problem.setProperty("code", exception.getCode());
+        return problem;
+    }
+
+    /**
+     * Responde com 400 e código estável quando um filtro de monitoramento é inválido (RF21/RF22).
+     *
+     * @param exception erro de validação nos parâmetros de monitoramento
+     * @return detalhe HTTP com propriedade {@code code}
+     */
+    @ExceptionHandler(InvalidMonitoringFilterException.class)
+    public ProblemDetail handleInvalidMonitoringFilter(InvalidMonitoringFilterException exception) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, exception.getMessage());
+        if (exception.getCode() != null) {
+            problem.setProperty("code", exception.getCode());
+        }
         return problem;
     }
 }
