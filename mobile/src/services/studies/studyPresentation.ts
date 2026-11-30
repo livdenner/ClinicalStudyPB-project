@@ -4,8 +4,11 @@ import { parseRoutePositiveId } from '../protocol/protocolValidation';
 import {
   PARTICIPATION_STATUSES,
   STUDY_STATUSES,
+  WITHDRAWAL_REQUEST_STATUSES,
+  type ParticipantStudy,
   type ParticipationStatus,
   type StudyStatus,
+  type WithdrawalRequestStatus,
 } from './studyTypes';
 
 export type { BadgeVisual };
@@ -172,4 +175,57 @@ export function formatStudyPeriod(
   const end = formatCivilDate(endDate);
   const parts = [start, end].filter((part): part is string => part !== null);
   return parts.length > 0 ? parts.join(' a ') : null;
+}
+
+/** Situação da solicitação de retirada exibida na interface (RF20). */
+export type WithdrawalRequestDisplayStatus =
+  | WithdrawalRequestStatus
+  | 'UNKNOWN';
+
+/** Estados do estudo que ainda aceitam solicitação de retirada voluntária. */
+const STUDY_STATUSES_ACCEPTING_WITHDRAWAL_REQUEST: readonly StudyStatus[] = [
+  'PLANNING',
+  'RECRUITMENT',
+  'EXECUTION',
+];
+
+function isKnownWithdrawalRequestStatus(
+  value: unknown,
+): value is WithdrawalRequestStatus {
+  return WITHDRAWAL_REQUEST_STATUSES.includes(value as WithdrawalRequestStatus);
+}
+
+/**
+ * Normaliza a situação da solicitação de retirada devolvida pela API,
+ * convertendo valores não reconhecidos em `UNKNOWN`.
+ */
+export function normalizeWithdrawalRequestStatus(
+  status: string | null | undefined,
+): WithdrawalRequestDisplayStatus {
+  return isKnownWithdrawalRequestStatus(status) ? status : 'UNKNOWN';
+}
+
+/** Indica se a participação tem solicitação de retirada aguardando a coordenação. */
+export function hasPendingWithdrawalRequest(study: ParticipantStudy): boolean {
+  return (
+    normalizeWithdrawalRequestStatus(study.withdrawalRequest?.status) ===
+    'PENDING'
+  );
+}
+
+/**
+ * Indica se a ação "Solicitar retirada do estudo" pode ser oferecida: a
+ * participação está ativa, o estudo não está encerrado nem cancelado e não há
+ * solicitação pendente. Estados desconhecidos escondem a ação, por segurança.
+ */
+export function canRequestVoluntaryWithdrawal(
+  study: ParticipantStudy,
+): boolean {
+  const studyStatus = normalizeStudyStatus(study.studyStatus);
+  return (
+    normalizeParticipationStatus(study.participationStatus) === 'ACTIVE' &&
+    studyStatus !== 'UNKNOWN' &&
+    STUDY_STATUSES_ACCEPTING_WITHDRAWAL_REQUEST.includes(studyStatus) &&
+    !hasPendingWithdrawalRequest(study)
+  );
 }
