@@ -84,6 +84,9 @@ class StudyServiceTest {
     private StudySchedulingLifecycle schedulingLifecycle;
 
     @Mock
+    private StudyWithdrawalRequestLifecycle withdrawalRequestLifecycle;
+
+    @Mock
     private StudyReadiness readiness;
 
     @Mock
@@ -285,6 +288,37 @@ class StudyServiceTest {
         verify(schedulingLifecycle).cancelPendingScheduledVisits(
                 org.mockito.ArgumentMatchers.eq(3L), org.mockito.ArgumentMatchers.eq(7L), any());
         verify(historyRepository).save(any(StudyStatusHistory.class));
+    }
+
+    @Test
+    void closingOrCancellingStudyDelegatesPendingWithdrawalRequestCancellationOnlyForTerminalStates() {
+        Study closing = study("Estudo Fechamento", 10);
+        closing.advanceStatus(StudyStatus.RECRUITMENT);
+        closing.advanceStatus(StudyStatus.EXECUTION);
+        when(studyRepository.findByIdForUpdate(3L)).thenReturn(Optional.of(closing));
+        when(withdrawalRequestLifecycleProvider.getIfAvailable()).thenReturn(withdrawalRequestLifecycle);
+
+        studyService.advanceStatus(3L, StudyStatus.CLOSED, StudyStatus.EXECUTION, null);
+
+        verify(withdrawalRequestLifecycle).cancelPendingWithdrawalRequests(
+                org.mockito.ArgumentMatchers.eq(3L), org.mockito.ArgumentMatchers.eq(7L), any());
+
+        Study cancelling = study("Estudo Cancelamento", 10);
+        cancelling.advanceStatus(StudyStatus.RECRUITMENT);
+        when(studyRepository.findByIdForUpdate(4L)).thenReturn(Optional.of(cancelling));
+
+        studyService.advanceStatus(4L, StudyStatus.CANCELLED, StudyStatus.RECRUITMENT, "Interrompido");
+
+        verify(withdrawalRequestLifecycle).cancelPendingWithdrawalRequests(
+                org.mockito.ArgumentMatchers.eq(4L), org.mockito.ArgumentMatchers.eq(7L), any());
+
+        when(historyRepository.findFirstByStudyIdOrderByIdDesc(4L)).thenReturn(Optional.of(
+                new StudyStatusHistory(4L, 7L, java.time.Instant.now(),
+                        StudyStatus.RECRUITMENT, StudyStatus.CANCELLED, "Interrompido")));
+        studyService.advanceStatus(4L, StudyStatus.RECRUITMENT, StudyStatus.CANCELLED, null);
+
+        verify(withdrawalRequestLifecycle, org.mockito.Mockito.times(1)).cancelPendingWithdrawalRequests(
+                org.mockito.ArgumentMatchers.eq(4L), org.mockito.ArgumentMatchers.eq(7L), any());
     }
 
     @Test
