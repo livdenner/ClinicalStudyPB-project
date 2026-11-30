@@ -16,6 +16,7 @@ import clinicalstudypb.monitoring.domain.InvalidMonitoringFilterException;
 import clinicalstudypb.monitoring.domain.MonitoringDashboard;
 import clinicalstudypb.monitoring.domain.ParticipantMetrics;
 import clinicalstudypb.monitoring.domain.StudyCounts;
+import clinicalstudypb.monitoring.domain.StudyReport;
 import clinicalstudypb.monitoring.domain.StudySnapshot;
 import clinicalstudypb.monitoring.domain.VisitMetrics;
 import clinicalstudypb.monitoring.infrastructure.MonitoringMetricsRepository;
@@ -150,5 +151,99 @@ class MonitoringServiceTest {
         assertEquals(candidates, dashboard.summary().candidates());
         assertEquals(1, dashboard.studies().size());
         assertEquals(2L, dashboard.studies().getFirst().study().studyId());
+    }
+
+    @Test
+    void studyReportWithoutDatesReusesUnboundedAggregations() {
+        StudySnapshot study = new StudySnapshot(1L, "Estudo RF22", StudyStatus.EXECUTION,
+                LocalDate.of(2027, 1, 1), LocalDate.of(2027, 12, 31), 30);
+        CandidateMetrics candidates = new CandidateMetrics(
+                5L, 4L,
+                new CandidateStatusCounts(1L, 1L, 0L, 0L, 0L, 2L, 1L),
+                new EligibilityStatusCounts(2L, 2L, 0L));
+        ParticipantMetrics participants = new ParticipantMetrics(2L, 2L, 0L, 2L);
+        VisitMetrics visits = new VisitMetrics(3L, 1L, 0L, 0L, 2L, 1L);
+
+        when(repository.findStudies(1L)).thenReturn(List.of(study));
+        when(repository.aggregateCandidates(1L)).thenReturn(new ScopedMetrics<>(candidates, Map.of(1L, candidates)));
+        when(repository.aggregateParticipants(1L, null, null))
+                .thenReturn(new ScopedMetrics<>(participants, Map.of(1L, participants)));
+        when(repository.aggregateVisits(1L, GENERATED_AT, null, null))
+                .thenReturn(new ScopedMetrics<>(visits, Map.of(1L, visits)));
+
+        StudyReport report = service.getStudyReport(1L, null, null);
+
+        assertEquals(GENERATED_AT, report.generatedAt());
+        assertEquals(study, report.study());
+        assertNull(report.filterStartDate());
+        assertNull(report.filterEndDate());
+        assertEquals(candidates, report.candidates());
+        assertEquals(participants, report.participants());
+        assertEquals(visits, report.visits());
+    }
+
+    @Test
+    void studyReportConvertsFortalezaDatesToUtcBoundsAndSupportsOpenEndedRanges() {
+        StudySnapshot study = new StudySnapshot(4L, "Estudo Fuso", StudyStatus.RECRUITMENT,
+                LocalDate.of(2027, 1, 1), LocalDate.of(2027, 12, 31), 15);
+        LocalDate start = LocalDate.of(2027, 3, 1);
+        LocalDate end = LocalDate.of(2027, 3, 5);
+        Instant expectedStartUtc = Instant.parse("2027-03-01T03:00:00Z");
+        Instant expectedEndExclusiveUtc = Instant.parse("2027-03-06T03:00:00Z");
+
+        when(repository.findStudies(4L)).thenReturn(List.of(study));
+        when(repository.aggregateCandidates(4L))
+                .thenReturn(new ScopedMetrics<>(CandidateMetrics.zero(), Map.of(4L, CandidateMetrics.zero())));
+        when(repository.aggregateParticipants(4L, expectedStartUtc, expectedEndExclusiveUtc))
+                .thenReturn(new ScopedMetrics<>(ParticipantMetrics.zero(), Map.of(4L, ParticipantMetrics.zero())));
+        when(repository.aggregateVisits(4L, GENERATED_AT, expectedStartUtc, expectedEndExclusiveUtc))
+                .thenReturn(new ScopedMetrics<>(VisitMetrics.zero(), Map.of(4L, VisitMetrics.zero())));
+        when(repository.aggregateParticipants(4L, expectedStartUtc, null))
+                .thenReturn(new ScopedMetrics<>(ParticipantMetrics.zero(), Map.of(4L, ParticipantMetrics.zero())));
+        when(repository.aggregateVisits(4L, GENERATED_AT, expectedStartUtc, null))
+                .thenReturn(new ScopedMetrics<>(VisitMetrics.zero(), Map.of(4L, VisitMetrics.zero())));
+        when(repository.aggregateParticipants(4L, null, expectedEndExclusiveUtc))
+                .thenReturn(new ScopedMetrics<>(ParticipantMetrics.zero(), Map.of(4L, ParticipantMetrics.zero())));
+        when(repository.aggregateVisits(4L, GENERATED_AT, null, expectedEndExclusiveUtc))
+                .thenReturn(new ScopedMetrics<>(VisitMetrics.zero(), Map.of(4L, VisitMetrics.zero())));
+
+        StudyReport fullRange = service.getStudyReport(4L, start, end);
+        assertEquals(start, fullRange.filterStartDate());
+        assertEquals(end, fullRange.filterEndDate());
+
+        StudyReport startOnly = service.getStudyReport(4L, start, null);
+        assertEquals(start, startOnly.filterStartDate());
+        assertNull(startOnly.filterEndDate());
+
+        StudyReport endOnly = service.getStudyReport(4L, null, end);
+        assertNull(endOnly.filterStartDate());
+        assertEquals(end, endOnly.filterEndDate());
+
+        verify(repository).aggregateParticipants(4L, expectedStartUtc, expectedEndExclusiveUtc);
+        verify(repository).aggregateVisits(4L, GENERATED_AT, expectedStartUtc, expectedEndExclusiveUtc);
+        verify(repository).aggregateParticipants(4L, expectedStartUtc, null);
+        verify(repository).aggregateVisits(4L, GENERATED_AT, expectedStartUtc, null);
+        verify(repository).aggregateParticipants(4L, null, expectedEndExclusiveUtc);
+        verify(repository).aggregateVisits(4L, GENERATED_AT, null, expectedEndExclusiveUtc);
+    }
+
+    @Test
+    void studyReportValidatesStudyIdInvertedPeriodAndMissingStudy() {
+        InvalidMonitoringFilterException invalidId = assertThrows(
+                InvalidMonitoringFilterException.class, () -> service.getStudyReport(0L, null, null));
+        InvalidMonitoringFilterException nullId = assertThrows(
+                InvalidMonitoringFilterException.class, () -> service.getStudyReport(null, null, null));
+        InvalidMonitoringFilterException invertedPeriod = assertThrows(
+                InvalidMonitoringFilterException.class,
+                () -> service.getStudyReport(1L, LocalDate.of(2027, 3, 10), LocalDate.of(2027, 3, 9)));
+
+        assertEquals("INVALID_STUDY_ID", invalidId.getCode());
+        assertEquals("INVALID_STUDY_ID", nullId.getCode());
+        assertEquals("INVALID_REPORT_PERIOD", invertedPeriod.getCode());
+
+        when(repository.findStudies(88L)).thenReturn(List.of());
+        assertThrows(ResourceNotFoundException.class, () -> service.getStudyReport(88L, null, null));
+        verify(repository).findStudies(88L);
+        verifyNoMoreInteractions(repository);
     }
 }
