@@ -1,25 +1,37 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import { useSession } from '../../auth/AuthProvider';
 import { ActionButton } from '../../components/ActionButton';
 import { BackLink } from '../../components/BackLink';
 import { BrandHeader } from '../../components/BrandHeader';
+import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { MessageBanner } from '../../components/MessageBanner';
 import { ScreenContainer } from '../../components/ScreenContainer';
+import { TextField } from '../../components/TextField';
 import { PlannedVisitCard } from '../../components/protocol/PlannedVisitCard';
 import { ParticipationStatusBadge } from '../../components/studies/ParticipationStatusBadge';
 import { StudyStatusBadge } from '../../components/studies/StudyStatusBadge';
 import { isHandledSessionError } from '../../services/auth/authErrors';
 import { formatDateTime } from '../../services/format/dateFormat';
-import { listMyStudies } from '../../services/studies/studyApi';
+import {
+  listMyStudies,
+  requestVoluntaryWithdrawal,
+  WITHDRAWAL_REASON_MAX_LENGTH,
+} from '../../services/studies/studyApi';
 import {
   getStudyLoadErrorMessage,
+  getWithdrawalRequestErrorMessage,
+  shouldReloadAfterWithdrawalRequestError,
   STUDY_MESSAGES,
+  WITHDRAWAL_REQUEST_MESSAGES,
+  withdrawalConfirmMessage,
 } from '../../services/studies/studyErrors';
 import {
+  canRequestVoluntaryWithdrawal,
   formatStudyPeriod,
+  hasPendingWithdrawalRequest,
   normalizeParticipationStatus,
   parseParticipantId,
 } from '../../services/studies/studyPresentation';
@@ -29,7 +41,9 @@ import { colors, radii, spacing } from '../../theme/colors';
 /**
  * Detalhe de uma participação do usuário autenticado com objetivo e protocolo
  * de visitas previstas. Resolve os dados exclusivamente pela lista autorizada
- * de `/me/studies` da própria conta.
+ * de `/me/studies` da própria conta. Participações ativas em estudo não
+ * encerrado permitem solicitar a retirada voluntária (RF20), com motivo
+ * opcional e confirmação; a coordenação efetiva a saída pela web (RF16).
  */
 export default function StudyDetailScreen() {
   const params = useLocalSearchParams<{
@@ -44,11 +58,39 @@ export default function StudyDetailScreen() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(participantId !== null);
   const [reloadKey, setReloadKey] = useState(0);
+  const [withdrawalFormOpen, setWithdrawalFormOpen] = useState(false);
+  const [withdrawalReason, setWithdrawalReason] = useState('');
+  const [withdrawalConfirmVisible, setWithdrawalConfirmVisible] =
+    useState(false);
+  const [submittingWithdrawal, setSubmittingWithdrawal] = useState(false);
+  const [withdrawalError, setWithdrawalError] = useState('');
+  const mountedRef = useRef(true);
+  const participantIdRef = useRef<number | null>(participantId);
+  const withdrawalRequestIdRef = useRef(0);
+  const submittingWithdrawalRef = useRef(false);
+
+  participantIdRef.current = participantId;
+
+  useEffect(() => {
+    mountedRef.current = true;
+
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   useEffect(() => {
     setStudy(null);
     setNotFound(false);
     setError('');
+    // Uma resposta tardia de outra participação ou conta é descartada.
+    withdrawalRequestIdRef.current += 1;
+    submittingWithdrawalRef.current = false;
+    setSubmittingWithdrawal(false);
+    setWithdrawalFormOpen(false);
+    setWithdrawalReason('');
+    setWithdrawalConfirmVisible(false);
+    setWithdrawalError('');
   }, [currentUserId, participantId]);
 
   useFocusEffect(
@@ -111,6 +153,83 @@ export default function StudyDetailScreen() {
     }, [currentUserId, participantId, reloadKey, runAuthenticated]),
   );
 
+  function openWithdrawalForm(): void {
+    setWithdrawalError('');
+    setWithdrawalReason('');
+    setWithdrawalFormOpen(true);
+  }
+
+  function closeWithdrawalForm(): void {
+    if (submittingWithdrawalRef.current) {
+      return;
+    }
+    setWithdrawalFormOpen(false);
+    setWithdrawalReason('');
+  }
+
+  function cancelWithdrawalConfirmation(): void {
+    if (submittingWithdrawalRef.current) {
+      return;
+    }
+    setWithdrawalConfirmVisible(false);
+  }
+
+  async function confirmWithdrawalRequest(): Promise<void> {
+    const id = participantId;
+    if (submittingWithdrawalRef.current || id === null || study === null) {
+      return;
+    }
+
+    const requestId = withdrawalRequestIdRef.current + 1;
+    withdrawalRequestIdRef.current = requestId;
+    const isCurrentRequest = (): boolean =>
+      mountedRef.current &&
+      participantIdRef.current === id &&
+      withdrawalRequestIdRef.current === requestId;
+
+    submittingWithdrawalRef.current = true;
+    setSubmittingWithdrawal(true);
+    setWithdrawalError('');
+    const reason = withdrawalReason;
+
+    try {
+      const created = await runAuthenticated((accessToken) =>
+        requestVoluntaryWithdrawal(id, reason, accessToken),
+      );
+      if (!isCurrentRequest()) {
+        return;
+      }
+      setStudy((current) =>
+        current !== null && current.participantId === id
+          ? { ...current, withdrawalRequest: created }
+          : current,
+      );
+      setWithdrawalConfirmVisible(false);
+      setWithdrawalFormOpen(false);
+      setWithdrawalReason('');
+    } catch (caught) {
+      if (!isCurrentRequest()) {
+        return;
+      }
+      setWithdrawalConfirmVisible(false);
+      if (isHandledSessionError(caught)) {
+        return;
+      }
+      setWithdrawalError(getWithdrawalRequestErrorMessage(caught));
+      if (shouldReloadAfterWithdrawalRequestError(caught)) {
+        // O estado remoto pode ter mudado: relê o estudo, sem reenviar o pedido.
+        setWithdrawalFormOpen(false);
+        setWithdrawalReason('');
+        setReloadKey((key) => key + 1);
+      }
+    } finally {
+      if (isCurrentRequest()) {
+        submittingWithdrawalRef.current = false;
+        setSubmittingWithdrawal(false);
+      }
+    }
+  }
+
   const initialLoading = loading && study === null;
   const period = study
     ? formatStudyPeriod(study.startDate, study.endDate)
@@ -120,6 +239,16 @@ export default function StudyDetailScreen() {
   const withdrawn =
     study !== null &&
     normalizeParticipationStatus(study.participationStatus) === 'WITHDRAWN';
+  const pendingWithdrawal =
+    study !== null && !withdrawn && hasPendingWithdrawalRequest(study);
+  const pendingWithdrawalRequestedAt = pendingWithdrawal
+    ? formatDateTime(study?.withdrawalRequest?.requestedAt)
+    : null;
+  const pendingWithdrawalReason = pendingWithdrawal
+    ? study?.withdrawalRequest?.reason?.trim() || null
+    : null;
+  const canRequestWithdrawal =
+    study !== null && canRequestVoluntaryWithdrawal(study);
   const errorMessage =
     study !== null ? `${error} ${STUDY_MESSAGES.previousDetailData}` : error;
 
@@ -211,6 +340,30 @@ export default function StudyDetailScreen() {
             />
           ) : null}
 
+          {pendingWithdrawal ? (
+            <View
+              accessibilityLiveRegion="polite"
+              style={styles.pendingWithdrawal}
+            >
+              <MessageBanner
+                message={WITHDRAWAL_REQUEST_MESSAGES.pendingNotice}
+                tone="warning"
+              />
+              {pendingWithdrawalRequestedAt ? (
+                <Text style={styles.meta}>
+                  <Text style={styles.metaLabel}>Solicitada em: </Text>
+                  {pendingWithdrawalRequestedAt}
+                </Text>
+              ) : null}
+              {pendingWithdrawalReason ? (
+                <Text style={styles.meta}>
+                  <Text style={styles.metaLabel}>Motivo informado: </Text>
+                  {pendingWithdrawalReason}
+                </Text>
+              ) : null}
+            </View>
+          ) : null}
+
           <View style={styles.card}>
             <Text style={styles.cardTitle}>Sobre o estudo</Text>
             <Text style={styles.cardText}>{study.studyObjective}</Text>
@@ -258,8 +411,75 @@ export default function StudyDetailScreen() {
               ))
             )}
           </View>
+
+          {canRequestWithdrawal || withdrawalError ? (
+            <View style={styles.section}>
+              <Text accessibilityRole="header" style={styles.sectionTitle}>
+                Retirada do estudo
+              </Text>
+              {withdrawalError ? (
+                <MessageBanner message={withdrawalError} tone="error" />
+              ) : null}
+              {canRequestWithdrawal && !withdrawalFormOpen ? (
+                <>
+                  <Text style={styles.muted}>
+                    {WITHDRAWAL_REQUEST_MESSAGES.sectionIntro}
+                  </Text>
+                  <ActionButton
+                    accessibilityHint="Abre o formulário da solicitação de retirada"
+                    label="Solicitar retirada do estudo"
+                    onPress={openWithdrawalForm}
+                    variant="secondary"
+                  />
+                </>
+              ) : null}
+              {canRequestWithdrawal && withdrawalFormOpen ? (
+                <View style={styles.withdrawalForm}>
+                  <TextField
+                    editable={!submittingWithdrawal}
+                    hint={WITHDRAWAL_REQUEST_MESSAGES.formHint}
+                    label="Motivo da retirada (opcional)"
+                    maxLength={WITHDRAWAL_REASON_MAX_LENGTH}
+                    multiline
+                    onChangeText={setWithdrawalReason}
+                    testID="withdrawal-reason"
+                    textAlignVertical="top"
+                    value={withdrawalReason}
+                  />
+                  <ActionButton
+                    accessibilityHint="Abre a confirmação da solicitação de retirada"
+                    disabled={submittingWithdrawal}
+                    label="Continuar"
+                    onPress={() => {
+                      setWithdrawalError('');
+                      setWithdrawalConfirmVisible(true);
+                    }}
+                  />
+                  <ActionButton
+                    disabled={submittingWithdrawal}
+                    label="Cancelar"
+                    onPress={closeWithdrawalForm}
+                    variant="secondary"
+                  />
+                </View>
+              ) : null}
+            </View>
+          ) : null}
         </>
       ) : null}
+
+      <ConfirmDialog
+        cancelLabel="Voltar"
+        confirmLabel="Solicitar retirada"
+        loading={submittingWithdrawal}
+        message={withdrawalConfirmMessage(study?.studyTitle ?? '')}
+        onCancel={cancelWithdrawalConfirmation}
+        onConfirm={() => {
+          void confirmWithdrawalRequest();
+        }}
+        title={WITHDRAWAL_REQUEST_MESSAGES.confirmTitle}
+        visible={withdrawalConfirmVisible}
+      />
     </ScreenContainer>
   );
 }
@@ -326,6 +546,12 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   section: {
+    gap: spacing.sm + 4,
+  },
+  pendingWithdrawal: {
+    gap: spacing.xs + 2,
+  },
+  withdrawalForm: {
     gap: spacing.sm + 4,
   },
   sectionTitle: {

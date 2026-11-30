@@ -24,11 +24,15 @@ import {
   STUDY_MESSAGES,
 } from '../../services/studies/studyErrors';
 import {
+  hasPendingWithdrawalRequest,
+  normalizeParticipationStatus,
   participationStatusLabel,
   studyStatusLabel,
 } from '../../services/studies/studyPresentation';
 import type { ParticipantStudy } from '../../services/studies/studyTypes';
 import { colors, radii, spacing } from '../../theme/colors';
+
+const PENDING_WITHDRAWAL_LABEL = 'Solicitação de retirada em andamento';
 
 function openStudy(participantId: number): void {
   router.push({
@@ -40,13 +44,18 @@ function openStudy(participantId: number): void {
 function StudyCard({ study }: { study: ParticipantStudy }) {
   const includedAt = formatDateTime(study.includedAt);
   const withdrawnAt = formatDateTime(study.withdrawnAt);
+  const pendingWithdrawal =
+    normalizeParticipationStatus(study.participationStatus) !== 'WITHDRAWN' &&
+    hasPendingWithdrawalRequest(study);
 
   return (
     <Pressable
       accessibilityHint="Abre os detalhes do estudo"
       accessibilityLabel={`${study.studyTitle}. ${studyStatusLabel(
         study.studyStatus,
-      )}. ${participationStatusLabel(study.participationStatus)}`}
+      )}. ${participationStatusLabel(study.participationStatus)}${
+        pendingWithdrawal ? `. ${PENDING_WITHDRAWAL_LABEL}` : ''
+      }`}
       accessibilityRole="button"
       onPress={() => openStudy(study.participantId)}
       style={({ pressed }) => [
@@ -66,6 +75,9 @@ function StudyCard({ study }: { study: ParticipantStudy }) {
       </Text>
       {withdrawnAt ? (
         <Text style={styles.cardMeta}>{`Retirado em ${withdrawnAt}`}</Text>
+      ) : null}
+      {pendingWithdrawal ? (
+        <Text style={styles.cardPending}>{PENDING_WITHDRAWAL_LABEL}</Text>
       ) : null}
     </Pressable>
   );
@@ -265,5 +277,10 @@ const styles = StyleSheet.create({
   cardMeta: {
     color: colors.textMuted,
     fontSize: 13,
+  },
+  cardPending: {
+    color: colors.warning,
+    fontSize: 13,
+    fontWeight: '600',
   },
 });
