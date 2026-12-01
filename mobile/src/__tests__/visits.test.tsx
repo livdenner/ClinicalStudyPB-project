@@ -505,7 +505,7 @@ describe('RF18 — visitas do participante', () => {
     expect(api.getMyVisits).not.toHaveBeenCalled();
   });
 
-  it('RF18: abre o detalhe de Próximas com atividades e espaço reservado para RF19 sem botões ativos', async () => {
+  it('RF18/RF19: abre o detalhe de Próximas com atividades e as ações de presença e reagendamento', async () => {
     storeSession();
     const visitWithActivities: ParticipantVisit = {
       ...scheduledVisit,
@@ -550,17 +550,16 @@ describe('RF18 — visitas do participante', () => {
     ).toBeTruthy();
     expect(screen.getByText('• Entrega de diário')).toBeTruthy();
     expect(screen.queryByText(/Entrega de diário —/)).toBeNull();
-    expect(screen.getByText(VISIT_MESSAGES.rf19ReservedTitle)).toBeTruthy();
-    expect(screen.getByText(VISIT_MESSAGES.rf19ReservedBody)).toBeTruthy();
+    expect(screen.getByText(VISIT_MESSAGES.rf19SectionTitle)).toBeTruthy();
     expect(
       screen.queryByText(VISIT_MESSAGES.finalizedOutcomeNotice),
     ).toBeNull();
     expect(
-      screen.queryByRole('button', { name: /Confirmar presença/i }),
-    ).toBeNull();
+      screen.getByRole('button', { name: /Confirmar presença/i }),
+    ).toBeTruthy();
     expect(
-      screen.queryByRole('button', { name: /Solicitar reagendamento/i }),
-    ).toBeNull();
+      screen.getByRole('button', { name: /Solicitar reagendamento/i }),
+    ).toBeTruthy();
 
     await fireEvent.press(screen.getByLabelText('Voltar'));
 
@@ -597,7 +596,7 @@ describe('RF18 — visitas do participante', () => {
     expect(
       screen.getByText(VISIT_MESSAGES.finalizedOutcomeNotice),
     ).toBeTruthy();
-    expect(screen.queryByText(VISIT_MESSAGES.rf19ReservedTitle)).toBeNull();
+    expect(screen.queryByText(VISIT_MESSAGES.rf19SectionTitle)).toBeNull();
 
     await fireEvent.press(screen.getByLabelText('Voltar'));
     await waitFor(() => expect(screen).toHavePathname('/visits'));
@@ -615,7 +614,7 @@ describe('RF18 — visitas do participante', () => {
     expect(
       screen.getByText(VISIT_MESSAGES.finalizedOutcomeNotice),
     ).toBeTruthy();
-    expect(screen.queryByText(VISIT_MESSAGES.rf19ReservedTitle)).toBeNull();
+    expect(screen.queryByText(VISIT_MESSAGES.rf19SectionTitle)).toBeNull();
   });
 
   it('RF18: resolve o detalhe diretamente pela rota /visits/15 sem depender da lista', async () => {
@@ -632,7 +631,7 @@ describe('RF18 — visitas do participante', () => {
     expect(
       screen.getByText('• Aferição clínica — Acompanhamento dos sinais vitais.'),
     ).toBeTruthy();
-    expect(screen.getByText(VISIT_MESSAGES.rf19ReservedTitle)).toBeTruthy();
+    expect(screen.getByText(VISIT_MESSAGES.rf19SectionTitle)).toBeTruthy();
     expect(api.getMyVisits).toHaveBeenCalledWith(
       'header.payload.signature',
       expect.anything(),
@@ -697,7 +696,7 @@ describe('RF18 — visitas do participante', () => {
 
     await renderAuthenticatedAt('/visits/15');
     expect(await screen.findByText('Visita de retorno')).toBeTruthy();
-    expect(screen.getByText(VISIT_MESSAGES.rf19ReservedTitle)).toBeTruthy();
+    expect(screen.getByText(VISIT_MESSAGES.rf19SectionTitle)).toBeTruthy();
 
     await testRouter.push('/change-password');
     await waitFor(() =>
@@ -724,7 +723,7 @@ describe('RF18 — visitas do participante', () => {
     expect(
       screen.getByText(VISIT_MESSAGES.finalizedOutcomeNotice),
     ).toBeTruthy();
-    expect(screen.queryByText(VISIT_MESSAGES.rf19ReservedTitle)).toBeNull();
+    expect(screen.queryByText(VISIT_MESSAGES.rf19SectionTitle)).toBeNull();
     expect(api.getMyVisits).toHaveBeenCalledTimes(3);
   });
 

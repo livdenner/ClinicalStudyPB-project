@@ -23,7 +23,9 @@ import {
   VISIT_MESSAGES,
 } from '../../services/visits/visitErrors';
 import {
+  getVisitHighlights,
   normalizeVisitStatus,
+  type VisitHighlight,
   visitStatusLabel,
 } from '../../services/visits/visitPresentation';
 import type {
@@ -33,6 +35,13 @@ import type {
 import { colors, radii, spacing } from '../../theme/colors';
 
 type VisitTab = 'upcoming' | 'history';
+
+const HIGHLIGHT_COLORS: Record<VisitHighlight['tone'], string> = {
+  success: colors.success,
+  warning: colors.warning,
+  error: colors.error,
+  neutral: colors.textMuted,
+};
 
 function openVisit(visitId: number): void {
   router.push({
@@ -78,13 +87,17 @@ function VisitCard({
     section === 'history' && normalizeVisitStatus(visit.status) === 'CANCELLED'
       ? visit.cancellationReason?.trim() || null
       : null;
+  const highlights = getVisitHighlights(visit);
+  const highlightsLabel = highlights
+    .map((highlight) => `. ${highlight.text}`)
+    .join('');
 
   return (
     <Pressable
       accessibilityHint="Abre os detalhes da visita"
       accessibilityLabel={`${visitTitle}. ${visitStatusLabel(
         visit.status,
-      )}. ${visit.studyTitle}`}
+      )}. ${visit.studyTitle}${highlightsLabel}`}
       accessibilityRole="button"
       onPress={() => openVisit(visit.id)}
       style={({ pressed }) => [
@@ -106,6 +119,17 @@ function VisitCard({
           Motivo: {cancellationReason}
         </Text>
       ) : null}
+      {highlights.map((highlight) => (
+        <Text
+          key={highlight.text}
+          style={[
+            styles.cardHighlight,
+            { color: HIGHLIGHT_COLORS[highlight.tone] },
+          ]}
+        >
+          {highlight.text}
+        </Text>
+      ))}
     </Pressable>
   );
 }
@@ -402,6 +426,11 @@ const styles = StyleSheet.create({
   cancellationReason: {
     color: colors.error,
     fontSize: 13,
+    lineHeight: 18,
+  },
+  cardHighlight: {
+    fontSize: 13,
+    fontWeight: '600',
     lineHeight: 18,
   },
 });
