@@ -12,11 +12,16 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import clinicalstudypb.me.api.ParticipantSelfController;
 import clinicalstudypb.me.application.ParticipantSelfService;
 import clinicalstudypb.me.application.ParticipantStudyView;
+import clinicalstudypb.me.application.ParticipantVisitView;
 import clinicalstudypb.participants.domain.InvalidWithdrawalException;
 import clinicalstudypb.participants.domain.Participant;
 import clinicalstudypb.participants.domain.WithdrawalConflictException;
 import clinicalstudypb.participants.domain.WithdrawalRequest;
 import clinicalstudypb.participants.domain.WithdrawalRequestStatus;
+import clinicalstudypb.scheduling.domain.InvalidScheduledVisitException;
+import clinicalstudypb.scheduling.domain.ScheduledVisit;
+import clinicalstudypb.scheduling.domain.SchedulingConflictException;
+import clinicalstudypb.scheduling.domain.VisitRescheduleRequest;
 import clinicalstudypb.shared.ResourceNotFoundException;
 import clinicalstudypb.studies.domain.Study;
 import java.time.Instant;
@@ -169,6 +174,57 @@ class ParticipantSelfControllerTest {
                 .andExpect(status().isBadRequest());
 
         verifyNoInteractions(service);
+    }
+
+    @Test
+    void postVisitConfirmationSerializesPresenceAndMapsConflicts() throws Exception {
+        ScheduledVisit visit = new ScheduledVisit(2L, 5L, 30L,
+                Instant.parse("2027-03-10T15:00:00Z"), 9L, INCLUDED_AT);
+        ReflectionTestUtils.setField(visit, "id", 40L);
+        visit.confirmPresence(REQUESTED_AT);
+        when(service.confirmVisitPresence(40L))
+                .thenReturn(new ParticipantVisitView(visit, "Estudo A", "Inicial", List.of(), null));
+        when(service.confirmVisitPresence(41L))
+                .thenThrow(new SchedulingConflictException("VISIT_NOT_FUTURE", "Visita passada"));
+
+        mockMvc.perform(post("/api/me/visits/{visitId}/confirmation", 40L))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(40))
+                .andExpect(jsonPath("$.status").value("SCHEDULED"))
+                .andExpect(jsonPath("$.presenceConfirmedAt").value("2026-11-26T12:30:00Z"))
+                .andExpect(jsonPath("$.rescheduleRequest").doesNotExist());
+
+        mockMvc.perform(post("/api/me/visits/{visitId}/confirmation", 41L))
+                .andExpect(status().isConflict())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.code").value("VISIT_NOT_FUTURE"));
+    }
+
+    @Test
+    void postVisitRescheduleRequestForwardsSuggestedDateAndMapsErrors() throws Exception {
+        Instant suggested = Instant.parse("2027-03-17T17:00:00Z");
+        VisitRescheduleRequest created = new VisitRescheduleRequest(
+                2L, 5L, 40L, "Exame fora", suggested, 50L, REQUESTED_AT);
+        ReflectionTestUtils.setField(created, "id", 88L);
+        when(service.requestVisitReschedule(40L, "Exame fora", suggested)).thenReturn(created);
+        when(service.requestVisitReschedule(40L, "   ", null))
+                .thenThrow(new InvalidScheduledVisitException("RESCHEDULE_REASON_REQUIRED", "Motivo obrigatório"));
+
+        mockMvc.perform(post("/api/me/visits/{visitId}/reschedule-request", 40L)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"reason\":\"Exame fora\",\"suggestedScheduledAt\":\"2027-03-17T14:00:00-03:00\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").value(88))
+                .andExpect(jsonPath("$.visitId").value(40))
+                .andExpect(jsonPath("$.status").value("PENDING"))
+                .andExpect(jsonPath("$.suggestedScheduledAt").value("2027-03-17T17:00:00Z"))
+                .andExpect(jsonPath("$.decidedByUserId").doesNotExist());
+
+        mockMvc.perform(post("/api/me/visits/{visitId}/reschedule-request", 40L)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"reason\":\"   \"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("RESCHEDULE_REASON_REQUIRED"));
     }
 
     private static Participant participant(Long id, Long studyId) {

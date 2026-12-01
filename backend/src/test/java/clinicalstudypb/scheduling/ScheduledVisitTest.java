@@ -1,8 +1,10 @@
 package clinicalstudypb.scheduling;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import clinicalstudypb.scheduling.domain.InvalidScheduledVisitException;
 import clinicalstudypb.scheduling.domain.ScheduledVisit;
@@ -123,6 +125,29 @@ class ScheduledVisitTest {
     @Test
     void cancelledToCancelledIsRejectedPreservingFinalState() {
         assertFinalTransitionRejected(ScheduledVisitStatus.CANCELLED, ScheduledVisitStatus.CANCELLED);
+    }
+
+    @Test
+    void confirmPresenceRecordsFirstTimestampIdempotentlyAndRejectsFinalStatuses() {
+        ScheduledVisit visit = scheduledVisit();
+
+        assertTrue(visit.confirmPresence(INITIAL_OUTCOME_AT));
+        assertEquals(INITIAL_OUTCOME_AT, visit.getPresenceConfirmedAt());
+        assertEquals(ScheduledVisitStatus.SCHEDULED, visit.getStatus());
+
+        assertFalse(visit.confirmPresence(ATTEMPTED_OUTCOME_AT));
+        assertEquals(INITIAL_OUTCOME_AT, visit.getPresenceConfirmedAt());
+
+        for (ScheduledVisitStatus finalStatus : new ScheduledVisitStatus[] {
+            ScheduledVisitStatus.DONE, ScheduledVisitStatus.ABSENT, ScheduledVisitStatus.CANCELLED
+        }) {
+            ScheduledVisit finalized = scheduledVisit();
+            finalized.registerOutcome(finalStatus, 7L, INITIAL_OUTCOME_AT, "Final");
+            SchedulingConflictException conflict = assertThrows(SchedulingConflictException.class,
+                    () -> finalized.confirmPresence(ATTEMPTED_OUTCOME_AT));
+            assertEquals("VISIT_OUTCOME_FINAL", conflict.getCode());
+            assertNull(finalized.getPresenceConfirmedAt());
+        }
     }
 
     private void assertFinalTransitionRejected(ScheduledVisitStatus initialFinalStatus,

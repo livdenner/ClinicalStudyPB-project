@@ -3,6 +3,7 @@ package clinicalstudypb.me;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -24,9 +25,13 @@ import clinicalstudypb.participants.domain.WithdrawalRequest;
 import clinicalstudypb.participants.domain.WithdrawalRequestStatus;
 import clinicalstudypb.scheduling.application.ScheduledVisitService;
 import clinicalstudypb.scheduling.application.VisitRescheduleService;
+import clinicalstudypb.scheduling.application.VisitRescheduleService.ConfirmedVisit;
 import clinicalstudypb.scheduling.domain.ScheduledVisit;
 import clinicalstudypb.scheduling.domain.ScheduledVisitStatus;
+import clinicalstudypb.scheduling.domain.VisitRescheduleRequest;
+import clinicalstudypb.scheduling.infrastructure.ScheduledVisitScope;
 import clinicalstudypb.shared.CurrentActor;
+import clinicalstudypb.shared.ResourceNotFoundException;
 import clinicalstudypb.studies.application.StudyService;
 import clinicalstudypb.studies.domain.Study;
 import clinicalstudypb.users.application.UserService;
@@ -39,6 +44,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -252,6 +258,37 @@ class ParticipantSelfServiceTest {
         ParticipantVisitView nullActivitiesView = new ParticipantVisitView(scheduled, "Estudo A", "Final", null);
         assertTrue(nullActivitiesView.activities().isEmpty());
         assertTrue(ParticipantVisitResponse.from(nullActivitiesView).activities().isEmpty());
+    }
+
+    @Test
+    void rf19ActionsResolveOwnedVisitScopeDelegateAndRejectUnownedVisit() {
+        ScheduledVisit scheduled = visit(36L, 10L, 1L, 102L, "2027-06-01T12:00:00Z", null);
+        scheduled.confirmPresence(INCLUDED.plusSeconds(10));
+        VisitRescheduleRequest pending = new VisitRescheduleRequest(
+                10L, 1L, 36L, "Viagem", null, ACCOUNT, INCLUDED.plusSeconds(20));
+        ReflectionTestUtils.setField(pending, "id", 77L);
+
+        when(participantQueryService.findIdsByAccount(ACCOUNT)).thenReturn(List.of(1L));
+        when(scheduledVisitService.findOwnedVisitScope(36L, List.of(1L)))
+                .thenReturn(Optional.of(new ScheduledVisitScope(10L, 1L)));
+        when(visitRescheduleService.confirmPresence(10L, 1L, 36L))
+                .thenReturn(new ConfirmedVisit(scheduled, pending));
+        when(studyService.getStudy(10L)).thenReturn(study(10L, "Estudo A", 7L));
+        when(plannedVisitLookup.findByStudy(10L)).thenReturn(List.of(
+                plannedVisit(102L, 10L, "Final", 1, List.of())));
+
+        ParticipantVisitView confirmed = service.confirmVisitPresence(36L);
+        assertSame(scheduled, confirmed.visit());
+        assertSame(pending, confirmed.latestRescheduleRequest());
+        assertEquals("Final", confirmed.plannedVisitName());
+
+        Instant suggested = Instant.parse("2027-06-10T12:00:00Z");
+        when(visitRescheduleService.validateReason("  Viagem  ")).thenReturn("Viagem");
+        when(visitRescheduleService.createRequest(10L, 1L, 36L, "Viagem", suggested)).thenReturn(pending);
+        assertSame(pending, service.requestVisitReschedule(36L, "  Viagem  ", suggested));
+
+        when(scheduledVisitService.findOwnedVisitScope(99L, List.of(1L))).thenReturn(Optional.empty());
+        assertThrows(ResourceNotFoundException.class, () -> service.confirmVisitPresence(99L));
     }
 
     private static List<Long> ids(List<ParticipantVisitView> views) {
