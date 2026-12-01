@@ -4,6 +4,8 @@ import static org.hamcrest.Matchers.contains;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -22,10 +24,19 @@ import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -484,6 +495,278 @@ class VisitRescheduleIntegrationTest extends IntegrationTestSupport {
                 .andExpect(jsonPath("$.paths['/api/studies/{studyId}/reschedule-requests'].get").exists())
                 .andExpect(jsonPath("$.paths['/api/studies/{studyId}/reschedule-requests/{requestId}/decision'].post")
                         .exists());
+    }
+
+    @Test
+    void boundariesTimezonePasswordChangeBlockAuthAndCrossStudyIsolationAreEnforced() throws Exception {
+        Long visitAtNow = scheduledVisit(studyId, anaParticipantId, firstPlannedVisitId,
+                NOW.toString(), "SCHEDULED");
+        Long futureVisit = scheduledVisit(studyId, anaParticipantId, secondPlannedVisitId,
+                "2027-04-10T12:00:00Z", "SCHEDULED");
+        Long brunoVisit = scheduledVisit(studyId, brunoParticipantId, firstPlannedVisitId,
+                "2027-03-10T12:00:00Z", "SCHEDULED");
+
+        confirm(visitAtNow, anaToken)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("VISIT_NOT_FUTURE"));
+
+        // 2028-01-01T03:00:00Z = 2028-01-01 00:00:00-03 (fora de 2027); 02:59:59Z = 2027-12-31 23:59:59-03 (dentro)
+        requestReschedule(futureVisit, anaToken,
+                "{\"reason\":\"Borda fora\",\"suggestedScheduledAt\":\"2028-01-01T03:00:00Z\"}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VISIT_DATE_OUTSIDE_STUDY_PERIOD"));
+
+        String exact500 = "m".repeat(500);
+        long reqId = objectMapper.readTree(requestReschedule(futureVisit, anaToken,
+                "{\"reason\":\"  " + exact500 + "  \",\"suggestedScheduledAt\":\"2028-01-01T02:59:59Z\"}")
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.reason").value(exact500))
+                .andReturn().getResponse().getContentAsString()).path("id").asLong();
+
+        decide(studyId, reqId, "\"0\"", coordinatorToken,
+                "{\"decision\":\"DECLINED\",\"note\":\"" + "n".repeat(501) + "\"}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_RESCHEDULE_DECISION_NOTE"));
+
+        decide(studyId, reqId, "\"0\"", coordinatorToken,
+                "{\"decision\":\"ACCEPTED\",\"newScheduledAt\":\"2028-01-01T03:00:00Z\"}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VISIT_DATE_OUTSIDE_STUDY_PERIOD"));
+
+        decide(studyId, reqId, "\"0\"", coordinatorToken,
+                "{\"decision\":\"ACCEPTED\",\"newScheduledAt\":\"2028-01-01T02:59:59Z\",\"note\":\"  "
+                        + exact500 + "  \"}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.request.decisionNote").value(exact500));
+
+        jdbc.update("UPDATE users SET activation_pending = true WHERE id = ?", brunoAccount.getId());
+        String restrictedBrunoToken = tokenFor(brunoAccount.getEmail());
+        confirm(brunoVisit, restrictedBrunoToken)
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("PASSWORD_CHANGE_REQUIRED"));
+        requestReschedule(brunoVisit, restrictedBrunoToken, "{\"reason\":\"Bloqueado\"}")
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("PASSWORD_CHANGE_REQUIRED"));
+
+        mockMvc.perform(post(REQUEST_PATH, futureVisit)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"reason\":\"Sem token\"}"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get(LIST_REQUESTS_PATH, studyId)).andExpect(status().isUnauthorized());
+        mockMvc.perform(post(DECISION_PATH, studyId, reqId)
+                        .header(HttpHeaders.IF_MATCH, "\"0\"")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"decision\":\"DECLINED\",\"note\":\"Sem token\"}"))
+                .andExpect(status().isUnauthorized());
+
+        mockMvc.perform(get(LIST_REQUESTS_PATH, studyId)
+                        .param("status", "INVALID")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(researcherToken)))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(get(LIST_REQUESTS_PATH, studyId)
+                        .param("participantId", String.valueOf(anaParticipantId))
+                        .param("status", "PENDING")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(researcherToken)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+
+        Long otherStudyId = studyRepository.save(new Study("Outro Estudo RF19", "Isolamento",
+                researcher.getId(), LocalDate.of(2027, 1, 1), LocalDate.of(2027, 12, 31), 5)).getId();
+        decide(otherStudyId, reqId, "\"1\"", coordinatorToken,
+                "{\"decision\":\"DECLINED\",\"note\":\"Outro estudo\"}")
+                .andExpect(status().isNotFound());
+        mockMvc.perform(get(LIST_REQUESTS_PATH, studyId + 9999L)
+                        .header(HttpHeaders.AUTHORIZATION, bearer(researcherToken)))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void acceptRollsBackAtomicallyWhenUpdatingRequestFailsAndSucceedsOnRetry() throws Exception {
+        Long visitId = scheduledVisit(studyId, anaParticipantId, firstPlannedVisitId,
+                "2027-03-10T12:00:00Z", "SCHEDULED");
+        confirm(visitId, anaToken).andExpect(status().isOk());
+        long reqId = createRequestId(visitId, anaToken, "Pedido atômico");
+
+        try {
+            jdbc.execute("""
+                    CREATE FUNCTION test_fail_reschedule_update() RETURNS trigger LANGUAGE plpgsql AS $$
+                    BEGIN
+                        RAISE EXCEPTION 'falha simulada no aceite' USING ERRCODE = 'check_violation';
+                    END $$""");
+            jdbc.execute("CREATE TRIGGER test_fail_reschedule_update AFTER UPDATE ON visit_reschedule_requests "
+                    + "FOR EACH STATEMENT EXECUTE FUNCTION test_fail_reschedule_update()");
+            decide(studyId, reqId, "\"0\"", coordinatorToken,
+                    "{\"decision\":\"ACCEPTED\",\"newScheduledAt\":\"2027-03-18T17:00:00Z\"}")
+                    .andExpect(status().isConflict());
+        } finally {
+            jdbc.execute("DROP TRIGGER IF EXISTS test_fail_reschedule_update ON visit_reschedule_requests");
+            jdbc.execute("DROP FUNCTION IF EXISTS test_fail_reschedule_update()");
+        }
+
+        assertEquals(1, jdbc.queryForObject(
+                "SELECT COUNT(*) FROM scheduled_visits WHERE participant_id = ?", Integer.class, anaParticipantId));
+        var originalRow = jdbc.queryForMap(
+                "SELECT status, version, presence_confirmed_at FROM scheduled_visits WHERE id = ?", visitId);
+        assertEquals("SCHEDULED", originalRow.get("status"));
+        assertEquals(0L, ((Number) originalRow.get("version")).longValue());
+        assertNotNull(originalRow.get("presence_confirmed_at"));
+        assertEquals("PENDING", jdbc.queryForObject(
+                "SELECT status FROM visit_reschedule_requests WHERE id = ?", String.class, reqId));
+        assertEquals(0L, jdbc.queryForObject(
+                "SELECT version FROM visit_reschedule_requests WHERE id = ?", Long.class, reqId));
+
+        decide(studyId, reqId, "\"0\"", coordinatorToken,
+                "{\"decision\":\"ACCEPTED\",\"newScheduledAt\":\"2027-03-18T17:00:00Z\"}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.request.status").value("ACCEPTED"))
+                .andExpect(jsonPath("$.newVisit.status").value("SCHEDULED"));
+        assertEquals(2, jdbc.queryForObject(
+                "SELECT COUNT(*) FROM scheduled_visits WHERE participant_id = ?", Integer.class, anaParticipantId));
+    }
+
+    @Test
+    void concurrentConfirmationsAndDuplicateRescheduleRequestsStayConsistent() throws Exception {
+        Long visitId = scheduledVisit(studyId, anaParticipantId, firstPlannedVisitId,
+                "2027-03-10T12:00:00Z", "SCHEDULED");
+
+        List<Integer> confirmStatuses = runTwoConcurrentCalls(
+                () -> confirm(visitId, anaToken).andReturn().getResponse().getStatus(),
+                () -> confirm(visitId, anaToken).andReturn().getResponse().getStatus());
+        assertEquals(List.of(200, 200), confirmStatuses);
+        assertEquals(0L, jdbc.queryForObject(
+                "SELECT version FROM scheduled_visits WHERE id = ?", Long.class, visitId));
+
+        List<Integer> requestStatuses = runTwoConcurrentCalls(
+                () -> requestReschedule(visitId, anaToken, "{\"reason\":\"A\"}")
+                        .andReturn().getResponse().getStatus(),
+                () -> requestReschedule(visitId, anaToken, "{\"reason\":\"B\"}")
+                        .andReturn().getResponse().getStatus());
+        assertEquals(1L, requestStatuses.stream().filter(code -> code == 201).count());
+        assertEquals(1L, requestStatuses.stream().filter(code -> code == 409).count());
+        assertEquals(1, jdbc.queryForObject(
+                "SELECT COUNT(*) FROM visit_reschedule_requests WHERE scheduled_visit_id = ? AND status = 'PENDING'",
+                Integer.class, visitId));
+    }
+
+    @Test
+    void concurrentDecisionsAndRequestAgainstOutcomeNeverLeaveInconsistentState() throws Exception {
+        Long visitForDecision = scheduledVisit(studyId, anaParticipantId, firstPlannedVisitId,
+                "2027-03-10T12:00:00Z", "SCHEDULED");
+        long reqId = createRequestId(visitForDecision, anaToken, "Corrida de decisão");
+
+        List<Integer> decisionStatuses = runTwoConcurrentCalls(
+                () -> decide(studyId, reqId, "\"0\"", coordinatorToken,
+                        "{\"decision\":\"ACCEPTED\",\"newScheduledAt\":\"2027-03-18T17:00:00Z\"}")
+                        .andReturn().getResponse().getStatus(),
+                () -> decide(studyId, reqId, "\"0\"", coordinatorToken,
+                        "{\"decision\":\"DECLINED\",\"note\":\"Conflito\"}")
+                        .andReturn().getResponse().getStatus());
+        assertEquals(1L, decisionStatuses.stream().filter(code -> code == 200).count());
+        assertEquals(1L, decisionStatuses.stream().filter(code -> code == 409).count());
+        String finalReqStatus = jdbc.queryForObject(
+                "SELECT status FROM visit_reschedule_requests WHERE id = ?", String.class, reqId);
+        int visitsCount = jdbc.queryForObject(
+                "SELECT COUNT(*) FROM scheduled_visits WHERE participant_id = ? AND planned_visit_id = ?",
+                Integer.class, anaParticipantId, firstPlannedVisitId);
+        if ("ACCEPTED".equals(finalReqStatus)) {
+            assertEquals(2, visitsCount);
+        } else {
+            assertEquals("DECLINED", finalReqStatus);
+            assertEquals(1, visitsCount);
+        }
+
+        Long visitForOutcomeRace = scheduledVisit(studyId, brunoParticipantId, firstPlannedVisitId,
+                "2027-03-15T12:00:00Z", "SCHEDULED");
+        List<Integer> outcomeRaceStatuses = runTwoConcurrentCalls(
+                () -> requestReschedule(visitForOutcomeRace, brunoToken, "{\"reason\":\"Corrida RF13\"}")
+                        .andReturn().getResponse().getStatus(),
+                () -> mockMvc.perform(post(OUTCOME_PATH, studyId, brunoParticipantId, visitForOutcomeRace)
+                                .header(HttpHeaders.AUTHORIZATION, bearer(coordinatorToken))
+                                .header(HttpHeaders.IF_MATCH, "\"0\"")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("{\"outcome\":\"DONE\"}"))
+                        .andReturn().getResponse().getStatus());
+        int reqStatus = outcomeRaceStatuses.get(0);
+        int outcomeStatus = outcomeRaceStatuses.get(1);
+        assertEquals(200, outcomeStatus);
+        assertTrue(reqStatus == 201 || reqStatus == 409);
+        assertEquals(0, jdbc.queryForObject(
+                "SELECT COUNT(*) FROM visit_reschedule_requests WHERE scheduled_visit_id = ? AND status = 'PENDING'",
+                Integer.class, visitForOutcomeRace));
+        if (reqStatus == 201) {
+            assertEquals("CANCELLED", jdbc.queryForObject(
+                    "SELECT status FROM visit_reschedule_requests WHERE scheduled_visit_id = ?",
+                    String.class, visitForOutcomeRace));
+        }
+    }
+
+    @Test
+    void databaseConstraintsEnforceV16IntegrityRules() {
+        Long visitId = scheduledVisit(studyId, anaParticipantId, firstPlannedVisitId,
+                "2027-03-10T12:00:00Z", "SCHEDULED");
+        Timestamp ts = Timestamp.from(NOW);
+
+        assertThrows(DataIntegrityViolationException.class, () -> jdbc.update(
+                "INSERT INTO visit_reschedule_requests (study_id, participant_id, scheduled_visit_id, status, "
+                        + "reason, requested_by_user_id, created_at, version) "
+                        + "VALUES (?, ?, ?, 'INVALID', 'Ok', ?, ?, 0)",
+                studyId, anaParticipantId, visitId, anaAccount.getId(), ts));
+
+        assertThrows(DataIntegrityViolationException.class, () -> jdbc.update(
+                "INSERT INTO visit_reschedule_requests (study_id, participant_id, scheduled_visit_id, status, "
+                        + "reason, requested_by_user_id, created_at, version) "
+                        + "VALUES (?, ?, ?, 'PENDING', '   ', ?, ?, 0)",
+                studyId, anaParticipantId, visitId, anaAccount.getId(), ts));
+
+        assertThrows(DataIntegrityViolationException.class, () -> jdbc.update(
+                "INSERT INTO visit_reschedule_requests (study_id, participant_id, scheduled_visit_id, status, "
+                        + "reason, requested_by_user_id, created_at, decided_by_user_id, decided_at, version) "
+                        + "VALUES (?, ?, ?, 'ACCEPTED', 'Ok', ?, ?, ?, ?, 1)",
+                studyId, anaParticipantId, visitId, anaAccount.getId(), ts, coordinator.getId(), ts));
+
+        assertThrows(DataIntegrityViolationException.class, () -> jdbc.update(
+                "INSERT INTO visit_reschedule_requests (study_id, participant_id, scheduled_visit_id, status, "
+                        + "reason, requested_by_user_id, created_at, decided_by_user_id, decided_at, version) "
+                        + "VALUES (?, ?, ?, 'DECLINED', 'Ok', ?, ?, ?, ?, 1)",
+                studyId, anaParticipantId, visitId, anaAccount.getId(), ts, coordinator.getId(), ts));
+
+        assertThrows(DataIntegrityViolationException.class, () -> jdbc.update(
+                "INSERT INTO visit_reschedule_requests (study_id, participant_id, scheduled_visit_id, status, "
+                        + "reason, requested_by_user_id, created_at, version) "
+                        + "VALUES (?, ?, ?, 'PENDING', 'Outro participante', ?, ?, 0)",
+                studyId, brunoParticipantId, visitId, brunoAccount.getId(), ts));
+
+        jdbc.update("INSERT INTO visit_reschedule_requests (study_id, participant_id, scheduled_visit_id, status, "
+                + "reason, requested_by_user_id, created_at, version) VALUES (?, ?, ?, 'PENDING', 'Primeiro', ?, ?, 0)",
+                studyId, anaParticipantId, visitId, anaAccount.getId(), ts);
+        assertThrows(DataIntegrityViolationException.class, () -> jdbc.update(
+                "INSERT INTO visit_reschedule_requests (study_id, participant_id, scheduled_visit_id, status, "
+                        + "reason, requested_by_user_id, created_at, version) "
+                        + "VALUES (?, ?, ?, 'PENDING', 'Duplicado', ?, ?, 0)",
+                studyId, anaParticipantId, visitId, anaAccount.getId(), ts));
+    }
+
+    private List<Integer> runTwoConcurrentCalls(Callable<Integer> first, Callable<Integer> second) throws Exception {
+        CyclicBarrier barrier = new CyclicBarrier(2);
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        try {
+            List<Future<Integer>> futures = pool.invokeAll(List.of(
+                    () -> {
+                        barrier.await(5, TimeUnit.SECONDS);
+                        return first.call();
+                    },
+                    () -> {
+                        barrier.await(5, TimeUnit.SECONDS);
+                        return second.call();
+                    }));
+            List<Integer> statuses = new ArrayList<>();
+            for (Future<Integer> future : futures) {
+                statuses.add(future.get(15, TimeUnit.SECONDS));
+            }
+            return statuses;
+        } finally {
+            pool.shutdownNow();
+        }
     }
 
     private void assertCancelledAutomatically(long requestId) {

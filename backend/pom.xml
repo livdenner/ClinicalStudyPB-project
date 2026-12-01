@@ -139,6 +139,8 @@
                                         <include>*WithdrawalRequestService</include>
                                         <include>*ParticipantWithdrawalRequestStudyLifecycle</include>
                                         <include>*IntegratedStudyReadiness</include>
+                                        <include>*ScheduledVisitService</include>
+                                        <include>*VisitRescheduleService</include>
                                         <include>*ScheduledVisitParticipantWithdrawal</include>
                                         <include>*MonitoringService</include>
                                         <include>*MonitoringMetricsRepository</include>
@@ -152,10 +154,11 @@
                                     </limits>
                                 </rule>
                                 <rule>
-                                    <!-- Participantes (RF11/RF16/RF20), auto-consulta (/api/me, RF17/RF18/RF20), histórico (RF15), resultados (RF14) e monitoramento (RF21): cada pacote. -->
+                                    <!-- Participantes (RF11/RF16/RF20), agendamento/reagendamento (RF12/RF13/RF19), /api/me (RF17/RF18/RF19/RF20), histórico (RF15), resultados (RF14) e monitoramento (RF21): cada pacote. -->
                                     <element>PACKAGE</element>
                                     <includes>
                                         <include>*participants*</include>
+                                        <include>*scheduling*</include>
                                         <include>*me*</include>
                                         <include>*history*</include>
                                         <include>*results*</include>
