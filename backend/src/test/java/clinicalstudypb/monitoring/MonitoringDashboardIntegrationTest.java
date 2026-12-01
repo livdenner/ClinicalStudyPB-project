@@ -3,11 +3,16 @@ package clinicalstudypb.monitoring;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.hasSize;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import clinicalstudypb.monitoring.domain.ParticipantMetrics;
+import clinicalstudypb.monitoring.domain.VisitMetrics;
+import clinicalstudypb.monitoring.infrastructure.MonitoringMetricsRepository;
+import clinicalstudypb.monitoring.infrastructure.MonitoringMetricsRepository.ScopedMetrics;
 import clinicalstudypb.studies.domain.Study;
 import clinicalstudypb.support.IntegrationTestSupport;
 import clinicalstudypb.users.domain.User;
@@ -39,6 +44,9 @@ class MonitoringDashboardIntegrationTest extends IntegrationTestSupport {
 
     @Autowired
     private JdbcTemplate jdbc;
+
+    @Autowired
+    private MonitoringMetricsRepository metricsRepository;
 
     @MockitoBean(name = "monitoringClock")
     private Clock monitoringClock;
@@ -236,8 +244,144 @@ class MonitoringDashboardIntegrationTest extends IntegrationTestSupport {
         getDashboard(otherResearcherToken).andExpect(status().isOk());
         getDashboard(coordinatorToken).andExpect(status().isOk());
         getDashboard(adminToken).andExpect(status().isForbidden());
+        getDashboard(adminToken, studyId.toString()).andExpect(status().isForbidden());
         getDashboard(participantToken).andExpect(status().isForbidden());
+        getDashboard(participantToken, studyId.toString()).andExpect(status().isForbidden());
         mockMvc.perform(get(DASHBOARD_URL)).andExpect(status().isUnauthorized());
+        mockMvc.perform(get(DASHBOARD_URL).header(HttpHeaders.AUTHORIZATION, "Bearer token-invalido"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void emptyDatabaseWithStudyFilterReturnsNotFoundAndFilteredEmptyStudyReturnsZeros() throws Exception {
+        getDashboard(researcherToken, "1").andExpect(status().isNotFound());
+
+        Long emptyStudy = insertStudy("Estudo Sem Registros", "PLANNING", 15);
+        getDashboard(coordinatorToken, emptyStudy.toString())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.studyId").value(emptyStudy))
+                .andExpect(jsonPath("$.summary.studies.total").value(1))
+                .andExpect(jsonPath("$.summary.studies.planning").value(1))
+                .andExpect(jsonPath("$.summary.candidates.total").value(0))
+                .andExpect(jsonPath("$.summary.candidates.distinctPeople").value(0))
+                .andExpect(jsonPath("$.summary.participants.total").value(0))
+                .andExpect(jsonPath("$.summary.participants.active").value(0))
+                .andExpect(jsonPath("$.summary.participants.withdrawn").value(0))
+                .andExpect(jsonPath("$.summary.participants.distinctPeople").value(0))
+                .andExpect(jsonPath("$.summary.visits.total").value(0))
+                .andExpect(jsonPath("$.summary.visits.pending").value(0))
+                .andExpect(jsonPath("$.summary.visits.overduePending").value(0))
+                .andExpect(jsonPath("$.studies", hasSize(1)))
+                .andExpect(jsonPath("$.studies[0].studyId").value(emptyStudy))
+                .andExpect(jsonPath("$.studies[0].studyTitle").value("Estudo Sem Registros"))
+                .andExpect(jsonPath("$.studies[0].candidates.total").value(0))
+                .andExpect(jsonPath("$.studies[0].participants.total").value(0))
+                .andExpect(jsonPath("$.studies[0].visits.total").value(0));
+    }
+
+    @Test
+    void enforcesCandidatePrecedenceCrossStudyDistinctActiveWithdrawnAndOverdueMicrosecondBoundary()
+            throws Exception {
+        Long studyA = insertStudy("Estudo A Fronteira", "EXECUTION", 10);
+        Long studyB = insertStudy("Estudo B Fronteira", "EXECUTION", 10);
+
+        User sharedPerson = saveUser("Pessoa Compartilhada", "shared.person@test.local", UserRole.PARTICIPANT);
+        User invitedEligible = saveUser("Convidada Elegível", "invited.eligible@test.local", UserRole.PARTICIPANT);
+        User cancelledWithConsent = saveUser("Cancelado Consentido", "cancel.consent@test.local", UserRole.PARTICIPANT);
+        setActivationPending(invitedEligible.getId(), true);
+
+        Long candA = insertCandidate(studyA, sharedPerson, "ELIGIBLE", false);
+        insertConsent(candA, "GRANTED", true);
+        Long partActiveA = insertActiveParticipant(studyA, candA);
+
+        Long candB = insertCandidate(studyB, sharedPerson, "ELIGIBLE", false);
+        insertConsent(candB, "GRANTED", true);
+        insertWithdrawnParticipant(studyB, candB);
+
+        // Convidada pendente de ativação mas já marcada como ELIGIBLE -> entra em invited (não consentPending)
+        insertCandidate(studyA, invitedEligible, "ELIGIBLE", false);
+        // Cancelado mesmo tendo consentimento GRANTED -> entra em cancelled e sai de byEligibility
+        Long cancelledCand = insertCandidate(studyA, cancelledWithConsent, "ELIGIBLE", true);
+        insertConsent(cancelledCand, "GRANTED", false);
+
+        Long pv1 = insertPlannedVisit(studyA, 1, "Antes");
+        Long pv2 = insertPlannedVisit(studyA, 2, "Exato");
+        Long pv3 = insertPlannedVisit(studyA, 3, "Depois");
+        Long pv4 = insertPlannedVisit(studyA, 4, "FinalizadaPassada");
+        insertVisit(studyA, partActiveA, pv1, NOW.minusNanos(1_000).toString(), "SCHEDULED");
+        insertVisit(studyA, partActiveA, pv2, NOW.toString(), "SCHEDULED");
+        insertVisit(studyA, partActiveA, pv3, NOW.plusNanos(1_000).toString(), "SCHEDULED");
+        insertVisit(studyA, partActiveA, pv4, NOW.minusSeconds(3600).toString(), "DONE");
+
+        getDashboard(researcherToken)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.summary.candidates.total").value(4))
+                .andExpect(jsonPath("$.summary.candidates.distinctPeople").value(3))
+                .andExpect(jsonPath("$.summary.candidates.byStatus.invited").value(1))
+                .andExpect(jsonPath("$.summary.candidates.byStatus.consentPending").value(0))
+                .andExpect(jsonPath("$.summary.candidates.byStatus.granted").value(0))
+                .andExpect(jsonPath("$.summary.candidates.byStatus.included").value(2))
+                .andExpect(jsonPath("$.summary.candidates.byStatus.cancelled").value(1))
+                .andExpect(jsonPath("$.summary.candidates.byEligibility.eligible").value(3))
+                .andExpect(jsonPath("$.summary.participants.total").value(2))
+                .andExpect(jsonPath("$.summary.participants.active").value(1))
+                .andExpect(jsonPath("$.summary.participants.withdrawn").value(1))
+                .andExpect(jsonPath("$.summary.participants.distinctPeople").value(1))
+                .andExpect(jsonPath("$.summary.visits.total").value(4))
+                .andExpect(jsonPath("$.summary.visits.done").value(1))
+                .andExpect(jsonPath("$.summary.visits.pending").value(3))
+                .andExpect(jsonPath("$.summary.visits.overduePending").value(2));
+    }
+
+    @Test
+    void repositoryTimeWindowsApplyHalfOpenIntervalsForParticipantsAndVisits() {
+        Long studyA = insertStudy("Estudo Janela A", "EXECUTION", 10);
+        Long studyB = insertStudy("Estudo Janela B", "EXECUTION", 10);
+        User p1User = saveUser("Janela Um", "janela1@test.local", UserRole.PARTICIPANT);
+        User p2User = saveUser("Janela Dois", "janela2@test.local", UserRole.PARTICIPANT);
+
+        Long c1 = insertCandidate(studyA, p1User, "ELIGIBLE", false);
+        Long c2 = insertCandidate(studyB, p2User, "ELIGIBLE", false);
+        Instant tStart = Instant.parse("2027-02-01T00:00:00Z");
+        Instant tEnd = Instant.parse("2027-03-01T00:00:00Z");
+
+        Long partA = jdbc.queryForObject(
+                "INSERT INTO participants (study_id, candidate_id, included_by, included_at, status) "
+                        + "VALUES (?, ?, ?, ?, 'ACTIVE') RETURNING id",
+                Long.class, studyA, c1, coordinator.getId(), Timestamp.from(tStart));
+        Long partB = jdbc.queryForObject(
+                "INSERT INTO participants (study_id, candidate_id, included_by, included_at, status) "
+                        + "VALUES (?, ?, ?, ?, 'ACTIVE') RETURNING id",
+                Long.class, studyB, c2, coordinator.getId(), Timestamp.from(tEnd));
+
+        ScopedMetrics<ParticipantMetrics> globalWindow = metricsRepository.aggregateParticipants(null, tStart, tEnd);
+        assertEquals(1L, globalWindow.summary().total());
+        assertEquals(1L, globalWindow.byStudy().get(studyA).total());
+        assertEquals(null, globalWindow.byStudy().get(studyB));
+
+        ScopedMetrics<ParticipantMetrics> filteredWindow = metricsRepository.aggregateParticipants(
+                studyB, tStart, tEnd);
+        assertEquals(0L, filteredWindow.summary().total());
+
+        Long pvA = insertPlannedVisit(studyA, 1, "Visita Janela A");
+        Long pvB = insertPlannedVisit(studyB, 1, "Visita Janela B");
+        insertVisit(studyA, partA, pvA, tStart.toString(), "SCHEDULED");
+        insertVisit(studyB, partB, pvB, tEnd.toString(), "DONE");
+
+        ScopedMetrics<VisitMetrics> globalVisits = metricsRepository.aggregateVisits(null, NOW, tStart, tEnd);
+        assertEquals(1L, globalVisits.summary().total());
+        assertEquals(1L, globalVisits.summary().overduePending());
+        assertEquals(1L, globalVisits.byStudy().get(studyA).total());
+
+        ScopedMetrics<VisitMetrics> filteredVisits = metricsRepository.aggregateVisits(studyB, NOW, tStart, tEnd);
+        assertEquals(0L, filteredVisits.summary().total());
+    }
+
+    @Test
+    void swaggerOpenApiExposesMonitoringDashboardEndpoint() throws Exception {
+        mockMvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.paths['/api/monitoring/dashboard'].get").exists());
     }
 
     private ResultActions getDashboard(String token) throws Exception {
