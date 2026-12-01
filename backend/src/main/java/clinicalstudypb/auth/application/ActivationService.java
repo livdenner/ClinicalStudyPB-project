@@ -50,7 +50,7 @@ public class ActivationService {
     public AuthService.AuthenticatedUser activate(String email, String code) {
         User user = userService.findLockedByEmail(email.strip().toLowerCase(Locale.ROOT))
                 .orElseThrow(ActivationException::invalid);
-        if (user.getRole() != UserRole.PARTICIPANT || !user.isActivationPending()) {
+        if (user.getRole() != UserRole.PARTICIPANT || !user.isActivationPending() || user.isArchived()) {
             throw ActivationException.invalid();
         }
         CandidateActivationInvite invitation = invitationService.find(user.getId())

@@ -119,6 +119,17 @@ public class UserService {
     }
 
     /**
+     * Persiste e descarrega imediatamente alterações em uma conta já validada por outro módulo.
+     *
+     * @param user entidade gerenciada alterada na transação
+     * @return conta persistida
+     */
+    @Transactional
+    public User saveAndFlush(User user) {
+        return userRepository.saveAndFlush(user);
+    }
+
+    /**
      * Persiste uma conta sem senha conhecida e bloqueada até a ativação.
      *
      * @param name nome de exibição do participante
