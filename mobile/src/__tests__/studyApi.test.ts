@@ -1,9 +1,14 @@
 import { ApiError } from '../services/api/apiClient';
 import {
   InvalidStudiesResponseError,
+  InvalidWithdrawalRequestResponseError,
   listMyStudies,
+  requestVoluntaryWithdrawal,
 } from '../services/studies/studyApi';
-import type { ParticipantStudy } from '../services/studies/studyTypes';
+import type {
+  ParticipantStudy,
+  ParticipantWithdrawalRequest,
+} from '../services/studies/studyTypes';
 
 const BASE_URL = 'http://localhost:8080/api';
 
@@ -52,6 +57,15 @@ const withdrawnStudy: ParticipantStudy = {
   plannedVisits: [],
 };
 
+const withdrawalRequest: ParticipantWithdrawalRequest = {
+  id: 5,
+  participantId: 4,
+  studyId: 1,
+  status: 'PENDING',
+  reason: 'Mudança de cidade',
+  requestedAt: '2026-11-29T21:00:00-03:00',
+};
+
 function mockResponse(
   status: number,
   body: unknown,
@@ -64,6 +78,10 @@ function mockResponse(
     json: jest.fn().mockResolvedValue(body),
     text: jest.fn().mockResolvedValue(''),
   } as unknown as Response;
+}
+
+function readBody(init: RequestInit | undefined): Record<string, unknown> {
+  return JSON.parse(String(init?.body)) as Record<string, unknown>;
 }
 
 describe('studyApi', () => {
@@ -171,6 +189,163 @@ describe('studyApi', () => {
     await expect(listMyStudies('   ')).rejects.toThrow(
       'Token de acesso ausente.',
     );
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it('RF20: aceita withdrawalRequest pendente, concluído, nulo ou ausente na lista', async () => {
+    const payload = [
+      { ...activeStudy, withdrawalRequest },
+      { ...activeStudy, participantId: 5, withdrawalRequest: null },
+      {
+        ...withdrawnStudy,
+        withdrawalRequest: {
+          ...withdrawalRequest,
+          participantId: 7,
+          status: 'COMPLETED',
+          resolvedAt: '2026-11-30T09:30:00-03:00',
+        },
+      },
+      withdrawnStudy,
+    ];
+    jest
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(mockResponse(200, payload));
+
+    await expect(listMyStudies('token-abc')).resolves.toEqual(payload);
+  });
+
+  it('RF20: rejeita a lista quando withdrawalRequest está fora do contrato', async () => {
+    const fetchSpy = jest.spyOn(globalThis, 'fetch');
+    const { requestedAt: _omitted, ...withoutRequestedAt } = withdrawalRequest;
+
+    for (const invalid of [
+      'PENDING',
+      [],
+      withoutRequestedAt,
+      { ...withdrawalRequest, id: 0 },
+      { ...withdrawalRequest, reason: 42 },
+    ]) {
+      fetchSpy.mockResolvedValueOnce(
+        mockResponse(200, [{ ...activeStudy, withdrawalRequest: invalid }]),
+      );
+      await expect(listMyStudies('token-abc')).rejects.toBeInstanceOf(
+        InvalidStudiesResponseError,
+      );
+    }
+  });
+
+  it('RF20: solicita a retirada em POST me/studies/{participantId}/withdrawal-request com o motivo sem espaços nas pontas', async () => {
+    const fetchSpy = jest
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(mockResponse(201, withdrawalRequest));
+
+    await expect(
+      requestVoluntaryWithdrawal(4, '  Mudança de cidade  ', 'token-abc'),
+    ).resolves.toEqual(withdrawalRequest);
+
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    const [url, init] = fetchSpy.mock.calls[0];
+    const headers = init?.headers as Headers;
+    expect(url).toBe(`${BASE_URL}/me/studies/4/withdrawal-request`);
+    expect(url).not.toContain('/api/api');
+    expect(init?.method).toBe('POST');
+    expect(headers.get('Authorization')).toBe('Bearer token-abc');
+    expect(headers.get('Content-Type')).toBe('application/json');
+    expect(readBody(init)).toEqual({ reason: 'Mudança de cidade' });
+  });
+
+  it('RF20: envia corpo vazio quando o motivo está ausente ou em branco', async () => {
+    const { reason: _omitted, ...withoutReason } = withdrawalRequest;
+    const fetchSpy = jest
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(mockResponse(201, withoutReason));
+
+    await expect(
+      requestVoluntaryWithdrawal(4, undefined, 'token-abc'),
+    ).resolves.toEqual(withoutReason);
+    await requestVoluntaryWithdrawal(4, '   ', 'token-abc');
+    await requestVoluntaryWithdrawal(4, '', 'token-abc');
+
+    expect(fetchSpy).toHaveBeenCalledTimes(3);
+    for (const [, init] of fetchSpy.mock.calls) {
+      expect(readBody(init)).toEqual({});
+    }
+  });
+
+  it('RF20: rejeita confirmação fora do contrato sem tratá-la como sucesso', async () => {
+    const fetchSpy = jest.spyOn(globalThis, 'fetch');
+    const { status: _omitted, ...withoutStatus } = withdrawalRequest;
+
+    for (const invalid of [
+      null,
+      [],
+      withoutStatus,
+      { ...withdrawalRequest, participantId: '4' },
+      { ...withdrawalRequest, resolvedAt: 10 },
+    ]) {
+      fetchSpy.mockResolvedValueOnce(mockResponse(201, invalid));
+      await expect(
+        requestVoluntaryWithdrawal(4, undefined, 'token-abc'),
+      ).rejects.toBeInstanceOf(InvalidWithdrawalRequestResponseError);
+    }
+  });
+
+  it('RF20: propaga status e código dos erros da API (401, 403, 404, 409, 400)', async () => {
+    const fetchSpy = jest.spyOn(globalThis, 'fetch');
+    const problem = (status: number, code: string) =>
+      mockResponse(
+        status,
+        { status, code, detail: 'detalhe interno' },
+        'application/problem+json',
+      );
+
+    const cases: [Response, number, string][] = [
+      [
+        mockResponse(401, {
+          code: 'UNAUTHORIZED',
+          message: 'Não autenticado.',
+        }),
+        401,
+        'UNAUTHORIZED',
+      ],
+      [
+        mockResponse(403, { code: 'FORBIDDEN', message: 'Acesso negado.' }),
+        403,
+        'FORBIDDEN',
+      ],
+      [problem(404, 'NOT_FOUND'), 404, 'NOT_FOUND'],
+      [
+        problem(409, 'WITHDRAWAL_REQUEST_ALREADY_PENDING'),
+        409,
+        'WITHDRAWAL_REQUEST_ALREADY_PENDING',
+      ],
+      [problem(409, 'STUDY_READ_ONLY'), 409, 'STUDY_READ_ONLY'],
+      [
+        problem(409, 'PARTICIPANT_ALREADY_WITHDRAWN'),
+        409,
+        'PARTICIPANT_ALREADY_WITHDRAWN',
+      ],
+      [problem(400, 'VALIDATION_ERROR'), 400, 'VALIDATION_ERROR'],
+    ];
+
+    for (const [response, status, code] of cases) {
+      fetchSpy.mockResolvedValueOnce(response);
+      await expect(
+        requestVoluntaryWithdrawal(4, 'Motivo', 'token-abc'),
+      ).rejects.toMatchObject({
+        name: 'ApiError',
+        status,
+        code,
+      } satisfies Partial<ApiError>);
+    }
+  });
+
+  it('RF20: não solicita a retirada quando o token está em branco', async () => {
+    const fetchSpy = jest.spyOn(globalThis, 'fetch');
+
+    await expect(
+      requestVoluntaryWithdrawal(4, 'Motivo', '   '),
+    ).rejects.toThrow('Token de acesso ausente.');
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 });
