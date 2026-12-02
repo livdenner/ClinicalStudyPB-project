@@ -8,6 +8,8 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import java.time.Instant;
+import java.util.Objects;
 
 /**
  * Representa um usuário persistido na tabela {@code users}.
@@ -43,6 +45,9 @@ public class User {
 
     @Column(name = "activation_pending", nullable = false)
     private boolean activationPending;
+
+    @Column(name = "archived_at")
+    private Instant archivedAt;
 
     /** Construtor exigido pela JPA para reconstruir a entidade do banco. */
     protected User() {
@@ -142,9 +147,27 @@ public class User {
         return activationPending;
     }
 
+    /**
+     * Retorna o instante de arquivamento lógico de uma conta nunca ativada, quando houver.
+     *
+     * @return instante de arquivamento ou {@code null}
+     */
+    public Instant getArchivedAt() {
+        return archivedAt;
+    }
+
+    /**
+     * Informa se a conta participante foi arquivada logicamente após expiração do convite.
+     *
+     * @return {@code true} quando {@code archivedAt} está preenchido
+     */
+    public boolean isArchived() {
+        return archivedAt != null;
+    }
+
     /** Inicia o primeiro acesso sem encerrar a obrigação de definir uma senha. */
     public void beginActivation() {
-        if (role != UserRole.PARTICIPANT || !activationPending) {
+        if (role != UserRole.PARTICIPANT || !activationPending || archivedAt != null) {
             throw new IllegalStateException("A conta não possui ativação pendente.");
         }
         this.active = true;
@@ -158,16 +181,36 @@ public class User {
         this.active = false;
     }
 
+    /**
+     * Arquiva logicamente uma conta de participante nunca ativada cujo convite expirou.
+     *
+     * @param archivedAt instante do arquivamento atribuído pelo servidor
+     */
+    public void archiveExpired(Instant archivedAt) {
+        if (role != UserRole.PARTICIPANT || !activationPending) {
+            throw new IllegalStateException("Apenas contas de participantes nunca ativadas podem ser arquivadas.");
+        }
+        this.active = false;
+        this.archivedAt = Objects.requireNonNull(archivedAt, "Instante de arquivamento obrigatório.");
+    }
+
+    /** Limpa a marcação de arquivamento ao emitir um novo convite para a conta. */
+    public void clearArchivedAt() {
+        this.archivedAt = null;
+    }
+
     /** Marca o usuário como ativo. */
     public void activate() {
         this.active = true;
         this.activationPending = false;
+        this.archivedAt = null;
     }
 
     /** Marca o usuário como inativo sem remover seu registro. */
     public void deactivate() {
         this.active = false;
         this.activationPending = false;
+        this.archivedAt = null;
     }
 
     /**

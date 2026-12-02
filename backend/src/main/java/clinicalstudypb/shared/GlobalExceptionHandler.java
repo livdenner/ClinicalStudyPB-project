@@ -9,6 +9,8 @@ import clinicalstudypb.monitoring.domain.InvalidMonitoringFilterException;
 import clinicalstudypb.participants.domain.InclusionConflictException;
 import clinicalstudypb.participants.domain.InvalidWithdrawalException;
 import clinicalstudypb.participants.domain.WithdrawalConflictException;
+import clinicalstudypb.patients.domain.InvalidPatientFilterException;
+import clinicalstudypb.patients.domain.PatientConflictException;
 import clinicalstudypb.scheduling.domain.InvalidScheduledVisitException;
 import clinicalstudypb.scheduling.domain.SchedulingConflictException;
 import clinicalstudypb.studies.domain.InvalidStudyException;
@@ -264,6 +266,34 @@ public class GlobalExceptionHandler {
         if (exception.getCode() != null) {
             problem.setProperty("code", exception.getCode());
         }
+        return problem;
+    }
+
+    /**
+     * Responde com 400 e código estável quando um filtro da consulta de pacientes é inválido.
+     *
+     * @param exception erro de validação nos parâmetros de busca de pacientes
+     * @return detalhe HTTP com propriedade {@code code}
+     */
+    @ExceptionHandler(InvalidPatientFilterException.class)
+    public ProblemDetail handleInvalidPatientFilter(InvalidPatientFilterException exception) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, exception.getMessage());
+        if (exception.getCode() != null) {
+            problem.setProperty("code", exception.getCode());
+        }
+        return problem;
+    }
+
+    /**
+     * Responde com 409 e código estável para conflitos na gestão de contas de pacientes.
+     *
+     * @param exception erro de conflito na desativação ou arquivamento da conta
+     * @return detalhe HTTP com propriedade {@code code}
+     */
+    @ExceptionHandler(PatientConflictException.class)
+    public ProblemDetail handlePatientConflict(PatientConflictException exception) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, exception.getMessage());
+        problem.setProperty("code", exception.getCode());
         return problem;
     }
 }

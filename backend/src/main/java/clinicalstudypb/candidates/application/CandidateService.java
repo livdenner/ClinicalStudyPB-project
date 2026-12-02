@@ -115,8 +115,11 @@ public class CandidateService {
         Candidate candidate = new Candidate(studyId, displayName, normalizeNameKey(displayName),
                 age, normalizedEmail, normalizedPhone, user.getId());
         candidate = candidateRepository.saveAndFlush(candidate);
-        CandidateInvitationService.IssuedCode code = user.isActivationPending()
-                ? invitationService.issue(user.getId()) : null;
+        CandidateInvitationService.IssuedCode code = null;
+        if (user.isActivationPending()) {
+            user.clearArchivedAt();
+            code = invitationService.issue(user.getId());
+        }
         return new Registration(candidate, code);
     }
 
@@ -140,6 +143,7 @@ public class CandidateService {
             throw new CandidateConflictException("CANDIDATE_ALREADY_ACTIVE", "Conta já ativada.");
         }
         requirePendingActivation(user);
+        user.clearArchivedAt();
         return invitationService.issue(user.getId());
     }
 
@@ -294,7 +298,7 @@ public class CandidateService {
 
     private void requirePendingActivation(User user) {
         Optional<CandidateActivationInvite> invitation = invitationService.find(user.getId());
-        if (!user.isActivationPending() || invitation.isEmpty() || invitation.get().getUsedAt() != null) {
+        if (!user.isActivationPending() || (invitation.isPresent() && invitation.get().getUsedAt() != null)) {
             throw new CandidateConflictException("PARTICIPANT_ACCOUNT_DEACTIVATED", "Conta desativada.");
         }
     }

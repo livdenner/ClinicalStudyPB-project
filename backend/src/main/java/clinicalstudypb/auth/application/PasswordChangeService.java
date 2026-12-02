@@ -71,7 +71,7 @@ public class PasswordChangeService {
             boolean hasUsableInvite = invitationService.find(user.getId())
                     .filter(invite -> invite.getUsedAt() == null)
                     .isPresent();
-            if (!hasUsableInvite || !user.isActive()) {
+            if (!hasUsableInvite || !user.isActive() || user.isArchived()) {
                 throw ActivationException.invalid();
             }
         } else {
