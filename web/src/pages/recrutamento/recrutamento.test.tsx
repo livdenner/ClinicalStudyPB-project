@@ -7,6 +7,10 @@ import type { UserRole } from "../../types/auth";
 import type { CandidatoApi, EstudoComStatusApi } from "../../types/candidato";
 import { RecrutamentoPage } from "./recrutamento";
 import { cadastroConvidado } from "../../test/fixtures/fluxos-web";
+import { listarSolicitacoesRetirada } from "../../services/solicitacoes-retirada";
+import type { SolicitacaoRetiradaApi } from "../../types/solicitacao-retirada";
+
+vi.mock("../../services/solicitacoes-retirada", () => ({ listarSolicitacoesRetirada: vi.fn() }));
 
 const estudoRecrutamento: EstudoComStatusApi = {
     id: 10,
@@ -129,6 +133,7 @@ function renderPage(role: UserRole = "COORDINATOR", autenticado = true, path = "
 }
 
 beforeEach(() => {
+    vi.mocked(listarSolicitacoesRetirada).mockReset().mockResolvedValue([]);
     localStorage.clear();
     sessionStorage.clear();
 });
@@ -997,6 +1002,62 @@ const candidatoIncluidoRetirada: CandidatoApi = {
     ...candidatoAceitou,
     status: "INCLUDED",
 };
+
+it("RF20 / T29.6: recrutamento destaca pedido do app e atualiza conclusão sem liberar vaga", async () => {
+    const participante = {
+        id: 501,
+        studyId: 10,
+        candidateId: candidatoIncluidoRetirada.id,
+        candidateName: candidatoIncluidoRetirada.name,
+        includedAt: "2026-11-09T12:00:00Z",
+        status: "ACTIVE",
+    };
+    const pedido: SolicitacaoRetiradaApi = {
+        id: 10,
+        studyId: 10,
+        participantId: 501,
+        participantName: participante.candidateName,
+        status: "PENDING",
+        reason: "Saída solicitada pelo aplicativo",
+        requestedAt: "2026-12-01T12:00:00Z",
+    };
+    vi.mocked(listarSolicitacoesRetirada)
+        .mockResolvedValueOnce([pedido])
+        .mockResolvedValue([
+            { ...pedido, status: "COMPLETED", resolvedAt: "2026-12-02T12:00:00Z" },
+        ]);
+    const http = mockApiPorRota({
+        ...rotasDoEstudo([candidatoIncluidoRetirada]),
+        "GET /api/studies/10/participants": resposta([participante]),
+        "POST /api/studies/10/participants/501/withdrawal": resposta({
+            ...participante,
+            status: "WITHDRAWN",
+            withdrawal: {
+                reason: pedido.reason,
+                withdrawnAt: "2026-12-02T12:00:00Z",
+                withdrawnByUserId: 9,
+                cancelledVisitCount: 1,
+            },
+        }),
+    });
+    renderPage();
+    const efetivar = await screen.findByRole("button", {
+        name: `Efetivar retirada: ${participante.candidateName}`,
+    });
+    await waitFor(() => expect(efetivar).toBeEnabled());
+    fireEvent.click(efetivar);
+    expect(screen.getByRole("textbox", { name: "Motivo da retirada" })).toHaveValue(pedido.reason);
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar retirada" }));
+    expect(await screen.findByText("Solicitação concluída")).toBeInTheDocument();
+    expect(screen.getByText("Retirado")).toBeInTheDocument();
+    expect(
+        screen.queryByRole("button", { name: /^Agendar visita:|^Efetivar retirada:/ })
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole("status", { name: "Indicador de vagas do estudo" })).toHaveTextContent(
+        "1 de 50"
+    );
+    expect(http.mock.calls.filter(([, init]) => init?.method === "POST")).toHaveLength(1);
+});
 it("T22.3: registra retirada, oculta Agendar e mantém histórico e vaga ocupada", async () => {
     const participante = {
         id: 501,

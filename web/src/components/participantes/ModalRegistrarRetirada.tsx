@@ -8,15 +8,20 @@ type Props = {
     estudoTitulo: string;
     onFechar: () => void;
     onConfirmar: (motivo: string) => Promise<void>;
+    motivoInicial?: string;
+    titulo?: string;
 };
 
+/** Reutiliza as validações RF16 com motivo inicial opcional vindo de uma solicitação RF20. @author Lívia */
 export function ModalRegistrarRetirada({
     participante,
     estudoTitulo,
     onFechar,
     onConfirmar,
+    motivoInicial = "",
+    titulo = "Registrar retirada",
 }: Props) {
-    const [motivo, setMotivo] = useState("");
+    const [motivo, setMotivo] = useState(motivoInicial);
     const [erroCampo, setErroCampo] = useState("");
     const [erro, setErro] = useState("");
     const [salvando, setSalvando] = useState(false);
@@ -81,7 +86,7 @@ export function ModalRegistrarRetirada({
                                 id="titulo-registrar-retirada"
                                 className="text-xl font-bold text-[var(--color-title)]"
                             >
-                                Registrar retirada
+                                {titulo}
                             </Modal.Heading>
                         </Modal.Header>
                         <Modal.Body className="flex flex-col gap-4 p-5">

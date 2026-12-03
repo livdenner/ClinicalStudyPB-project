@@ -1,6 +1,14 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ParticipantesEstudo } from "./ParticipantesEstudo";
+import { listarSolicitacoesRetirada } from "../../services/solicitacoes-retirada";
+import { ApiClientError } from "../../services/api/apiClient";
+import type { SolicitacaoRetiradaApi } from "../../types/solicitacao-retirada";
+
+vi.mock("../../services/solicitacoes-retirada", () => ({ listarSolicitacoesRetirada: vi.fn() }));
+beforeEach(() => {
+    vi.mocked(listarSolicitacoesRetirada).mockReset().mockResolvedValue([]);
+});
 
 afterEach(() => {
     cleanup();
@@ -13,6 +21,142 @@ const contextoConsulta = {
     token: "token-teste",
     perfil: "RESEARCHER",
 } as const;
+
+const participanteRF20 = {
+    id: 7,
+    studyId: 3,
+    candidateId: 11,
+    candidateName: "Pessoa fictícia RF20",
+    includedAt: "2026-11-09T12:00:00Z",
+    status: "ACTIVE" as const,
+};
+const solicitacaoRF20: SolicitacaoRetiradaApi = {
+    id: 20,
+    studyId: 3,
+    participantId: 7,
+    participantName: participanteRF20.candidateName,
+    status: "PENDING",
+    reason: "Mudança de cidade",
+    requestedAt: "2026-12-01T12:30:00Z",
+};
+
+/** Integra a solicitação RF20 ao modal RF16, sem criar uma segunda operação de retirada. @author Lívia */
+it("RF20 / T29.6: efetiva pedido com motivo preenchido e exibe conclusão confirmada pela API", async () => {
+    vi.mocked(listarSolicitacoesRetirada)
+        .mockResolvedValueOnce([solicitacaoRF20])
+        .mockResolvedValue([
+            {
+                ...solicitacaoRF20,
+                status: "COMPLETED",
+                resolvedAt: "2026-12-02T12:00:00Z",
+                resolvedByUserId: 9,
+            },
+        ]);
+    const retirado = {
+        ...participanteRF20,
+        status: "WITHDRAWN",
+        withdrawal: {
+            reason: solicitacaoRF20.reason,
+            withdrawnAt: "2026-12-02T12:00:00Z",
+            withdrawnByUserId: 9,
+            cancelledVisitCount: 2,
+        },
+    };
+    const http = vi
+        .spyOn(globalThis, "fetch")
+        .mockImplementation(async (_input, init) =>
+            resposta(init?.method === "POST" ? retirado : [participanteRF20])
+        );
+    render(<ParticipantesEstudo {...contextoConsulta} perfil="COORDINATOR" />);
+    expect(await screen.findByText("Retirada solicitada")).toBeInTheDocument();
+    expect(
+        screen.getByText("Motivo informado pelo participante: Mudança de cidade")
+    ).toBeInTheDocument();
+    expect(document.querySelector('time[datetime="2026-12-01T12:30:00Z"]')).toBeInTheDocument();
+    const efetivar = screen.getByRole("button", {
+        name: `Efetivar retirada: ${participanteRF20.candidateName}`,
+    });
+    await waitFor(() => expect(efetivar).toBeEnabled());
+    fireEvent.click(efetivar);
+    expect(screen.getByRole("dialog", { name: "Efetivar retirada" })).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Motivo da retirada" })).toHaveValue(
+        "Mudança de cidade"
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar retirada" }));
+    expect(await screen.findByText("Retirado")).toBeInTheDocument();
+    expect(await screen.findByText("Solicitação concluída")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Efetivar retirada:/ })).not.toBeInTheDocument();
+    const envios = http.mock.calls.filter(([, init]) => init?.method === "POST");
+    expect(envios).toHaveLength(1);
+    expect(envios[0][0]).toBe("/api/studies/3/participants/7/withdrawal");
+    expect(JSON.parse(String(envios[0][1]?.body))).toEqual({ reason: "Mudança de cidade" });
+    expect(listarSolicitacoesRetirada).toHaveBeenCalledTimes(2);
+});
+
+it("RF20 / T29.6: pesquisador consulta pendência e motivo sem efetivar nem recusar", async () => {
+    vi.mocked(listarSolicitacoesRetirada).mockResolvedValue([solicitacaoRF20]);
+    const http = vi.spyOn(globalThis, "fetch").mockResolvedValue(resposta([participanteRF20]));
+    render(<ParticipantesEstudo {...contextoConsulta} />);
+    expect(await screen.findByText("Retirada solicitada")).toBeInTheDocument();
+    expect(
+        screen.getByText("Motivo informado pelo participante: Mudança de cidade")
+    ).toBeInTheDocument();
+    expect(
+        screen.queryByRole("button", { name: /Efetivar retirada|Registrar retirada|Recusar/i })
+    ).not.toBeInTheDocument();
+    expect(http.mock.calls.every(([, init]) => !init?.method)).toBe(true);
+});
+
+it("RF20 / T29.6: pedido sem motivo exige justificativa do coordenador no modal existente", async () => {
+    vi.mocked(listarSolicitacoesRetirada).mockResolvedValue([
+        { ...solicitacaoRF20, reason: undefined },
+    ]);
+    const http = vi.spyOn(globalThis, "fetch").mockResolvedValue(resposta([participanteRF20]));
+    render(<ParticipantesEstudo {...contextoConsulta} perfil="COORDINATOR" />);
+    fireEvent.click(
+        await screen.findByRole("button", {
+            name: `Efetivar retirada: ${participanteRF20.candidateName}`,
+        })
+    );
+    expect(screen.getByRole("textbox", { name: "Motivo da retirada" })).toHaveValue("");
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar retirada" }));
+    expect(
+        await screen.findByText("Informe o motivo da retirada com 1 a 500 caracteres.")
+    ).toBeInTheDocument();
+    expect(http.mock.calls.some(([, init]) => init?.method === "POST")).toBe(false);
+});
+
+it("RF20 / T29.6: falha da consulta é literal e permite atualizar sem esconder participantes", async () => {
+    vi.mocked(listarSolicitacoesRetirada)
+        .mockRejectedValueOnce(
+            new ApiClientError("Pedidos temporariamente indisponíveis.", { status: 503 })
+        )
+        .mockResolvedValue([solicitacaoRF20]);
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(resposta([participanteRF20]));
+    render(<ParticipantesEstudo {...contextoConsulta} />);
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+        "Pedidos temporariamente indisponíveis."
+    );
+    expect(await screen.findByText(participanteRF20.candidateName)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Atualizar solicitações" }));
+    expect(await screen.findByText("Retirada solicitada")).toBeInTheDocument();
+    expect(listarSolicitacoesRetirada).toHaveBeenCalledTimes(2);
+});
+
+it("RF20 / T29.6: não associa pedido de outro estudo ao participante exibido", async () => {
+    vi.mocked(listarSolicitacoesRetirada).mockResolvedValue([{ ...solicitacaoRF20, studyId: 99 }]);
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(resposta([participanteRF20]));
+    render(<ParticipantesEstudo {...contextoConsulta} perfil="COORDINATOR" />);
+    expect(await screen.findByText(participanteRF20.candidateName)).toBeInTheDocument();
+    await waitFor(() =>
+        expect(
+            screen.getByRole("button", {
+                name: `Registrar retirada: ${participanteRF20.candidateName}`,
+            })
+        ).toBeEnabled()
+    );
+    expect(screen.queryByText("Retirada solicitada")).not.toBeInTheDocument();
+});
 
 it("não envia retirada sem motivo para a API", async () => {
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(

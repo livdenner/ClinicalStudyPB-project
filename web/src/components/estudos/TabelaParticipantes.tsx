@@ -2,13 +2,21 @@ import type { ReactNode } from "react";
 import { Chip, Table } from "@heroui/react";
 import type { ParticipanteApi } from "../../types/participante";
 import { SELOS_PARTICIPANTE, formatarDataInclusao } from "../../utils/participantes";
+import type { SolicitacaoRetiradaApi } from "../../types/solicitacao-retirada";
+import { IndicadorSolicitacaoRetirada } from "../participantes/IndicadorSolicitacaoRetirada";
 
 type Props = {
     participantes: ParticipanteApi[];
     acoes?: (participante: ParticipanteApi) => ReactNode;
+    solicitacoesRetirada?: ReadonlyMap<number, SolicitacaoRetiradaApi>;
 };
 
-export function TabelaParticipantes({ participantes, acoes }: Props) {
+export function TabelaParticipantes({ participantes, acoes, solicitacoesRetirada }: Props) {
+    const itens = participantes.map((participante) => ({
+        id: participante.id,
+        participante,
+        solicitacao: solicitacoesRetirada?.get(participante.id),
+    }));
     return (
         <Table
             variant="secondary"
@@ -48,8 +56,8 @@ export function TabelaParticipantes({ participantes, acoes }: Props) {
                             </Table.Column>
                         )}
                     </Table.Header>
-                    <Table.Body items={participantes}>
-                        {(participante) => {
+                    <Table.Body items={itens}>
+                        {({ participante, solicitacao }) => {
                             const selo =
                                 SELOS_PARTICIPANTE[participante.status] ??
                                 SELOS_PARTICIPANTE.indisponivel;
@@ -69,6 +77,7 @@ export function TabelaParticipantes({ participantes, acoes }: Props) {
                                         <Chip size="sm" variant="soft" className={selo.classes}>
                                             <Chip.Label>{selo.rotulo}</Chip.Label>
                                         </Chip>
+                                        <IndicadorSolicitacaoRetirada solicitacao={solicitacao} />
                                     </Table.Cell>
                                     {acoes && (
                                         <Table.Cell className="border-[var(--color-border)] px-5 py-4 group-hover:bg-[var(--color-row-hover)]">

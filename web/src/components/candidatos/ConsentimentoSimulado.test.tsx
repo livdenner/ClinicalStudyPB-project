@@ -1,8 +1,14 @@
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { RecrutamentoPage } from "../../pages/recrutamento/recrutamento";
 import { respostaHttp, simularHttp, estudoAgendamento } from "../../test/fixtures/agendamento";
 import { candidatoFluxo, renderFluxo } from "../../test/fixtures/fluxos-web";
+import { listarSolicitacoesRetirada } from "../../services/solicitacoes-retirada";
+
+vi.mock("../../services/solicitacoes-retirada", () => ({ listarSolicitacoesRetirada: vi.fn() }));
+beforeEach(() => {
+    vi.mocked(listarSolicitacoesRetirada).mockReset().mockResolvedValue([]);
+});
 
 afterEach(() => {
     cleanup();
