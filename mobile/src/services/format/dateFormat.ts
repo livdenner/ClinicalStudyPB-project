@@ -64,3 +64,24 @@ export function formatDateTime(
 
   return `${day}/${month}/${year} ${hours}:${minutes}`;
 }
+
+/**
+ * Converte um instante em texto ISO 8601 no horário local do dispositivo, com
+ * o deslocamento explícito (ex. `2027-03-17T14:00:00-03:00`), sem segundos
+ * fracionários. Mantém a hora escolhida pelo usuário legível no envio à API.
+ *
+ * @param date Instante válido.
+ * @returns Data, hora e fuso no formato ISO 8601.
+ */
+export function formatIsoWithOffset(date: Date): string {
+  const pad = (value: number): string => String(value).padStart(2, '0');
+  const offsetMinutes = -date.getTimezoneOffset();
+  const sign = offsetMinutes >= 0 ? '+' : '-';
+  const absoluteOffset = Math.abs(offsetMinutes);
+
+  return (
+    `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}` +
+    `T${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}` +
+    `${sign}${pad(Math.floor(absoluteOffset / 60))}:${pad(absoluteOffset % 60)}`
+  );
+}
