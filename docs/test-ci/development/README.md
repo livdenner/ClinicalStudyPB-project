@@ -7,10 +7,14 @@ com **uma linha por teste** e o resultado de cada um. O nome segue `AAAA-MM-DD_H
 com data e hora em America/Fortaleza. Os arquivos são gerados por `scripts/relatorio-testes/gerar.mjs`;
 veja o [guia de contribuição](../../../CONTRIBUTING.md#relatório-de-execução-dos-testes).
 
-**Última execução:** [2026-12-01_16-10_268d8bb](2026-12-01_16-10_268d8bb.md)
+**Última execução:** [2026-12-03_00-37_452ea70](2026-12-03_00-37_452ea70.md)
 
 | Data/hora | Commit | Integração | Ambiente | Testes | ✅ | ❌ | ⏭️ | ⚠️ | Situação |
 | --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | --- |
+| [03/12/2026 00:37](2026-12-03_00-37_452ea70.md) | `452ea70` | [PR #147](https://github.com/livdenner/ClinicalStudyPB-project/pull/147) (`feat/web-withdrawal-requests-t29-6`): Feat/web withdrawal requests t29 6 | CI (GitHub Actions) | 1948 | 1948 | 0 | 0 | 0 | ✅ ok |
+| [03/12/2026 00:33](2026-12-03_00-33_452ea70.md) | `452ea70` | [PR #147](https://github.com/livdenner/ClinicalStudyPB-project/pull/147) (`feat/web-withdrawal-requests-t29-6`): Feat/web withdrawal requests t29 6 | CI (GitHub Actions) | 1924 | 1924 | 0 | 0 | 0 | ⚠️ sem Web E2E · Playwright |
+| [02/12/2026 22:35](2026-12-02_22-35_3456f22.md) | `3456f22` | [PR #145](https://github.com/livdenner/ClinicalStudyPB-project/pull/145) (`feat/mobile-rf19-presence-reschedule-t28-4`): Permite confirmar presença e solicitar reagendamento de visita pelo aplicativo - Task 4290 (T28.4) | CI (GitHub Actions) | 1926 | 1926 | 0 | 0 | 0 | ✅ ok |
+| [02/12/2026 17:56](2026-12-02_17-56_506315e.md) | `506315e` | [PR #144](https://github.com/livdenner/ClinicalStudyPB-project/pull/144) (`feat/patients-management-t32-2`): Implementa gestão dedicada de contas de pacientes no backend (T32.2) | CI (GitHub Actions) | 827 | 827 | 0 | 0 | 0 | ⚠️ sem Backend · JUnit |
 | [01/12/2026 16:10](2026-12-01_16-10_268d8bb.md) | `268d8bb` | [PR #142](https://github.com/livdenner/ClinicalStudyPB-project/pull/142) (`test/rf21-monitoring-dashboard-t30-3`): Amplia testes backend e cobertura do painel de acompanhamento (T30.3) | CI (GitHub Actions) | 1918 | 1918 | 0 | 0 | 0 | ✅ ok |
 | [01/12/2026 08:28](2026-12-01_08-28_d568161.md) | `d568161` | [PR #143](https://github.com/livdenner/ClinicalStudyPB-project/pull/143) (`test/mobile-rf20-withdrawal-request-t29-5`) | CI (GitHub Actions) | 1862 | 1862 | 0 | 0 | 0 | ✅ ok |
 | [01/12/2026 08:28](2026-12-01_08-28_3df1190.md) | `3df1190` | [PR #141](https://github.com/livdenner/ClinicalStudyPB-project/pull/141) (`test/rf19-presence-reschedule-t28-3`): Amplia testes backend e cobertura de presença e reagendamento (T28.3) | CI (GitHub Actions) | 1908 | 1908 | 0 | 0 | 0 | ✅ ok |
