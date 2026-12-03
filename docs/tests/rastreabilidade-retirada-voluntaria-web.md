@@ -1,27 +1,46 @@
-# Rastreabilidade — retirada voluntária na Web (T29.6 / RF20)
+# Rastreabilidade — retirada voluntária na Web (T29.6 e T29.7 / RF20)
 
 Autora: Lívia.
 
-Os testes de componente simulam a consulta de solicitações e as respostas HTTP do RF16. Não precisam de banco ou backend. As suítes existentes de retirada, consentimento e recrutamento foram preservadas e adaptadas à nova consulta.
+A T29.6 implementa o atendimento das solicitações; a T29.7 organiza e amplia seus testes dedicados. Os casos RF20 antes presentes nas suítes gerais foram movidos para arquivos `.rf20.test.tsx`, preservando a cobertura existente do RF16. `ModalRegistrarRetirada.test.tsx` permanece sem alterações.
 
-| Regra                                                        | Arquivo em `web/src/`                             | Cenário acrescentado                                                  |
-| ------------------------------------------------------------ | ------------------------------------------------- | --------------------------------------------------------------------- |
-| Consulta por estudo, autenticação e cancelamento da consulta | `services/solicitacoes-retirada.test.ts`          | GET com JWT e AbortSignal na rota RF20                                |
-| Erro da API preservado                                       | `services/solicitacoes-retirada.test.ts`          | Mensagem e status 404 propagados                                      |
-| Efetivação pelo modal RF16                                   | `components/estudos/ParticipantesEstudo.test.tsx` | Data, motivo preenchido, um único POST e conclusão retornada pela API |
-| Pesquisador somente consulta                                 | `components/estudos/ParticipantesEstudo.test.tsx` | Indicativo visível sem efetivação ou recusa                           |
-| Motivo opcional na solicitação e obrigatório no RF16         | `components/estudos/ParticipantesEstudo.test.tsx` | Pedido sem motivo abre campo vazio e bloqueia envio sem justificativa |
-| Recuperação após falha                                       | `components/estudos/ParticipantesEstudo.test.tsx` | Erro literal, participantes preservados e nova consulta               |
-| Isolamento entre estudos                                     | `components/estudos/ParticipantesEstudo.test.tsx` | Pedido de outro estudo não é associado ao participante                |
-| Recrutamento e vagas                                         | `pages/recrutamento/recrutamento.test.tsx`        | Pedido destacado, conclusão, remoção de Agendar e vaga ainda ocupada  |
+## Cenários RF20
 
-O cancelamento transacional das visitas e a conclusão atômica da solicitação são responsabilidades do backend RF16/RF20. Os mocks de componente não comprovam esses efeitos no banco; a demonstração integrada deve usar um pedido criado no aplicativo e conferir as visitas após a efetivação.
+| Regra                          | Arquivo em `web/src/`                                  | Verificação                                                                                                                             |
+| ------------------------------ | ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Lista pendente, data e motivo  | `components/estudos/ParticipantesEstudo.rf20.test.tsx` | Pedidos do app aparecem associados ao participante correto                                                                              |
+| Efetivação pelo RF16           | `components/estudos/ParticipantesEstudo.rf20.test.tsx` | Modal preenchido, um POST e conclusão confirmada pela API em tabela e cards                                                             |
+| Pesquisador somente consulta   | `components/estudos/ParticipantesEstudo.rf20.test.tsx` | Indicativo e motivo visíveis, sem efetivação nem recusa                                                                                 |
+| Solicitação sem motivo         | `components/estudos/ParticipantesEstudo.rf20.test.tsx` | RF16 exige justificativa antes do envio                                                                                                 |
+| Estado vazio                   | `components/estudos/ParticipantesEstudo.rf20.test.tsx` | Nenhum pedido pendente com ou sem participantes; retirada manual RF16 preservada                                                        |
+| Consulta em andamento          | `components/estudos/ParticipantesEstudo.rf20.test.tsx` | Carregamento visível e ação bloqueada antes da resposta                                                                                 |
+| Estados do servidor            | `components/estudos/ParticipantesEstudo.rf20.test.tsx` | PENDING, COMPLETED e CANCELLED distintos; contagem apenas dos pendentes                                                                 |
+| Isolamento de estudo           | `components/estudos/ParticipantesEstudo.rf20.test.tsx` | Pedido de outro estudo não é associado ao participante                                                                                  |
+| Falha na consulta              | `components/estudos/ParticipantesEstudo.rf20.test.tsx` | Erro 500 literal, participantes preservados e atualização recuperável                                                                   |
+| Conflitos na efetivação        | `components/estudos/ParticipantesEstudo.rf20.test.tsx` | 409 PARTICIPANT_ALREADY_WITHDRAWN e STUDY_READ_ONLY mantêm modal, motivo e estado anterior, sem falso sucesso                           |
+| Falha e nova tentativa         | `components/estudos/ParticipantesEstudo.rf20.test.tsx` | Erro 500 não conclui o pedido; motivo editável e novo envio bem-sucedido                                                                |
+| Recrutamento e vagas           | `pages/recrutamento/recrutamento.rf20.test.tsx`        | HTTP simulado por rota; GET de solicitações é repetido após o POST; Agendar desaparece, Ver visitas permanece e a vaga continua ocupada |
+| Resposta canônica              | `hooks/useSolicitacoesRetirada.test.tsx`               | Atualização aguarda resposta do servidor sem antecipar COMPLETED                                                                        |
+| Isolamento e ciclo da consulta | `hooks/useSolicitacoesRetirada.test.tsx`               | Sem consulta sem estudo; troca de estudo/sessão e saída da tela abortam a consulta; resposta antiga é ignorada                          |
+| Transporte HTTP                | `services/solicitacoes-retirada.test.ts`               | Rota RF20 com JWT e AbortSignal; mensagem/status 404 preservados                                                                        |
 
-## Validação pendente
+A suíte dedicada acrescenta cenários aos testes migrados, sem duplicá-los nas suítes gerais. Os testes RF16 de validação do motivo, confirmação, permissões e retirada manual permanecem nos arquivos originais.
 
-Os testes, o lint e o build desta entrega ainda não foram executados. Não há resultado ou percentual de cobertura declarado para a T29.6.
+## Isolamento e execução
 
-Na pasta `web/` do worktree T29.6:
+Toda interação HTTP é simulada. Fixtures são fictícias e usam datas fixas. Promessas controladas e as esperas do Testing Library sincronizam as respostas; os casos não dependem de pausas fixas, banco, backend ou Docker. A ausência de flutuação e a cobertura devem ser conferidas nas execuções locais e na CI.
+
+O cancelamento transacional das visitas e a conclusão atômica da solicitação são responsabilidades do backend RF16/RF20. Os testes de componente não comprovam esses efeitos no banco.
+
+## Validação da T29.7
+
+Execução local confirmada pelo relatório Vitest: **535/535 testes aprovados**, incluindo os 20 cenários das suítes RF20 e os 11 testes originais de `ModalRegistrarRetirada.test.tsx`. Cobertura global de linhas: **89,86%**. Os componentes `AcaoRegistrarRetirada.tsx`, `ConsultaSolicitacoesRetirada.tsx` e `IndicadorSolicitacaoRetirada.tsx` atingiram **100% em todos os indicadores**. Os limites de cobertura existentes no Vitest foram preservados.
+
+A autora informou a execução de lint e build; suas saídas não são registradas no JSON do Vitest. Conferir ausência de erros nesses comandos antes de abrir a PR.
+
+Registro dos testes: [execução de 03/12/2026 00:08](../test-runs/2026-12-03_00-08_T29-6_T29-7_web-vitest.md).
+
+Na pasta `web/` do worktree T29.6, na branch `feat/web-withdrawal-requests-t29-6`:
 
 ```powershell
 npm ci
@@ -30,4 +49,4 @@ npm run lint
 npm run build
 ```
 
-Registrar cada execução de testes conforme `docs/test-runs/README.md` antes de substituir os relatórios gerados.
+Conferir a suíte completa, incluindo `ModalRegistrarRetirada.test.tsx`, e os limites de cobertura. Registrar cada execução conforme `docs/test-runs/README.md`, antes de substituir os relatórios gerados em `web/test-reports/vitest.json` e `web/coverage/coverage-summary.json`.
