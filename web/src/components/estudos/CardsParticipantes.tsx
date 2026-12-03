@@ -4,12 +4,15 @@ import { CheckCircle2 } from "lucide-react";
 import type { ParticipanteApi } from "../../types/participante";
 import { CardPadrao, GradeCards } from "../ui/CardPadrao";
 import { SELOS_PARTICIPANTE, formatarDataInclusao } from "../../utils/participantes";
+import type { SolicitacaoRetiradaApi } from "../../types/solicitacao-retirada";
+import { IndicadorSolicitacaoRetirada } from "../participantes/IndicadorSolicitacaoRetirada";
 
 type Props = {
     participantes: ParticipanteApi[];
     contexto: "inclusao" | "situacao";
     exibirSituacao?: boolean;
     acoes?: (participante: ParticipanteApi) => ReactNode;
+    solicitacoesRetirada?: ReadonlyMap<number, SolicitacaoRetiradaApi>;
 };
 
 /** Compartilha cards de participantes, com situação e ações opcionais da agenda. @author Lívia */
@@ -18,6 +21,7 @@ export function CardsParticipantes({
     contexto,
     exibirSituacao = false,
     acoes,
+    solicitacoesRetirada,
 }: Props) {
     const incluido = contexto === "inclusao";
     return (
@@ -77,6 +81,9 @@ export function CardsParticipantes({
                                     </div>
                                 )}
                             </dl>
+                            <IndicadorSolicitacaoRetirada
+                                solicitacao={solicitacoesRetirada?.get(participante.id)}
+                            />
                         </CardPadrao>
                     </li>
                 );

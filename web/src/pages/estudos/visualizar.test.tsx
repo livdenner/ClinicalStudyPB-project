@@ -8,6 +8,9 @@ import { AuthProvider } from "../../context/AuthContext";
 import { AUTH_STORAGE_KEY } from "../../services/auth";
 import type { UserRole } from "../../types/auth";
 import type { EstudoApi } from "../../types/estudo";
+import { listarSolicitacoesRetirada } from "../../services/solicitacoes-retirada";
+
+vi.mock("../../services/solicitacoes-retirada", () => ({ listarSolicitacoesRetirada: vi.fn() }));
 
 const estudo: EstudoApi = {
     version: 0,
@@ -54,6 +57,7 @@ async function encontrarAcaoEstado(nome: string) {
 }
 
 beforeEach(() => {
+    vi.mocked(listarSolicitacoesRetirada).mockReset().mockResolvedValue([]);
     vi.spyOn(requisitosTransicao, "verificarRequisitosTransicao").mockResolvedValue(null);
     localStorage.clear();
     sessionStorage.clear();

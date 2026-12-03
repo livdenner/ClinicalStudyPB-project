@@ -415,3 +415,13 @@ O coordenador pode registrar a retirada no painel de participantes do recrutamen
 Ao confirmar, a resposta da API atualiza o participante na tela, o selo passa para Retirado (neutro) e a ação desaparece. A retirada é definitiva: a vaga continua ocupada, o candidato não pode ser reincluído e o backend cancela as visitas futuras agendadas.
 
 No painel de recrutamento, as ações **Ver visitas**, **Agendar** e **Registrar retirada** compartilham a mesma área do card. **Agendar** aparece apenas para participantes ativos, para o coordenador e em estudos em recrutamento ou execução. Após a retirada, **Agendar** e **Registrar retirada** desaparecem imediatamente, enquanto **Ver visitas** continua disponível para consultar o histórico. A regra é aplicada também na agenda do participante, que impede iniciar novos agendamentos para quem está retirado. Se a retirada ocorrer em outra sessão enquanto o formulário estiver aberto, o erro `PARTICIPANT_WITHDRAWN` da API é exibido sem cadastrar uma nova visita.
+
+## Solicitações voluntárias de retirada na web (T29.6 / RF20)
+
+A aba **Participantes** e o painel de participantes do **Recrutamento** consultam `GET /api/studies/{studyId}/withdrawal-requests`. Pedidos `PENDING` aparecem com o selo amarelo **Retirada solicitada**, data/hora em Fortaleza e motivo informado pelo participante. O pesquisador pode consultar essas informações; somente o coordenador pode efetivar a retirada. Não existe ação de recusar a solicitação.
+
+Para um participante ativo com pedido pendente, **Efetivar retirada** abre o mesmo modal do RF16, com o motivo preenchido e editável. Como o motivo da solicitação é opcional na API, um pedido sem motivo exige que o coordenador informe a justificativa obrigatória de 1 a 500 caracteres. O texto original da solicitação permanece preservado.
+
+A confirmação envia apenas o `POST /api/studies/{studyId}/participants/{participantId}/withdrawal` já existente. O backend realiza a retirada, cancela as visitas futuras e conclui a solicitação na mesma transação. A Web atualiza o participante com a resposta do POST e consulta novamente os pedidos, mostrando **Solicitação concluída** somente quando a API retornar `COMPLETED`. A vaga permanece ocupada. Pedidos `CANCELLED` também são identificados, conforme o estado retornado pelo servidor.
+
+**Atualizar participantes**, **Atualizar lista** e **Atualizar solicitações** permitem consultar mudanças vindas do aplicativo. Não há atualização automática por notificações. Erros da consulta e da efetivação preservam as mensagens da API e permitem nova tentativa. Esta entrega altera apenas a Web, sem mudanças no banco, no backend ou no OpenAPI. A rastreabilidade está em [RF20 na Web](docs/tests/rastreabilidade-retirada-voluntaria-web.md).

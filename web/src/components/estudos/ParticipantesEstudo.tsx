@@ -12,6 +12,8 @@ import type { ParticipanteApi } from "../../types/participante";
 import { obterMensagemErroApi } from "../../utils/erros-api";
 import { ErrorMessage } from "../ui/ErrorMessage";
 import { HistoricoParticipante } from "./HistoricoParticipante";
+import { useSolicitacoesRetirada } from "../../hooks/useSolicitacoesRetirada";
+import { ConsultaSolicitacoesRetirada } from "../participantes/ConsultaSolicitacoesRetirada";
 
 type Props = {
     estudo: Pick<EstudoApi, "id" | "title" | "status">;
@@ -27,6 +29,10 @@ export function ParticipantesEstudo({ estudo, token, perfil }: Props) {
     const [tentativa, setTentativa] = useState(0);
     const [historicoId, setHistoricoId] = useState<number | null>(null);
     const [mensagem, setMensagem] = useState("");
+    const solicitacoes = useSolicitacoesRetirada(
+        perfil === "COORDINATOR" || perfil === "RESEARCHER" ? estudo.id : null,
+        token
+    );
 
     useEffect(() => {
         const controller = new AbortController();
@@ -48,6 +54,7 @@ export function ParticipantesEstudo({ estudo, token, perfil }: Props) {
     }, [estudo.id, token, tentativa]);
 
     function atualizar() {
+        solicitacoes.atualizar();
         setCarregando(true);
         setErro("");
         setTentativa((atual) => atual + 1);
@@ -70,14 +77,18 @@ export function ParticipantesEstudo({ estudo, token, perfil }: Props) {
             atuais.map((item) => (item.id === atualizado.id ? atualizado : item))
         );
         setMensagem("Retirada registrada com sucesso.");
+        solicitacoes.atualizar();
     }
 
     const acaoRetirada = criarAcaoRetirada({
         perfil,
         estadoEstudo: estudo.status,
+        estudoId: estudo.id,
         estudoTitulo: estudo.title,
         token,
         onRetiradaRegistrada: atualizarParticipante,
+        solicitacoes: solicitacoes.porParticipante,
+        desabilitada: solicitacoes.carregando,
     });
 
     const acoes = (participante: ParticipanteApi) => (
@@ -113,6 +124,12 @@ export function ParticipantesEstudo({ estudo, token, perfil }: Props) {
                     onAtualizar={atualizar}
                 />
             </header>
+            <ConsultaSolicitacoesRetirada
+                carregando={solicitacoes.carregando}
+                erro={solicitacoes.erro}
+                pendentes={solicitacoes.pendentes}
+                onAtualizar={solicitacoes.atualizar}
+            />
             {mensagem && (
                 <p
                     role="status"
@@ -146,9 +163,14 @@ export function ParticipantesEstudo({ estudo, token, perfil }: Props) {
                     participantes={participantes}
                     contexto="situacao"
                     acoes={acoes}
+                    solicitacoesRetirada={solicitacoes.porParticipante}
                 />
             ) : (
-                <TabelaParticipantes participantes={participantes} acoes={acoes} />
+                <TabelaParticipantes
+                    participantes={participantes}
+                    acoes={acoes}
+                    solicitacoesRetirada={solicitacoes.porParticipante}
+                />
             )}
         </section>
     );

@@ -7,6 +7,9 @@ import type { UserRole } from "../../types/auth";
 import type { CandidatoApi, EstudoComStatusApi } from "../../types/candidato";
 import { RecrutamentoPage } from "./recrutamento";
 import { cadastroConvidado } from "../../test/fixtures/fluxos-web";
+import { listarSolicitacoesRetirada } from "../../services/solicitacoes-retirada";
+
+vi.mock("../../services/solicitacoes-retirada", () => ({ listarSolicitacoesRetirada: vi.fn() }));
 
 const estudoRecrutamento: EstudoComStatusApi = {
     id: 10,
@@ -129,6 +132,7 @@ function renderPage(role: UserRole = "COORDINATOR", autenticado = true, path = "
 }
 
 beforeEach(() => {
+    vi.mocked(listarSolicitacoesRetirada).mockReset().mockResolvedValue([]);
     localStorage.clear();
     sessionStorage.clear();
 });
@@ -997,6 +1001,7 @@ const candidatoIncluidoRetirada: CandidatoApi = {
     ...candidatoAceitou,
     status: "INCLUDED",
 };
+
 it("T22.3: registra retirada, oculta Agendar e mantém histórico e vaga ocupada", async () => {
     const participante = {
         id: 501,

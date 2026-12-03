@@ -5,6 +5,7 @@ import { CalendarDays, CalendarPlus, Users } from "lucide-react";
 import type { ParticipanteApi } from "../../types/participante";
 import { Button } from "../ui/Button";
 import { ErrorMessage } from "../ui/ErrorMessage";
+import type { SolicitacaoRetiradaApi } from "../../types/solicitacao-retirada";
 
 type Props = {
     estudoTitulo: string;
@@ -17,6 +18,7 @@ type Props = {
     onVerVisitas?: (participante: ParticipanteApi) => void;
     onVerHistorico?: (participante: ParticipanteApi) => void;
     onAgendarVisita?: (participante: ParticipanteApi) => void;
+    solicitacoesRetirada?: ReadonlyMap<number, SolicitacaoRetiradaApi>;
 };
 
 /** Preserva os cards e o painel de vagas com acesso à agenda autorizada. @author Lívia */
@@ -31,6 +33,7 @@ export function PainelParticipantesVagas({
     onVerVisitas,
     onVerHistorico,
     onAgendarVisita,
+    solicitacoesRetirada,
 }: Props) {
     const vagasOcupadas = participantes.length;
     const vagasDisponiveis = calcularVagasDisponiveis(limiteVagas, vagasOcupadas);
@@ -142,6 +145,7 @@ export function PainelParticipantesVagas({
                     participantes={participantes}
                     contexto="inclusao"
                     exibirSituacao
+                    solicitacoesRetirada={solicitacoesRetirada}
                     acoes={(participante) => {
                         const acaoRetirada = acoes?.(participante);
                         const permiteAgendar =

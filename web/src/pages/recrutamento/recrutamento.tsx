@@ -38,6 +38,8 @@ import {
 import type { ParticipanteApi } from "../../types/participante";
 import { candidatoPodeSerCancelado, candidatoPodeSerIncluido } from "../../utils/candidatos";
 import { podeAgendarVisita } from "../../utils/agendamento";
+import { useSolicitacoesRetirada } from "../../hooks/useSolicitacoesRetirada";
+import { ConsultaSolicitacoesRetirada } from "../../components/participantes/ConsultaSolicitacoesRetirada";
 
 const PERFIS_PERMITIDOS: UserRole[] = ["COORDINATOR", "RESEARCHER"];
 
@@ -113,6 +115,7 @@ function GestaoCandidatos({
     const [carregandoParticipantes, setCarregandoParticipantes] = useState(false);
     const [erroParticipantes, setErroParticipantes] = useState("");
     const [tentativaParticipantes, setTentativaParticipantes] = useState(0);
+    const solicitacoesRetirada = useSolicitacoesRetirada(estudoSelecionadoId, token);
 
     const [busca, setBusca] = useState("");
     const [modalAberto, setModalAberto] = useState(false);
@@ -278,6 +281,7 @@ function GestaoCandidatos({
     }
 
     function atualizarListas() {
+        solicitacoesRetirada.atualizar();
         atualizarCandidatos();
         setCarregandoParticipantes(true);
         setErroParticipantes("");
@@ -401,6 +405,7 @@ function GestaoCandidatos({
             atuais.map((item) => (item.id === atualizado.id ? atualizado : item))
         );
         setMensagemSucesso("Retirada registrada com sucesso.");
+        solicitacoesRetirada.atualizar();
     }
 
     function handleAtualizarStatusCandidato() {
@@ -761,33 +766,45 @@ function GestaoCandidatos({
             </section>
 
             {estudoSelecionado && !carregandoEstudos && !erroEstudos && (
-                <PainelParticipantesVagas
-                    estudoTitulo={estudoSelecionado.title}
-                    acoes={criarAcaoRetirada({
-                        perfil: role,
-                        estadoEstudo: statusEstudo,
-                        estudoTitulo: estudoSelecionado.title,
-                        token,
-                        onRetiradaRegistrada: handleRetiradaRegistrada,
-                    })}
-                    limiteVagas={limiteVagas}
-                    participantes={participantes}
-                    carregando={carregandoParticipantes}
-                    erro={erroParticipantes}
-                    onVerVisitas={(participante) => abrirAgenda(participante, false)}
-                    onVerHistorico={setHistoricoSelecionado}
-                    onAgendarVisita={
-                        podeCadastrar &&
-                        (statusEstudo === "RECRUITMENT" || statusEstudo === "EXECUTION")
-                            ? (participante) => abrirAgenda(participante, true)
-                            : undefined
-                    }
-                    onTentarNovamente={() => {
-                        setCarregandoParticipantes(true);
-                        setErroParticipantes("");
-                        setTentativaParticipantes((atual) => atual + 1);
-                    }}
-                />
+                <>
+                    <ConsultaSolicitacoesRetirada
+                        carregando={solicitacoesRetirada.carregando}
+                        erro={solicitacoesRetirada.erro}
+                        pendentes={solicitacoesRetirada.pendentes}
+                        onAtualizar={solicitacoesRetirada.atualizar}
+                    />
+                    <PainelParticipantesVagas
+                        estudoTitulo={estudoSelecionado.title}
+                        acoes={criarAcaoRetirada({
+                            perfil: role,
+                            estadoEstudo: statusEstudo,
+                            estudoId: estudoSelecionado.id,
+                            estudoTitulo: estudoSelecionado.title,
+                            token,
+                            onRetiradaRegistrada: handleRetiradaRegistrada,
+                            solicitacoes: solicitacoesRetirada.porParticipante,
+                            desabilitada: solicitacoesRetirada.carregando,
+                        })}
+                        limiteVagas={limiteVagas}
+                        participantes={participantes}
+                        solicitacoesRetirada={solicitacoesRetirada.porParticipante}
+                        carregando={carregandoParticipantes}
+                        erro={erroParticipantes}
+                        onVerVisitas={(participante) => abrirAgenda(participante, false)}
+                        onVerHistorico={setHistoricoSelecionado}
+                        onAgendarVisita={
+                            podeCadastrar &&
+                            (statusEstudo === "RECRUITMENT" || statusEstudo === "EXECUTION")
+                                ? (participante) => abrirAgenda(participante, true)
+                                : undefined
+                        }
+                        onTentarNovamente={() => {
+                            setCarregandoParticipantes(true);
+                            setErroParticipantes("");
+                            setTentativaParticipantes((atual) => atual + 1);
+                        }}
+                    />
+                </>
             )}
 
             {modalAberto && estudoSelecionado && (
