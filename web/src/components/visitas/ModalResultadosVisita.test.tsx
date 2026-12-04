@@ -19,6 +19,7 @@ afterEach(() => {
 const path = "/api/studies/10/participants/50/visits/80/results";
 const resultado = {
     activityId: 11,
+    activityName: "Primeira atividade fictícia",
     visitId: 80,
     value: "Valor confirmado",
     recordedByUserId: 2,

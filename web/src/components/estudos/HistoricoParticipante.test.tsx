@@ -13,7 +13,7 @@ afterEach(() => {
     vi.restoreAllMocks();
 });
 
-// A T21.1 agora é mostra as visitas em ordem cronológica. Não são masi os IDs que definem a ordem
+/** Histórico fictício na ordem cronológica da API, independente dos IDs. @author Lívia */
 function historicoCompleto(): HistoricoParticipanteApi {
     return {
         participant: { ...participanteAgendamento },
@@ -30,7 +30,8 @@ function historicoCompleto(): HistoricoParticipanteApi {
                 results: [
                     {
                         visitId: 90,
-                        activityId: 4,
+                        activityId: 10,
+                        activityName: "Aferição de pressão arterial",
                         value: "120/80 fictício",
                         note: "Em repouso, dado de demonstração.",
                         recordedByUserId: 2,
@@ -39,6 +40,7 @@ function historicoCompleto(): HistoricoParticipanteApi {
                     {
                         visitId: 90,
                         activityId: 5,
+                        activityName: "Orientação de saúde",
                         value: "Orientação fictícia concluída",
                         recordedByUserId: 2,
                         recordedAt: "2027-02-10T13:15:00Z",
@@ -118,6 +120,62 @@ it("renderiza histórico completo com visitas, datas, desfechos e resultados sob
         "Bearer token-ficticio"
     );
 });
+
+it("RF15 / T27.3: exibe o nome da API em cada resultado, sem substituir pelo identificador", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(respostaHttp(historicoCompleto()));
+    abrir();
+    await screen.findByText(participanteAgendamento.candidateName);
+    const linha = screen.getByRole("list", { name: "Linha do tempo do participante" });
+    const visita = within(linha).getAllByRole("article")[0];
+    fireEvent.click(within(visita).getByText("Ver detalhes e resultados"));
+    const resultados = within(visita).getByRole("list", {
+        name: "Resultados de Avaliação inicial fictícia",
+    });
+    const itens = within(resultados).getAllByRole("listitem");
+    expect(itens).toHaveLength(2);
+    expect(within(itens[0]).getByText("Aferição de pressão arterial")).toBeVisible();
+    expect(within(itens[0]).getByText("120/80 fictício")).toBeVisible();
+    expect(within(itens[1]).getByText("Orientação de saúde")).toBeVisible();
+    expect(within(itens[1]).getByText("Orientação fictícia concluída")).toBeVisible();
+    expect(within(resultados).queryByText(/^(Atividade )?#\d+$/)).not.toBeInTheDocument();
+});
+
+it.each([
+    { cenario: "campo ausente", activityName: undefined },
+    { cenario: "campo nulo", activityName: null },
+])(
+    "RF15 / T27.3: usa fallback apenas quando o nome não foi recebido ($cenario)",
+    async ({ activityName }) => {
+        const dados = historicoCompleto();
+        const visita = dados.visits[0];
+        // O payload incompleto simula resposta legada sem enfraquecer o tipo do contrato atual.
+        const respostaLegada = {
+            ...dados,
+            visits: [
+                {
+                    ...visita,
+                    results: visita.results.map((resultado, indice) =>
+                        indice === 0 ? { ...resultado, activityName } : resultado
+                    ),
+                },
+                ...dados.visits.slice(1),
+            ],
+        };
+        vi.spyOn(globalThis, "fetch").mockResolvedValue(respostaHttp(respostaLegada));
+        abrir();
+        await screen.findByText(participanteAgendamento.candidateName);
+        const linha = screen.getByRole("list", { name: "Linha do tempo do participante" });
+        const card = within(linha).getAllByRole("article")[0];
+        fireEvent.click(within(card).getByText("Ver detalhes e resultados"));
+        const resultados = within(card).getByRole("list", {
+            name: "Resultados de Avaliação inicial fictícia",
+        });
+        expect(within(resultados).getByText("Atividade #10")).toBeVisible();
+        expect(within(resultados).getByText("120/80 fictício")).toBeVisible();
+        expect(within(resultados).getByText("Orientação de saúde")).toBeVisible();
+        expect(within(resultados).queryByText("Atividade #5")).not.toBeInTheDocument();
+    }
+);
 
 it("orienta quando o histórico está vazio", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(
