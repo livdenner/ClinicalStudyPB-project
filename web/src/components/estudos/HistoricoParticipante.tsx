@@ -18,6 +18,7 @@ type Props = {
     onVoltar: () => void;
 };
 
+/** Exibe o nome retornado pela API e tolera respostas legadas sem esse campo. @author Lívia */
 export function HistoricoParticipante({ estudoId, participanteId, token, onVoltar }: Props) {
     const [dados, setDados] = useState<HistoricoParticipanteApi | null>(null);
     const [erro, setErro] = useState("");
@@ -184,7 +185,8 @@ export function HistoricoParticipante({ estudoId, participanteId, token, onVolta
                                                                     <div>
                                                                         <dt>Atividade</dt>
                                                                         <dd>
-                                                                            #{resultado.activityId}
+                                                                            {resultado.activityName ??
+                                                                                `Atividade #${resultado.activityId}`}
                                                                         </dd>
                                                                     </div>
                                                                     <div>
