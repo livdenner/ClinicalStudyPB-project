@@ -1,249 +1,269 @@
-import { useNavigate } from "react-router-dom";
-import { ChevronRight } from "lucide-react";
-import { useAuth } from "../../context/AuthContext";
-import { PrototipoStats, usePrototipos } from "../../context/PrototiposContext";
+import { useCallback, useEffect, useState } from "react";
+import { Button, Spinner } from "@heroui/react";
+import { Navigate } from "react-router-dom";
+import {
+    IndicadoresMonitoramento,
+    PendenciasMonitoramento,
+} from "../../components/dashboard/CardsMonitoramento";
+import { BotaoAtualizar } from "../../components/ui/BotaoAtualizar";
+import { ErrorMessage } from "../../components/ui/ErrorMessage";
 import { canRoleAccessPath } from "../../config/navigation";
+import { useAuth } from "../../context/AuthContext";
+import { obterPainelMonitoramento } from "../../services/monitoramento";
+import type { MetricasEstudoApi, PainelMonitoramentoApi } from "../../types/monitoramento";
+import { obterMensagemErroAcesso } from "../../utils/erros-api";
+import { formatarHorarioAgendamento } from "../../utils/agendamento";
+import { ForbiddenPage } from "../forbidden";
 
 export function VisaoGeralPage() {
-    const { studies, candidates, participants, visits } = usePrototipos();
-    const { user } = useAuth();
-    const navigate = useNavigate();
+    const { session } = useAuth();
+    if (!session) return <Navigate to="/login" replace />;
+    if (!canRoleAccessPath(session.user.role, "/dashboard")) return <ForbiddenPage />;
 
-    const podeAcessarEstudos = user ? canRoleAccessPath(user.role, "/estudos") : false;
-    const podeAcessarRecrutamento = user ? canRoleAccessPath(user.role, "/recrutamento") : false;
-    const podeAcessarVisitas = user ? canRoleAccessPath(user.role, "/visitas") : false;
+    return <PainelMonitoramento key={session.accessToken} token={session.accessToken} />;
+}
 
-    const avaliacoesPendentes = candidates.filter((c) => c.status === "Pendente").length;
-    const visitasPendentes = visits.filter((v) => v.status === "Pendente").length;
+function PainelMonitoramento({ token }: { token: string }) {
+    const [dados, setDados] = useState<PainelMonitoramentoApi | null>(null);
+    const [carregando, setCarregando] = useState(true);
+    const [erro, setErro] = useState("");
+    const [tentativa, setTentativa] = useState(0);
+    const [studyId, setStudyId] = useState<number>();
+    const [seletorAberto, setSeletorAberto] = useState(false);
+    const [buscaEstudo, setBuscaEstudo] = useState("");
+    const [estudos, setEstudos] = useState<Pick<MetricasEstudoApi, "studyId" | "studyTitle">[]>([]);
+    const estudoSelecionado = estudos.find((estudo) => estudo.studyId === studyId);
+    const estudosFiltrados = estudos.filter((estudo) =>
+        estudo.studyTitle.toLocaleLowerCase().includes(buscaEstudo.trim().toLocaleLowerCase())
+    );
+
+    const atualizar = useCallback(() => {
+        setDados(null);
+        setErro("");
+        setCarregando(true);
+        setTentativa((atual) => atual + 1);
+    }, []);
+
+    useEffect(() => {
+        const controller = new AbortController();
+        obterPainelMonitoramento(token, studyId, controller.signal)
+            .then((resposta) => {
+                if (controller.signal.aborted) return;
+                setDados(resposta);
+                if (studyId === undefined) {
+                    setEstudos(
+                        resposta.studies.map(({ studyId, studyTitle }) => ({ studyId, studyTitle }))
+                    );
+                }
+            })
+            .catch((error: unknown) => {
+                if (controller.signal.aborted) return;
+                setErro(
+                    obterMensagemErroAcesso(error) ??
+                        "Não foi possível carregar o painel. Verifique a conexão e tente novamente."
+                );
+            })
+            .finally(() => {
+                if (!controller.signal.aborted) setCarregando(false);
+            });
+        return () => controller.abort();
+    }, [token, studyId, tentativa]);
+
+    useEffect(() => {
+        function aoVoltarParaAba() {
+            if (document.visibilityState === "visible") atualizar();
+        }
+        window.addEventListener("focus", aoVoltarParaAba);
+        return () => window.removeEventListener("focus", aoVoltarParaAba);
+    }, [atualizar]);
 
     return (
-        <section className="flex flex-col gap-6" aria-labelledby="dashboard-heading">
-            <header className="flex items-center justify-between gap-5 max-[760px]:flex-col max-[760px]:items-start">
+        <section className="monitoramento flex flex-col gap-5" aria-labelledby="dashboard-heading">
+            <header className="flex items-start justify-between gap-4">
                 <div>
                     <h1
                         id="dashboard-heading"
                         className="text-[28px] font-bold tracking-tight text-[var(--color-title)]"
                     >
-                        Visão geral (Protótipo)
+                        Visão geral
                     </h1>
                     <p className="mt-2 text-sm text-[var(--color-muted)]">
-                        Acompanhe os principais indicadores e pendências dos estudos.
+                        Acompanhe os indicadores dos estudos clínicos.
                     </p>
                 </div>
             </header>
 
-            <PrototipoStats
-                items={[
-                    {
-                        label: "Estudos ativos",
-                        value: studies.filter((s) => s.status !== "Encerrado").length,
-                    },
-                    {
-                        label: "Em recrutamento",
-                        value: studies.filter((s) => s.status === "Recrutamento").length,
-                        tone: "recruitment",
-                    },
-                    {
-                        label: "Participantes",
-                        value: participants.length,
-                        tone: "blue",
-                    },
-                    {
-                        label: "Visitas pendentes",
-                        value: visits.filter((v) => v.status !== "Realizada").length,
-                        tone: "amber",
-                    },
-                ]}
-            />
-
-            <div className="grid grid-cols-2 gap-5 max-[900px]:grid-cols-1">
-                <section
-                    className="flex flex-col rounded-xl border border-[var(--color-border)] bg-white p-5"
-                    aria-labelledby="progresso-estudos-heading"
-                >
-                    <div className="mb-4 flex items-start justify-between gap-3">
-                        <div>
-                            <h2
-                                id="progresso-estudos-heading"
-                                className="text-base font-bold text-[var(--color-title)]"
-                            >
-                                Progresso dos estudos
-                            </h2>
-                            <p className="mt-0.5 text-xs text-[var(--color-muted)]">
-                                Participantes em relação ao limite previsto
-                            </p>
-                        </div>
-                        {podeAcessarEstudos && (
+            <div className="monitoramento__filtros">
+                <div className="monitoramento__seletor flex flex-col gap-1.5">
+                    <label
+                        htmlFor="painel-estudo"
+                        className="text-sm font-semibold text-[var(--color-title)]"
+                    >
+                        Escopo do painel
+                    </label>
+                    <div className="monitoramento__combobox">
+                        <input
+                            id="painel-estudo"
+                            role="combobox"
+                            aria-label="Estudo"
+                            aria-expanded={seletorAberto}
+                            aria-controls="painel-estudo-opcoes"
+                            aria-autocomplete="list"
+                            value={
+                                seletorAberto
+                                    ? buscaEstudo
+                                    : (estudoSelecionado?.studyTitle ?? "Todos os estudos")
+                            }
+                            disabled={carregando || estudos.length === 0}
+                            onFocus={() => {
+                                setSeletorAberto(true);
+                                setBuscaEstudo("");
+                            }}
+                            onChange={(event) => {
+                                const valor = event.target.value;
+                                const porId = estudos.find(
+                                    (estudo) => String(estudo.studyId) === valor
+                                );
+                                setBuscaEstudo(valor);
+                                if (porId) {
+                                    setStudyId(porId.studyId);
+                                    setSeletorAberto(false);
+                                    atualizar();
+                                }
+                            }}
+                            onKeyDown={(event) => {
+                                if (event.key === "Escape") setSeletorAberto(false);
+                                if (event.key === "Enter" && !buscaEstudo.trim()) {
+                                    setStudyId(undefined);
+                                    setSeletorAberto(false);
+                                    atualizar();
+                                }
+                            }}
+                            placeholder="Todos os estudos"
+                            className="h-11 w-full min-w-0 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-sm text-[var(--color-text)] focus-visible:outline-2 focus-visible:outline-[var(--color-info)] disabled:opacity-60"
+                        />
+                        {(studyId !== undefined || (seletorAberto && buscaEstudo)) && (
                             <button
                                 type="button"
-                                onClick={() => navigate("/estudos")}
-                                className="cursor-pointer rounded-lg px-2.5 py-1.5 text-xs font-semibold text-[var(--color-primary)] hover:bg-[var(--color-primary-soft)]"
+                                className="monitoramento__combobox-limpar"
+                                aria-label="Limpar seleção de estudo"
+                                onClick={() => {
+                                    setStudyId(undefined);
+                                    setBuscaEstudo("");
+                                    setSeletorAberto(false);
+                                    atualizar();
+                                }}
                             >
-                                Ver todos
+                                ×
                             </button>
                         )}
+                        {seletorAberto && (
+                            <ul
+                                id="painel-estudo-opcoes"
+                                role="listbox"
+                                className="monitoramento__combobox-opcoes"
+                            >
+                                <li role="option" aria-selected={studyId === undefined}>
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setStudyId(undefined);
+                                            setSeletorAberto(false);
+                                            setBuscaEstudo("");
+                                            atualizar();
+                                        }}
+                                    >
+                                        Todos os estudos
+                                    </button>
+                                </li>
+                                {estudosFiltrados.map((estudo) => (
+                                    <li
+                                        key={estudo.studyId}
+                                        role="option"
+                                        aria-selected={studyId === estudo.studyId}
+                                    >
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setStudyId(estudo.studyId);
+                                                setSeletorAberto(false);
+                                                setBuscaEstudo("");
+                                                atualizar();
+                                            }}
+                                        >
+                                            {estudo.studyTitle}
+                                        </button>
+                                    </li>
+                                ))}
+                                {estudosFiltrados.length === 0 && (
+                                    <li className="monitoramento__combobox-vazio">
+                                        Nenhum estudo encontrado.
+                                    </li>
+                                )}
+                            </ul>
+                        )}
                     </div>
-
-                    <div className="flex flex-col gap-3">
-                        {studies.slice(0, 3).map((study) => {
-                            const percentual = Math.min(
-                                100,
-                                Math.round((study.participants / study.limit) * 100)
-                            );
-                            return (
-                                <button
-                                    key={study.id}
-                                    type="button"
-                                    onClick={() => {
-                                        if (podeAcessarEstudos) navigate("/estudos");
-                                    }}
-                                    className={`flex flex-col gap-2 rounded-lg border border-[#e2e8f0] p-3.5 text-left transition ${
-                                        podeAcessarEstudos
-                                            ? "cursor-pointer hover:border-[var(--color-primary)] hover:bg-slate-50"
-                                            : "cursor-default"
-                                    }`}
-                                >
-                                    <div className="flex items-center justify-between gap-2 text-sm">
-                                        <strong className="font-semibold text-[var(--color-title)]">
-                                            {study.title}
-                                        </strong>
-                                        <span className="text-xs font-medium text-[var(--color-muted)]">
-                                            {study.participants} de {study.limit}
-                                        </span>
-                                    </div>
-                                    <div className="h-2 w-full overflow-hidden rounded-full bg-[#e2e8f0]">
-                                        <div
-                                            className="h-full rounded-full bg-[var(--color-primary)] transition-all"
-                                            style={{ width: `${percentual}%` }}
-                                        />
-                                    </div>
-                                </button>
-                            );
-                        })}
+                </div>
+                <div className="monitoramento__atualizacao">
+                    <div>
+                        <p className="text-xs text-[var(--color-muted)]">Última atualização</p>
+                        {dados ? (
+                            <time
+                                className="text-sm font-medium text-[var(--color-text)]"
+                                dateTime={dados.generatedAt}
+                            >
+                                {formatarHorarioAgendamento(dados.generatedAt)}
+                            </time>
+                        ) : (
+                            <p className="text-sm text-[var(--color-muted)]">
+                                {carregando ? "Consultando..." : "Atualização indisponível"}
+                            </p>
+                        )}
                     </div>
-                </section>
-
-                <section
-                    className="flex flex-col rounded-xl border border-[var(--color-border)] bg-white p-5"
-                    aria-labelledby="pendencias-heading"
-                >
-                    <div className="mb-4">
-                        <h2
-                            id="pendencias-heading"
-                            className="text-base font-bold text-[var(--color-title)]"
-                        >
-                            Pendências
-                        </h2>
-                        <p className="mt-0.5 text-xs text-[var(--color-muted)]">
-                            Itens que precisam de atenção
-                        </p>
-                    </div>
-
-                    <div className="flex flex-col gap-3">
-                        <button
-                            type="button"
-                            onClick={() => {
-                                if (podeAcessarRecrutamento) navigate("/recrutamento");
-                            }}
-                            className={`flex items-center justify-between gap-3 rounded-lg border border-[#e2e8f0] p-3.5 text-left transition ${
-                                podeAcessarRecrutamento
-                                    ? "cursor-pointer hover:border-[var(--color-primary)] hover:bg-slate-50"
-                                    : "cursor-default"
-                            }`}
-                        >
-                            <div className="flex items-center gap-3">
-                                <span
-                                    className="h-2.5 w-2.5 shrink-0 rounded-full bg-[var(--color-warning)]"
-                                    aria-hidden="true"
-                                />
-                                <div>
-                                    <strong className="block text-sm font-semibold text-[var(--color-title)]">
-                                        {avaliacoesPendentes} avaliações de elegibilidade
-                                    </strong>
-                                    <p className="text-xs text-[var(--color-muted)]">
-                                        Aguardando registro
-                                    </p>
-                                </div>
-                            </div>
-                            <ChevronRight
-                                size={18}
-                                className="text-[var(--color-muted)]"
-                                aria-hidden="true"
-                            />
-                        </button>
-
-                        <button
-                            type="button"
-                            onClick={() => {
-                                if (podeAcessarVisitas) navigate("/visitas");
-                            }}
-                            className={`flex items-center justify-between gap-3 rounded-lg border border-[#e2e8f0] p-3.5 text-left transition ${
-                                podeAcessarVisitas
-                                    ? "cursor-pointer hover:border-[var(--color-primary)] hover:bg-slate-50"
-                                    : "cursor-default"
-                            }`}
-                        >
-                            <div className="flex items-center gap-3">
-                                <span
-                                    className="h-2.5 w-2.5 shrink-0 rounded-full bg-[var(--color-info)]"
-                                    aria-hidden="true"
-                                />
-                                <div>
-                                    <strong className="block text-sm font-semibold text-[var(--color-title)]">
-                                        {visitasPendentes} visita pendente
-                                    </strong>
-                                    <p className="text-xs text-[var(--color-muted)]">
-                                        Acompanhamento a registrar
-                                    </p>
-                                </div>
-                            </div>
-                            <ChevronRight
-                                size={18}
-                                className="text-[var(--color-muted)]"
-                                aria-hidden="true"
-                            />
-                        </button>
-                    </div>
-                </section>
+                    <BotaoAtualizar
+                        rotulo="Atualizar painel"
+                        desabilitado={carregando}
+                        onAtualizar={atualizar}
+                    />
+                </div>
             </div>
 
-            <section
-                className="flex flex-col rounded-xl border border-[var(--color-border)] bg-white p-5"
-                aria-labelledby="atividades-recentes-heading"
-            >
-                <div className="mb-4">
-                    <h2
-                        id="atividades-recentes-heading"
-                        className="text-base font-bold text-[var(--color-title)]"
-                    >
-                        Atividades recentes
-                    </h2>
-                    <p className="mt-0.5 text-xs text-[var(--color-muted)]">
-                        Últimas movimentações do ambiente demonstrativo
-                    </p>
+            {carregando ? (
+                <div role="status" className="flex items-center justify-center gap-3 p-8">
+                    <Spinner size="sm" aria-hidden="true" /> Carregando painel...
                 </div>
-
-                <div className="flex flex-col divide-y divide-[#e2e8f0] text-sm text-[var(--color-text)]">
-                    <p className="flex flex-wrap items-center gap-3 py-2.5">
-                        <span className="min-w-[110px] text-xs font-semibold text-[var(--color-muted)]">
-                            Hoje, 09:42
-                        </span>
-                        Avaliação do Candidato 021 registrada
-                    </p>
-                    <p className="flex flex-wrap items-center gap-3 py-2.5">
-                        <span className="min-w-[110px] text-xs font-semibold text-[var(--color-muted)]">
-                            Ontem, 16:10
-                        </span>
-                        Visita do Participante 001 agendada
-                    </p>
-                    <p className="flex flex-wrap items-center gap-3 py-2.5">
-                        <span className="min-w-[110px] text-xs font-semibold text-[var(--color-muted)]">
-                            12 mai, 14:20
-                        </span>
-                        Protocolo do estudo cardiovascular revisado
-                    </p>
+            ) : erro ? (
+                <div className="flex flex-col items-center gap-3 p-8 text-center">
+                    <ErrorMessage message={erro} />
+                    <Button variant="secondary" onPress={atualizar}>
+                        Tentar novamente
+                    </Button>
                 </div>
-            </section>
+            ) : dados ? (
+                dados.studies.length === 0 ? (
+                    <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-8 text-center">
+                        <h2 className="font-semibold text-[var(--color-title)]">
+                            Nenhum estudo disponível
+                        </h2>
+                        <p className="mt-2 text-sm text-[var(--color-muted)]">
+                            Cadastre um estudo em Estudos clínicos para começar a acompanhar os
+                            indicadores.
+                        </p>
+                    </div>
+                ) : (
+                    <>
+                        <IndicadoresMonitoramento
+                            resumo={dados.summary}
+                            estudo={
+                                studyId === undefined
+                                    ? undefined
+                                    : dados.studies.find((estudo) => estudo.studyId === studyId)
+                            }
+                        />
+                        <PendenciasMonitoramento resumo={dados.summary} estudoId={studyId} />
+                    </>
+                )
+            ) : null}
         </section>
     );
 }
