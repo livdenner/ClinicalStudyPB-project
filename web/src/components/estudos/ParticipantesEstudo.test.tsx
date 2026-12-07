@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ParticipantesEstudo } from "./ParticipantesEstudo";
 import { listarSolicitacoesRetirada } from "../../services/solicitacoes-retirada";
@@ -117,10 +117,12 @@ it("consulta apenas o estudo solicitado e diferencia participantes ativos e reti
     );
     render(<ParticipantesEstudo {...contextoConsulta} />);
     expect(screen.getByRole("status")).toHaveTextContent("Carregando participantes");
+    const tabela = await screen.findByRole("grid", { name: "Participantes do estudo" });
+    // A coleção do HeroUI pode montar as linhas após criar o elemento da tabela.
+    expect(await within(tabela).findByRole("rowheader", { name: "Ana Silva" })).toBeInTheDocument();
     expect(
-        await screen.findByRole("grid", { name: "Participantes do estudo" })
+        await within(tabela).findByRole("rowheader", { name: "Bruno Costa" })
     ).toBeInTheDocument();
-    expect(screen.getByRole("rowheader", { name: "Ana Silva" })).toBeInTheDocument();
     expect(screen.queryByRole("list", { name: "Participantes do estudo" })).not.toBeInTheDocument();
     expect(screen.getByText("Bruno Costa")).toBeInTheDocument();
     expect(screen.getByText("Ativo")).toBeInTheDocument();

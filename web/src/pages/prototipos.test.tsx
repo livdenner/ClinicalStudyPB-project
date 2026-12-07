@@ -69,6 +69,7 @@ describe("Visão geral e relatórios de demonstração; visitas integradas (T7.2
             "GET /api/studies": respostaHttp([estudoAgendamento]),
             "GET /api/studies/10/participants": respostaHttp([participanteAgendamento]),
             "GET /api/studies/10/visits": respostaHttp([visitaAgendada]),
+            "GET /api/studies/10/reschedule-requests?status=PENDING": respostaHttp([]),
             "POST /api/studies/10/participants/50/visits/80/outcome": respostaHttp({
                 ...visitaAgendada,
                 status: "DONE",

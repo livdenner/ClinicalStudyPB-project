@@ -4,6 +4,7 @@ import { RefreshCw } from "lucide-react";
 import { ListaVisitasAgendadas } from "../../components/visitas/ListaVisitasAgendadas";
 import { ModalDesfechoVisita } from "../../components/visitas/ModalDesfechoVisita";
 import { ModalResultadosVisita } from "../../components/visitas/ModalResultadosVisita";
+import { SolicitacoesReagendamento } from "../../components/visitas/SolicitacoesReagendamento";
 import { Button } from "../../components/ui/Button";
 import { STATUS_VISITA_CLASSES } from "../../config/visitas";
 import { useAuth } from "../../context/AuthContext";
@@ -27,6 +28,7 @@ import {
 } from "../../types/visita-agendada";
 import { podeRegistrarDesfecho } from "../../utils/desfecho-visita";
 import { pesquisadorPodeRegistrarResultados } from "../../utils/resultados-atividades";
+import type { ResultadoDecisaoReagendamento } from "../../types/solicitacao-reagendamento";
 
 function mensagemErro(error: unknown, padrao: string): string {
     return error instanceof ApiClientError ? error.message : padrao;
@@ -230,6 +232,8 @@ function AgendaEstudo({
     } | null>(null);
     const [registrando, setRegistrando] = useState(false);
     const [visitaResultados, setVisitaResultados] = useState<VisitaAgendada | null>(null);
+    const [reagendamentoAberto, setReagendamentoAberto] = useState(false);
+    const [atualizacaoPedidos, setAtualizacaoPedidos] = useState(0);
     const [feedback, setFeedback] = useState<{
         texto: string;
         status: StatusVisitaAgendada;
@@ -325,6 +329,7 @@ function AgendaEstudo({
         try {
             const atual = await registrarDesfechoVisita(selecao.visita, dados, token);
             atualizarLinha(atual);
+            setAtualizacaoPedidos((anterior) => anterior + 1);
             setSelecao(null);
             setFeedback({
                 texto: `Desfecho registrado: ${STATUS_VISITA_LABELS[atual.status]}.`,
@@ -344,10 +349,40 @@ function AgendaEstudo({
         ]);
         atualizarLinha(atual);
         onEstudoAtualizado(estudoAtual);
+        setAtualizacaoPedidos((anterior) => anterior + 1);
+    }
+
+    function atualizarAgendaReagendamento(resultado: ResultadoDecisaoReagendamento) {
+        if (resultado.request.studyId !== estudo.id) return;
+        const atualizadas = [
+            resultado.originalVisit,
+            ...(resultado.newVisit ? [resultado.newVisit] : []),
+        ];
+        setVisitas((anteriores) => {
+            const porId = new Map(anteriores.map((visita) => [visita.id, visita]));
+            for (const visita of atualizadas) {
+                if (visita.studyId === estudo.id) porId.set(visita.id, visita);
+            }
+            return [...porId.values()]
+                .filter(
+                    (visita) =>
+                        (!status || visita.status === status) &&
+                        (!participantId || visita.participantId === Number(participantId))
+                )
+                .sort(
+                    (a, b) => Date.parse(a.scheduledAt) - Date.parse(b.scheduledAt) || a.id - b.id
+                );
+        });
+        setFeedback(null);
+        if (erro || (resultado.request.status === "ACCEPTED" && !resultado.newVisit)) {
+            prepararConsulta();
+            setTentativa((anterior) => anterior + 1);
+        }
     }
 
     const estudoEditavel = estudo.status !== "CLOSED" && estudo.status !== "CANCELLED";
-    const filtrosBloqueados = registrando || Boolean(selecao) || Boolean(visitaResultados);
+    const filtrosBloqueados =
+        registrando || Boolean(selecao) || Boolean(visitaResultados) || reagendamentoAberto;
 
     function abrirResultados(visita: VisitaAgendada) {
         if (
@@ -487,6 +522,7 @@ function AgendaEstudo({
                         <ListaVisitasAgendadas
                             visitas={visitas}
                             exibirParticipante
+                            exibirPresenca
                             onDesfecho={
                                 role === "COORDINATOR" && estudoEditavel ? abrirDesfecho : undefined
                             }
@@ -504,6 +540,23 @@ function AgendaEstudo({
                     </>
                 )}
             </div>
+            <SolicitacoesReagendamento
+                estudo={estudo}
+                perfil={role}
+                token={token}
+                participantId={participantId ? Number(participantId) : undefined}
+                atualizacao={`${tentativa}:${atualizacaoPedidos}`}
+                bloqueado={
+                    carregando || registrando || Boolean(selecao) || Boolean(visitaResultados)
+                }
+                onDecisao={atualizarAgendaReagendamento}
+                onAtualizarAgenda={() => {
+                    prepararConsulta();
+                    setTentativa((anterior) => anterior + 1);
+                }}
+                onEstudoAtualizado={onEstudoAtualizado}
+                onModalAlterado={setReagendamentoAberto}
+            />
             {visitaResultados && (
                 <ModalResultadosVisita
                     key={visitaResultados.id}
