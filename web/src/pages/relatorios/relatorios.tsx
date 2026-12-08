@@ -9,6 +9,8 @@ import { listarEstudos } from "../../services/estudos";
 import { baixarRelatorioEstudo, obterRelatorioEstudo } from "../../services/relatorios";
 import type { EstudoApi } from "../../types/estudo";
 import type { RelatorioEstudoApi } from "../../types/relatorio-estudo";
+import type { AuthSession } from "../../types/auth";
+import { formatarHorarioAgendamento } from "../../utils/agendamento";
 import { obterMensagemErroApi } from "../../utils/erros-api";
 import { ForbiddenPage } from "../forbidden";
 
@@ -40,11 +42,7 @@ function RelatorioConteudo({ relatorio }: { relatorio: RelatorioEstudoApi }) {
                     </p>
                 </div>
                 <time dateTime={relatorio.generatedAt}>
-                    Gerado em{" "}
-                    {new Intl.DateTimeFormat("pt-BR", {
-                        dateStyle: "short",
-                        timeStyle: "short",
-                    }).format(new Date(relatorio.generatedAt))}
+                    Gerado em {formatarHorarioAgendamento(relatorio.generatedAt)}
                 </time>
             </section>
             {semDados ? (
@@ -133,6 +131,12 @@ function RelatorioConteudo({ relatorio }: { relatorio: RelatorioEstudoApi }) {
 
 export function RelatoriosPage() {
     const { session } = useAuth();
+    if (!session) return <Navigate to="/login" replace />;
+    if (!canRoleAccessPath(session.user.role, "/relatorios")) return <ForbiddenPage />;
+    return <RelatoriosConteudo session={session} />;
+}
+
+function RelatoriosConteudo({ session }: { session: AuthSession }) {
     const [estudos, setEstudos] = useState<EstudoApi[]>([]);
     const [estudoId, setEstudoId] = useState("");
     const [seletorAberto, setSeletorAberto] = useState(false);
@@ -146,6 +150,7 @@ export function RelatoriosPage() {
     const [exportando, setExportando] = useState(false);
     const [tentativa, setTentativa] = useState(0);
     const [erro, setErro] = useState("");
+    const [erroExportacao, setErroExportacao] = useState("");
     const dataInvalida = Boolean(inicio && fim && inicio > fim);
     const estudoSelecionado = useMemo(
         () => estudos.find((estudo) => String(estudo.id) === estudoId),
@@ -189,7 +194,8 @@ export function RelatoriosPage() {
             Number(estudoId),
             session.accessToken,
             inicio || undefined,
-            fim || undefined
+            fim || undefined,
+            controller.signal
         )
             .then((resposta) => {
                 if (!controller.signal.aborted) setRelatorio(resposta);
@@ -205,12 +211,10 @@ export function RelatoriosPage() {
         return () => controller.abort();
     }, [session, estudoId, inicio, fim, dataInvalida, tentativa]);
 
-    if (!session) return <Navigate to="/login" replace />;
-    if (!canRoleAccessPath(session.user.role, "/relatorios")) return <ForbiddenPage />;
-
     async function exportarCsv() {
-        if (!session || !estudoId || dataInvalida) return;
+        if (!estudoId || dataInvalida) return;
         setExportando(true);
+        setErroExportacao("");
         try {
             const blob = await baixarRelatorioEstudo(
                 Number(estudoId),
@@ -228,7 +232,7 @@ export function RelatoriosPage() {
                 description: "O relatório foi baixado para o seu computador.",
             });
         } catch (error) {
-            setErro(obterMensagemErroApi(error, "Não foi possível exportar o CSV."));
+            setErroExportacao(obterMensagemErroApi(error, "Não foi possível exportar o CSV."));
         } finally {
             setExportando(false);
         }
@@ -295,6 +299,7 @@ export function RelatoriosPage() {
                                                 setEstudoId(String(estudo.id));
                                                 setRelatorio(null);
                                                 setErro("");
+                                                setErroExportacao("");
                                                 setCarregando(true);
                                                 setBuscaEstudo("");
                                                 setSeletorAberto(false);
@@ -321,6 +326,7 @@ export function RelatoriosPage() {
                         onChange={(event) => {
                             setInicio(event.target.value);
                             setErro("");
+                            setErroExportacao("");
                             setCarregando(Boolean(estudoId && (!fim || event.target.value <= fim)));
                         }}
                     />
@@ -333,8 +339,12 @@ export function RelatoriosPage() {
                         onChange={(event) => {
                             setFim(event.target.value);
                             setErro("");
+                            setErroExportacao("");
                             setCarregando(
-                                Boolean(estudoId && (!inicio || inicio <= event.target.value))
+                                Boolean(
+                                    estudoId &&
+                                    (!inicio || !event.target.value || inicio <= event.target.value)
+                                )
                             );
                         }}
                         aria-invalid={dataInvalida}
@@ -346,6 +356,7 @@ export function RelatoriosPage() {
                     A data inicial não pode ser posterior à data final.
                 </p>
             )}
+            {erroExportacao && <ErrorMessage message={erroExportacao} />}
             {carregandoEstudos && (
                 <div
                     role="status"
@@ -382,7 +393,7 @@ export function RelatoriosPage() {
                 </div>
             )}
             {!carregando && !erro && relatorio && <RelatorioConteudo relatorio={relatorio} />}
-            {estudoSelecionado && !relatorio && !carregando && (
+            {estudoSelecionado && !relatorio && !carregando && !erro && !dataInvalida && (
                 <p className="text-sm text-[var(--color-muted)]">
                     Consultando {estudoSelecionado.title}...
                 </p>

@@ -104,6 +104,15 @@ describe("Rotas protegidas e menu por perfil (T5.2)", () => {
         expect(http).not.toHaveBeenCalled();
     });
 
+    it("bloqueia acesso direto de ADMINISTRATOR a /relatorios sem consultar a API", async () => {
+        const fetchSpy = vi.spyOn(globalThis, "fetch");
+        seedSession("ADMINISTRATOR", "Administrador Demo");
+        renderApp("/relatorios");
+
+        expect(await screen.findByRole("heading", { name: /acesso negado/i })).toBeInTheDocument();
+        expect(fetchSpy).not.toHaveBeenCalled();
+    });
+
     it("bloqueia acesso direto de RESEARCHER à rota /usuarios com página 403", async () => {
         seedSession("RESEARCHER", "Pesquisador Demo");
         renderApp("/usuarios");

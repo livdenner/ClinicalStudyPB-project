@@ -9,7 +9,7 @@ export type MetricasRelatorio = {
     absent?: number; // pessoas que não compareceram a uma visita
     cancelled?: number;
     pending?: number;
-    overduePending?: number; // pessoas que não compareceram a uma visita e ainda não reagendaram
+    overduePending?: number; // visitas agendadas vencidas que ainda não têm desfecho
     byStatus?: Record<string, number>;
     byEligibility?: Record<string, number>;
 };
