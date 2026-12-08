@@ -73,7 +73,14 @@ it("RF22: seleciona estudo e exibe indicadores reais", async () => {
     expect(
         within(resumo).getByRole("heading", { name: "Visitas realizadas" }).parentElement
     ).toHaveTextContent("6");
-    expect(screen.getByText("Gerado em 06/12/2026, 12:30")).toBeVisible();
+    const geracao = screen.getByText(/Gerado em/);
+    const horarioGeracao = new Intl.DateTimeFormat("pt-BR", {
+        dateStyle: "short",
+        timeStyle: "short",
+    }).format(new Date(relatorio.generatedAt));
+    expect(geracao).toBeVisible();
+    expect(geracao).toHaveAttribute("datetime", relatorio.generatedAt);
+    expect(geracao).toHaveTextContent(`Gerado em ${horarioGeracao}`);
     expect(http).toHaveBeenCalledWith("/api/studies/10/report", expect.anything());
 });
 

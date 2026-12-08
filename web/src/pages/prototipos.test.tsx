@@ -4,7 +4,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AuthProvider } from "../context/AuthContext";
 import { PrototipoBadge, PrototiposProvider } from "../context/PrototiposContext";
 import { VisaoGeralPage } from "./dashboard/visao-geral";
-import { RelatoriosPage } from "./relatorios/relatorios";
 import { VisitasPage } from "./visitas/visitas";
 import { AUTH_STORAGE_KEY } from "../services/auth";
 import {
@@ -32,7 +31,7 @@ afterEach(() => {
     vi.restoreAllMocks();
 });
 
-describe("Visão geral e relatórios de demonstração; visitas integradas (T7.2 / RF13)", () => {
+describe("Visão geral de demonstração e visitas integradas (T7.2 / RF13)", () => {
     beforeEach(() => {
         localStorage.clear();
         sessionStorage.clear();
@@ -101,15 +100,6 @@ describe("Visão geral e relatórios de demonstração; visitas integradas (T7.2
         expect(
             fetchMock.mock.calls.filter(([url]) => url === "/api/studies/10/visits")
         ).toHaveLength(1);
-    });
-
-    it("renderiza indicadores, funil de recrutamento e resumo por estudo em Relatórios", () => {
-        renderWithProviders(<RelatoriosPage />);
-
-        expect(screen.getByRole("heading", { name: "Relatórios (Protótipo)" })).toBeInTheDocument();
-        expect(screen.getByText("Funil de recrutamento")).toBeInTheDocument();
-        expect(screen.getByText("Situação das visitas")).toBeInTheDocument();
-        expect(screen.getByText("Resumo por estudo")).toBeInTheDocument();
     });
 });
 
