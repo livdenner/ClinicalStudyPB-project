@@ -7,6 +7,7 @@ import {
     type DesfechoVisita,
 } from "../../types/visita-agendada";
 import { formatarHorarioAgendamento } from "../../utils/agendamento";
+import { PresencaConfirmada } from "./PresencaConfirmada";
 
 type Props = {
     visitas: VisitaAgendada[];
@@ -14,6 +15,7 @@ type Props = {
     onDesfecho?: (visita: VisitaAgendada, outcome: DesfechoVisita) => void;
     onResultados?: (visita: VisitaAgendada) => void;
     resultadosEditaveis?: boolean;
+    exibirPresenca?: boolean;
 };
 
 const ACOES = [
@@ -29,6 +31,7 @@ export function ListaVisitasAgendadas({
     onDesfecho,
     onResultados,
     resultadosEditaveis = false,
+    exibirPresenca = false,
 }: Props) {
     if (visitas.length === 0) {
         return (
@@ -103,6 +106,11 @@ export function ListaVisitasAgendadas({
                                                 "Situação indisponível"}
                                         </Chip.Label>
                                     </Chip>
+                                    {exibirPresenca && (
+                                        <PresencaConfirmada
+                                            confirmadaEm={visita.presenceConfirmedAt}
+                                        />
+                                    )}
                                     {visita.outcomeNote && (
                                         <p className="mt-2 max-w-xs whitespace-pre-wrap break-words text-xs text-[var(--color-muted)]">
                                             {visita.status === "CANCELLED"
