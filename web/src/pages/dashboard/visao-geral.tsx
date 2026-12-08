@@ -76,9 +76,7 @@ function PainelMonitoramento({ token }: { token: string }) {
                     (error.status === null || error.status >= 500)
                         ? mensagemPadrao
                         : obterMensagemErroApi(error, mensagemPadrao);
-                setErro(
-                    mensagem
-                );
+                setErro(mensagem);
             })
             .finally(() => {
                 if (!controller.signal.aborted) setCarregando(false);
