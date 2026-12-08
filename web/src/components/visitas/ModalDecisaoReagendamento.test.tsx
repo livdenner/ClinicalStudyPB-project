@@ -158,14 +158,12 @@ it.each([
 );
 
 it("RF19 / T28.7: erro 400 preserva mensagem, erro de campo e dados preenchidos", async () => {
-    const onConfirmar = vi
-        .fn<Props["onConfirmar"]>()
-        .mockRejectedValue(
-            new ApiClientError("Horário recusado pela API.", {
-                status: 400,
-                fieldErrors: [{ field: "newScheduledAt", message: "Selecione outro horário." }],
-            })
-        );
+    const onConfirmar = vi.fn<Props["onConfirmar"]>().mockRejectedValue(
+        new ApiClientError("Horário recusado pela API.", {
+            status: 400,
+            fieldErrors: [{ field: "newScheduledAt", message: "Selecione outro horário." }],
+        })
+    );
     const { props } = abrir({ onConfirmar });
     nota("Observação fictícia preservada");
     confirmar();
