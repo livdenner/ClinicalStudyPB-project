@@ -56,6 +56,15 @@ export default defineConfig({
                 "src/components/visitas/ModalAgendarVisita.tsx": { lines: 81, perFile: true },
                 "src/components/visitas/VisitasParticipante.tsx": { lines: 81, perFile: true },
                 "src/components/visitas/ListaVisitasAgendadas.tsx": { lines: 81, perFile: true },
+                "src/components/visitas/PresencaConfirmada.tsx": { lines: 81, perFile: true },
+                "src/components/visitas/ModalDecisaoReagendamento.tsx": {
+                    lines: 81,
+                    perFile: true,
+                },
+                "src/components/visitas/SolicitacoesReagendamento.tsx": {
+                    lines: 81,
+                    perFile: true,
+                },
             },
         },
         // Testes de tela com popovers do HeroUI passam de 5 s quando a suíte roda em paralelo.

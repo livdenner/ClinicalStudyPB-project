@@ -1,3 +1,5 @@
+import type { ResumoSolicitacaoReagendamento } from "./solicitacao-reagendamento";
+
 /** Situações de visitas agendadas previstas no contrato RF12/RF13. @author Lívia */
 export type StatusVisitaAgendada = "SCHEDULED" | "DONE" | "ABSENT" | "CANCELLED";
 
@@ -40,6 +42,8 @@ export type VisitaAgendada = DadosAgendamentoVisita & {
     outcomeByUserId?: number;
     outcomeAt?: string;
     outcomeNote?: string;
+    presenceConfirmedAt?: string;
+    rescheduleRequest?: ResumoSolicitacaoReagendamento;
 };
 
 export const STATUS_VISITA_LABELS: Record<StatusVisitaAgendada, string> = {
