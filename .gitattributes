@@ -1,4 +1,21 @@
-# Scripts executados em contêineres Linux precisam de LF
-backend/mvnw text eol=lf
-*.sh text eol=lf
+# LF no repositório e no checkout, inclusive no Windows: o Prettier e os scripts executados em
+# contêineres Linux exigem LF (T27.5, achado A2 da T26.5). Vale mesmo com core.autocrlf=true.
+* text=auto eol=lf
+
+# Script do Windows versionado em CRLF; o Git não converte.
 backend/mvnw.cmd -text
+
+# Binários: nunca converter.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.webp binary
+*.pdf binary
+*.jar binary
+*.zip binary
+*.keystore binary
+*.ttf binary
+*.woff binary
+*.woff2 binary
