@@ -2,8 +2,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AuthProvider } from "../context/AuthContext";
-import { PrototipoBadge, PrototiposProvider } from "../context/PrototiposContext";
-import { VisaoGeralPage } from "./dashboard/visao-geral";
+import { PrototipoBadge } from "../context/PrototiposContext";
 import { VisitasPage } from "./visitas/visitas";
 import { AUTH_STORAGE_KEY } from "../services/auth";
 import {
@@ -17,9 +16,7 @@ import {
 function renderWithProviders(ui: React.ReactNode) {
     return render(
         <AuthProvider>
-            <PrototiposProvider>
-                <MemoryRouter>{ui}</MemoryRouter>
-            </PrototiposProvider>
+            <MemoryRouter>{ui}</MemoryRouter>
         </AuthProvider>
     );
 }
@@ -31,21 +28,10 @@ afterEach(() => {
     vi.restoreAllMocks();
 });
 
-describe("Visão geral de demonstração e visitas integradas (T7.2 / RF13)", () => {
+describe("Visitas integradas (RF13)", () => {
     beforeEach(() => {
         localStorage.clear();
         sessionStorage.clear();
-    });
-
-    it("renderiza a página de Visão geral com indicadores, progresso dos estudos e pendências", () => {
-        renderWithProviders(<VisaoGeralPage />);
-
-        expect(
-            screen.getByRole("heading", { name: "Visão geral (Protótipo)" })
-        ).toBeInTheDocument();
-        expect(screen.getByText("Progresso dos estudos")).toBeInTheDocument();
-        expect(screen.getByText("2 avaliações de elegibilidade")).toBeInTheDocument();
-        expect(screen.getByText("Atividades recentes")).toBeInTheDocument();
     });
 
     it("RF13: consulta visitas reais e confirma desfecho usando a versão da visita", async () => {

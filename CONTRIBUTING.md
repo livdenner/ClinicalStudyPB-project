@@ -26,7 +26,7 @@ Ficam em [web/e2e](web/e2e) e rodam no navegador contra backend e PostgreSQL rea
 ```bash
 cd web
 npx playwright install chromium   # só na primeira vez
-npm run e2e:stack:up              # sobe banco + backend de teste e carrega as contas de demonstração
+npm run e2e:stack:up              # sobe banco + backend, carrega as contas de demonstração e aquece o login
 npm run test:e2e                  # compila a web e roda os testes (relatório: npm run test:e2e:report)
 npm run e2e:stack:down            # remove a stack (e os dados de teste)
 ```

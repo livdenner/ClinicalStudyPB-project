@@ -15,7 +15,7 @@ export const navigationItems: NavigationItem[] = [
         label: "Visão geral",
         path: "/dashboard",
         icon: "dashboard",
-        allowedRoles: ["ADMINISTRATOR", "RESEARCHER", "COORDINATOR"],
+        allowedRoles: ["RESEARCHER", "COORDINATOR"],
     },
     {
         label: "Estudos clínicos",

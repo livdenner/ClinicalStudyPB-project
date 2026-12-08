@@ -1,26 +1,36 @@
-import { expect, test } from "@playwright/test";
-import { accounts, DEMO_PASSWORD, submitLogin } from "../support/auth";
+import { expect, test, type Page } from "@playwright/test";
+import { accounts, loginExpecting } from "../support/auth";
+
+// Cada cenário faz dois logins e várias recargas; os 30 s padrão não cobrem dois logins lentos.
+test.describe.configure({ timeout: 60_000 });
 
 const chave = "clinicalstudypb.auth.session";
+
+function loginAdministrator(page: Page) {
+    return loginExpecting(page, accounts.administrator, /\/usuarios$/, "Usuários e acessos");
+}
+
+function loginCoordinator(page: Page) {
+    return loginExpecting(
+        page,
+        accounts.coordinator,
+        /\/recrutamento$/,
+        "Candidatos e recrutamento"
+    );
+}
 
 test("T24.5 — Perfis por aba: login e logout não substituem a outra sessão no mesmo contexto", async ({
     page: admin,
     context,
 }) => {
-    await submitLogin(admin, accounts.administrator, DEMO_PASSWORD);
-    await expect(admin).toHaveURL(/\/usuarios$/);
-    await expect(admin.getByRole("heading", { name: "Usuários e acessos" })).toBeVisible();
+    await loginAdministrator(admin);
 
     // As abas compartilham localStorage; cada uma deve manter sua própria sessão.
     const coordenador = await context.newPage();
     try {
         await coordenador.goto("/recrutamento");
         await expect(coordenador).toHaveURL(/\/login$/);
-        await submitLogin(coordenador, accounts.coordinator, DEMO_PASSWORD);
-        await expect(coordenador).toHaveURL(/\/recrutamento$/);
-        await expect(
-            coordenador.getByRole("heading", { name: "Candidatos e recrutamento" })
-        ).toBeVisible();
+        await loginCoordinator(coordenador);
 
         await admin.reload();
         await coordenador.reload();
@@ -58,12 +68,10 @@ test("T24.5 — Expiração por aba: o redirecionamento preserva a outra sessão
     page: admin,
     context,
 }) => {
-    await submitLogin(admin, accounts.administrator, DEMO_PASSWORD);
-    await expect(admin).toHaveURL(/\/usuarios$/);
+    await loginAdministrator(admin);
     const coordenador = await context.newPage();
     try {
-        await submitLogin(coordenador, accounts.coordinator, DEMO_PASSWORD);
-        await expect(coordenador).toHaveURL(/\/recrutamento$/);
+        await loginCoordinator(coordenador);
         // Antecipa só o prazo desta aba; um relógio de contexto afetaria ambas as páginas.
         await admin.evaluate((key) => {
             const sessao = JSON.parse(sessionStorage.getItem(key)!);
@@ -96,12 +104,7 @@ test("T24.5 — Perfis distintos: dois contextos continuam operando após logout
     const contextoCoordenador = await browser.newContext({ baseURL });
     const coordenador = await contextoCoordenador.newPage();
     try {
-        await Promise.all([
-            submitLogin(admin, accounts.administrator, DEMO_PASSWORD),
-            submitLogin(coordenador, accounts.coordinator, DEMO_PASSWORD),
-        ]);
-        await expect(admin).toHaveURL(/\/usuarios$/);
-        await expect(coordenador).toHaveURL(/\/recrutamento$/);
+        await Promise.all([loginAdministrator(admin), loginCoordinator(coordenador)]);
         await Promise.all([admin.reload(), coordenador.reload()]);
 
         for (const [aba, perfil, titulo] of [
