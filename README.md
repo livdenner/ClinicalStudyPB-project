@@ -17,9 +17,9 @@ Consulte as [entregas, evidências e pendências da Release 1](releases/release1
 
 ## 2. Arquitetura e diagramas
 
-O backend é um **monólito modular em camadas**, executado como uma aplicação Spring Boot. Os módulos `auth`, `users`, `studies`, `criteria`, `visits`, `candidates`, `consent`, `participants`, `scheduling` e `results` separam `api`, `application`, `domain` e `infrastructure`; `history` e `me` são módulos de consulta, só com `api` e `application`. `shared` reúne autenticação HTTP, configurações e tratamento de erros comuns. Integrações entre módulos usam os serviços públicos; cada módulo mantém sua persistência interna.
+O backend é um **monólito modular em camadas**, executado como uma aplicação Spring Boot. Os módulos `auth`, `users`, `studies`, `criteria`, `visits`, `candidates`, `consent`, `participants`, `scheduling`, `results`, `monitoring` e `patients` separam `api`, `application`, `domain` e `infrastructure`; `history` e `me` são módulos de consulta, só com `api` e `application`. `shared` reúne autenticação HTTP, configurações e tratamento de erros comuns. Integrações entre módulos usam os serviços públicos; cada módulo mantém sua persistência interna.
 
-A web e o aplicativo mobile chamam a API REST com JWT; somente o backend acessa o PostgreSQL. O Flyway versiona o esquema (V1–V15) e o Hibernate valida seu mapeamento. O mobile integra login, ativação por código, troca obrigatória de senha, convites com decisão de consentimento, estudos e visitas do participante pelas rotas `/api/auth` e `/api/me`.
+A web e o aplicativo mobile chamam a API REST com JWT; somente o backend acessa o PostgreSQL. O Flyway versiona o esquema (V1–V18) e o Hibernate valida seu mapeamento. O mobile integra login, ativação por código, troca obrigatória de senha, convites com decisão de consentimento, estudos e visitas do participante, confirmação de presença e pedido de reagendamento (RF19) e pedido de retirada voluntária (RF20) pelas rotas `/api/auth` e `/api/me`.
 
 | Diagrama        | Visualização no GitHub                                                                                                                                               | Fonte editável                               | PDF                                                  |
 | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- | ---------------------------------------------------- |
@@ -44,11 +44,15 @@ Os arquivos mantêm a notação UML, as cores e o modelo Draw.io preexistentes. 
 | RF12–RF14        | Coordenador agenda visitas e registra desfechos; pesquisador registra resultados fictícios da visita realizada.                                        | Backend e web concluídos na Sprint 3.                                |
 | RF15–RF16        | Histórico do participante; coordenador registra a retirada, que cancela as visitas futuras.                                                            | Backend e web concluídos na Sprint 3.                                |
 | RF17–RF18        | Participante consulta, no aplicativo, os próprios estudos, as próximas visitas e o histórico.                                                          | Backend e aplicativo concluídos na Sprint 3.                         |
-| RF19–RF22        | Confirmação de presença e solicitações no aplicativo; painel e relatório na web.                                                                       | Previstos para a Sprint 4.                                           |
+| RF19             | Participante confirma a presença prevista ou pede reagendamento no aplicativo; coordenador consulta a confirmação e decide o pedido na web.           | Backend, aplicativo e web integrados na Sprint 4.                    |
+| RF20             | Participante pede a retirada voluntária no aplicativo; coordenador efetiva a retirada (RF16) na web.                                                   | Backend, aplicativo e web integrados na Sprint 4.                    |
+| RF21             | Painel de acompanhamento (**Visão geral**) com candidatos, incluídos e visitas.                                                                        | Backend e web integrados na Sprint 4.                                |
+| RF22             | Relatório simplificado de recrutamento e acompanhamento por estudo, com exportação CSV.                                                                | Backend concluído na Sprint 4; tela web em integração (T31.2).       |
+| Pacientes        | Coordenador consulta contas de candidatos/participantes, desativa contas e arquiva convites expirados.                                                 | Backend e web concluídos na Sprint 4.                                |
 | Mobile           | Login, primeiro acesso com código e troca obrigatória de senha, só para participantes.                                                                 | Concluído na Sprint 3.                                               |
-| DevOps/Qualidade | Compose, Flyway V1–V15, quatro cargas fictícias, CI de backend, web, E2E e mobile e relatório por execução de testes.                                  | Ambiente e pipeline validados; relatórios nas releases.              |
+| DevOps/Qualidade | Compose, Flyway V1–V18, quatro cargas fictícias, CI de backend, web, E2E e mobile e relatório por execução de testes.                                  | Ambiente e pipeline validados; relatórios nas releases.              |
 
-O [quadro RF01–RF11 da Release 1](releases/release1/README.md#rastreabilidade-dos-requisitos) identifica implementação, testes e integração de cada tela; a [matriz da Release 2](releases/release2/README.md#rastreabilidade-dos-requisitos) faz o mesmo para RF12–RF22 e para o que mudou em RF02, RF03, RF08, RF10 e RF11. Painel e relatórios (RF21 e RF22) ainda usam protótipos; essa navegação não constitui evidência de persistência dessas funcionalidades. A tela de visitas consulta a API real, conforme o fluxo da T19.3 abaixo.
+O [quadro RF01–RF11 da Release 1](releases/release1/README.md#rastreabilidade-dos-requisitos) identifica implementação, testes e integração de cada tela; a [matriz da Release 2](releases/release2/README.md#rastreabilidade-dos-requisitos) faz o mesmo para RF12–RF22 e para o que mudou em RF02, RF03, RF08, RF10 e RF11. O painel (RF21) consulta a API real; a tela **Relatórios** (RF22) ainda usa protótipo até a integração da T31.2, e essa navegação não constitui evidência de persistência do relatório, que pode ser conferido pela API (`GET /api/studies/{studyId}/report` e `/report.csv`). A tela de visitas consulta a API real, conforme o fluxo da T19.3 abaixo.
 
 O [roteiro da Release 2](releases/release2/README.md#roteiro-de-demonstração) demonstra, com a carga fictícia, o primeiro acesso e a decisão do convite no aplicativo, as áreas de estudos e visitas do participante, a agenda, os desfechos, os resultados, a retirada e o histórico. O [roteiro da Release 1](releases/release1/README.md#roteiro-de-demonstração) continua válido para o cadastro de usuários, estudos, critérios e a inclusão; o consentimento, que ele registra na web, passou ao candidato no aplicativo.
 
@@ -353,8 +357,10 @@ Evite duplicar uma aba já autenticada para fazer essa demonstração, pois o na
 
 O teste `web/e2e/auth/tab-session.spec.ts` verifica os dois perfis em abas do mesmo navegador, além da recarga, do logout e da expiração. Para rodar com a stack E2E preparada:
 
+```bash
 cd web
 npm run test:e2e -- e2e/auth/tab-session.spec.ts
+```
 
 ### Gestão de pacientes pelo coordenador (T32.4)
 

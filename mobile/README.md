@@ -56,7 +56,7 @@ Partindo da **raiz do repositório** (`ClinicalStudyPB-project/`):
    docker compose logs -f backend
    ```
 
-   Aguarde o Flyway aplicar as migrações (V1–V15) e o Spring Boot iniciar (pressione `Ctrl+C` para sair dos logs; os contêineres continuam ativos). Confirme que `/v3/api-docs` responde HTTP `200`:
+   Aguarde o Flyway aplicar as migrações (V1–V18) e o Spring Boot iniciar (pressione `Ctrl+C` para sair dos logs; os contêineres continuam ativos). Confirme que `/v3/api-docs` responde HTTP `200`:
 
    ```powershell
    (Invoke-WebRequest -UseBasicParsing http://localhost:8080/v3/api-docs).StatusCode
@@ -187,7 +187,7 @@ Este roteiro percorre todo o fluxo do participante no emulador usando **exclusiv
    - Na lista **Meus estudos**, confira o cartão **Controle glicêmico no diabetes tipo 2** exibindo em selos separados o estado do estudo (**Em execução**) e a situação da participação (**Participação ativa**), com a data de inclusão.
    - Toque no cartão para abrir o detalhe: confira objetivo, pesquisador responsável, período civil (`03/08/2026 a 30/07/2027`) e o protocolo das três visitas previstas (**Avaliação inicial**, **Acompanhamento de 3 meses** e **Acompanhamento de 6 meses**), identificadas pelo rótulo **Data prevista** e suas atividades.
 4. **Visitas e histórico (`RF18`):** volte ao início e toque em **Ver visitas**:
-   - Na aba **Próximas**, confira **Acompanhamento de 3 meses** (`Agendada`, `05/01/2027`, `Estudo: Controle glicêmico no diabetes tipo 2`). Toque no cartão para abrir **Detalhes da visita**, conferir **Atividades previstas** (*Hemoglobina glicada — Coleta de sangue em jejum*) e o bloco informativo reservado para **RF19** (sem botões ativos para confirmar presença ou solicitar reagendamento).
+   - Na aba **Próximas**, confira **Acompanhamento de 3 meses** (`Agendada`, `05/01/2027`, `Estudo: Controle glicêmico no diabetes tipo 2`). Toque no cartão para abrir **Detalhes da visita**, conferir **Atividades previstas** (*Hemoglobina glicada — Coleta de sangue em jejum*) e as ações do **RF19**, **Confirmar presença** e **Solicitar reagendamento**, oferecidas para visitas agendadas futuras.
    - Volte à lista e alterne para a aba **Histórico**: confira **Avaliação inicial** (`Realizada`, `05/10/2026`) e abra o detalhe para ver **Desfecho registrado em**, **Atividades previstas** (*Hemoglobina glicada* e *Orientação nutricional*) e o aviso de registro finalizado.
 5. *(Opcional)* Volte ao início e confira **Ver convites** (convite `Aguardando sua decisão` em **Vacina contra influenza em idosos**), valide **Trocar senha** (modo de conta ativa exige senha atual) ou teste a recusa de perfil não participante tentando entrar com `coordenador@clinicalstudypb.test` / `Demo@Clinical2026`.
 
@@ -325,8 +325,8 @@ Alterações de configuração e empacotamento realizadas no projeto Expo após 
 - `src/app/change-password.tsx` define a senha inicial de uma sessão restrita (`mustChangePassword = true`) ou troca a senha de uma conta já ativa (`PUT auth/password`).
 - `src/app/index.tsx` é o início autenticado, exibindo saudação, dados públicos do participante, aviso de persistência e atalhos para convites, estudos, visitas, troca de senha e saída.
 - `src/app/invitations/` (`index.tsx` e `[candidateId].tsx`) lista os convites da própria conta e exibe detalhe com protocolo, datas civis (`YYYY-MM-DD` sem deslocamento de fuso), termo simulado e decisão única (`GRANTED` ou `DECLINED`) via confirmação.
-- `src/app/studies/` (`index.tsx` e `[participantId].tsx`) lista os estudos incluídos via `GET /api/me/studies`, mantendo rótulos e selos independentes para `studyStatus` e `participationStatus` (`src/theme/colors.ts`), e exibe detalhe com período civil e visitas previstas (`PlannedVisitCard`).
-- `src/app/visits/` (`index.tsx` e `[visitId].tsx`) lista **Próximas** (`SCHEDULED`) e **Histórico** (`DONE`, `ABSENT`, `CANCELLED` com motivo) a partir de `GET /api/me/visits`, e exibe detalhe com atividades previstas do protocolo, desfecho registrado e bloco reservado para `RF19` (fora desta sprint, sem botões ativos).
+- `src/app/studies/` (`index.tsx` e `[participantId].tsx`) lista os estudos incluídos via `GET /api/me/studies`, mantendo rótulos e selos independentes para `studyStatus` e `participationStatus` (`src/theme/colors.ts`), e exibe detalhe com período civil e visitas previstas (`PlannedVisitCard`); em participação ativa de estudo não encerrado, permite solicitar a retirada voluntária (RF20), com motivo opcional e confirmação.
+- `src/app/visits/` (`index.tsx` e `[visitId].tsx`) lista **Próximas** (`SCHEDULED`) e **Histórico** (`DONE`, `ABSENT`, `CANCELLED` com motivo) a partir de `GET /api/me/visits`, e exibe detalhe com atividades previstas do protocolo, desfecho registrado e, em visita `SCHEDULED` futura, as ações do RF19: confirmar a presença prevista e solicitar reagendamento, com a situação do pedido mais recente.
 - `src/auth/AuthProvider.tsx` mantém a sessão em memória, restaura do armazenamento, centraliza `runAuthenticated` e aplica expiração por tempo/primeiro plano e tratamento único de `401` e `403 PASSWORD_CHANGE_REQUIRED`.
 - `src/auth/secureSessionStorage.ts` grava apenas token, validade absoluta e dados públicos mínimos do usuário na chave versionada `clinicalstudypb.session.v1` do `expo-secure-store` (senhas e códigos nunca são armazenados; gravação falha mantém sessão apenas em memória com aviso; web sem SecureStore segue ao login).
 - `src/services/api/apiClient.ts` executa `apiRequest<T>(path, options)` adicionando `Accept: application/json`, serializando JSON e convertendo respostas fora de 2xx (inclusive corpos vazios ou texto) em `ApiError`.
