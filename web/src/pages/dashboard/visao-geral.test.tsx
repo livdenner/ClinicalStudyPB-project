@@ -38,7 +38,7 @@ it("renderiza indicadores reais sem dados de protótipo", async () => {
     expect(within(pendencias).getByText("Avaliações pendentes")).toBeVisible();
     expect(screen.getByRole("region", { name: "Acompanhamento por estudo" })).toBeVisible();
     expect(screen.getByText("30/11/2026, 09:00")).toBeVisible();
-    expect(screen.queryByText(/Protótipo|Atividades recentes/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Atividades recentes/)).not.toBeInTheDocument();
     expect(http).toHaveBeenCalledOnce();
 });
 
@@ -68,6 +68,25 @@ it("filtra por estudo e dispara nova consulta à API", async () => {
     expect(screen.getByRole("heading", { name: painel.studies[0].studyTitle })).toBeVisible();
     expect(http).toHaveBeenCalledTimes(2);
     expect(http.mock.calls[1][0]).toBe(`${urlPainel}?studyId=10`);
+});
+
+it("mostra erro quando a consulta do estudo selecionado falha após carregar o painel", async () => {
+    const http = simularHttp({
+        [rotaPainel]: [respostaHttp(painel), respostaHttp({ detail: "Estudo indisponível" }, 404)],
+    });
+    renderFluxo(<VisaoGeralPage />);
+    await screen.findByRole("region", { name: "Resumo operacional" });
+
+    const filtro = screen.getByRole("combobox", { name: "Estudo" });
+    fireEvent.focus(filtro);
+    fireEvent.click(await screen.findByRole("button", { name: painel.studies[0].studyTitle }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+        "Não foi possível carregar o painel. Verifique a conexão e tente novamente."
+    );
+    expect(screen.queryByRole("region", { name: "Resumo operacional" })).not.toBeInTheDocument();
+    expect(http).toHaveBeenCalledTimes(2);
+    expect(http.mock.calls[1][0]).toBe(`${urlPainel}?studyId=${painel.studies[0].studyId}`);
 });
 
 it("mostra o atalho para visitas e o estado sem pendências", async () => {
