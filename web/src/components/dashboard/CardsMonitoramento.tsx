@@ -98,12 +98,20 @@ export function IndicadoresMonitoramento({
                         {estudo ? "Resumo do estudo" : "Resumo operacional"}
                     </h2>
                     <nav aria-label="Atalhos operacionais" className="flex flex-wrap gap-3">
+                        <Atalho destino={estudo ? `/estudos/${estudo.studyId}` : "/estudos"}>
+                            Estudos
+                        </Atalho>
                         <Atalho
                             destino={
                                 estudo ? `/recrutamento?studyId=${estudo.studyId}` : "/recrutamento"
                             }
                         >
                             Recrutamento
+                        </Atalho>
+                        <Atalho
+                            destino={estudo ? `/visitas?studyId=${estudo.studyId}` : "/visitas"}
+                        >
+                            Visitas
                         </Atalho>
                     </nav>
                 </header>
@@ -125,8 +133,15 @@ export function IndicadoresMonitoramento({
                     <CardIndicador
                         titulo="Incluídos"
                         quantidade={resumo.participants.total}
-                        descricao="Inclusões acumuladas"
+                        descricao={`${numero.format(resumo.participants.active)} ativos · ${numero.format(resumo.participants.withdrawn)} retirados`}
                         icone={UserCheck}
+                        tom="success"
+                    />
+                    <CardIndicador
+                        titulo="Visitas realizadas"
+                        quantidade={resumo.visits.done}
+                        descricao="Desfechos registrados"
+                        icone={ClipboardList}
                         tom="success"
                     />
                     <CardIndicador

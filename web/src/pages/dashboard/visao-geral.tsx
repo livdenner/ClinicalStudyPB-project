@@ -1,17 +1,19 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Button, Spinner } from "@heroui/react";
 import { Navigate } from "react-router-dom";
 import {
     IndicadoresMonitoramento,
     PendenciasMonitoramento,
 } from "../../components/dashboard/CardsMonitoramento";
+import { TabelaEstudos } from "../../components/dashboard/TabelaEstudos";
 import { BotaoAtualizar } from "../../components/ui/BotaoAtualizar";
 import { ErrorMessage } from "../../components/ui/ErrorMessage";
 import { canRoleAccessPath } from "../../config/navigation";
 import { useAuth } from "../../context/AuthContext";
+import { ApiClientError } from "../../services/api/apiClient";
 import { obterPainelMonitoramento } from "../../services/monitoramento";
 import type { MetricasEstudoApi, PainelMonitoramentoApi } from "../../types/monitoramento";
-import { obterMensagemErroAcesso } from "../../utils/erros-api";
+import { obterMensagemErroApi } from "../../utils/erros-api";
 import { formatarHorarioAgendamento } from "../../utils/agendamento";
 import { ForbiddenPage } from "../forbidden";
 
@@ -32,13 +34,22 @@ function PainelMonitoramento({ token }: { token: string }) {
     const [seletorAberto, setSeletorAberto] = useState(false);
     const [buscaEstudo, setBuscaEstudo] = useState("");
     const [estudos, setEstudos] = useState<Pick<MetricasEstudoApi, "studyId" | "studyTitle">[]>([]);
+    const seletorRef = useRef<HTMLDivElement>(null);
     const estudoSelecionado = estudos.find((estudo) => estudo.studyId === studyId);
     const estudosFiltrados = estudos.filter((estudo) =>
         estudo.studyTitle.toLocaleLowerCase().includes(buscaEstudo.trim().toLocaleLowerCase())
     );
 
+    useEffect(() => {
+        if (!seletorAberto) return;
+        function fecharAoClicarFora(event: PointerEvent) {
+            if (!seletorRef.current?.contains(event.target as Node)) setSeletorAberto(false);
+        }
+        document.addEventListener("pointerdown", fecharAoClicarFora);
+        return () => document.removeEventListener("pointerdown", fecharAoClicarFora);
+    }, [seletorAberto]);
+
     const atualizar = useCallback(() => {
-        setDados(null);
         setErro("");
         setCarregando(true);
         setTentativa((atual) => atual + 1);
@@ -58,9 +69,15 @@ function PainelMonitoramento({ token }: { token: string }) {
             })
             .catch((error: unknown) => {
                 if (controller.signal.aborted) return;
+                const mensagemPadrao =
+                    "Não foi possível carregar o painel. Verifique a conexão e tente novamente.";
+                const mensagem =
+                    error instanceof ApiClientError &&
+                    (error.status === null || error.status >= 500)
+                        ? mensagemPadrao
+                        : obterMensagemErroApi(error, mensagemPadrao);
                 setErro(
-                    obterMensagemErroAcesso(error) ??
-                        "Não foi possível carregar o painel. Verifique a conexão e tente novamente."
+                    mensagem
                 );
             })
             .finally(() => {
@@ -68,14 +85,6 @@ function PainelMonitoramento({ token }: { token: string }) {
             });
         return () => controller.abort();
     }, [token, studyId, tentativa]);
-
-    useEffect(() => {
-        function aoVoltarParaAba() {
-            if (document.visibilityState === "visible") atualizar();
-        }
-        window.addEventListener("focus", aoVoltarParaAba);
-        return () => window.removeEventListener("focus", aoVoltarParaAba);
-    }, [atualizar]);
 
     return (
         <section className="monitoramento flex flex-col gap-5" aria-labelledby="dashboard-heading">
@@ -101,7 +110,7 @@ function PainelMonitoramento({ token }: { token: string }) {
                     >
                         Escopo do painel
                     </label>
-                    <div className="monitoramento__combobox">
+                    <div className="monitoramento__combobox" ref={seletorRef}>
                         <input
                             id="painel-estudo"
                             role="combobox"
@@ -120,16 +129,7 @@ function PainelMonitoramento({ token }: { token: string }) {
                                 setBuscaEstudo("");
                             }}
                             onChange={(event) => {
-                                const valor = event.target.value;
-                                const porId = estudos.find(
-                                    (estudo) => String(estudo.studyId) === valor
-                                );
-                                setBuscaEstudo(valor);
-                                if (porId) {
-                                    setStudyId(porId.studyId);
-                                    setSeletorAberto(false);
-                                    atualizar();
-                                }
+                                setBuscaEstudo(event.target.value);
                             }}
                             onKeyDown={(event) => {
                                 if (event.key === "Escape") setSeletorAberto(false);
@@ -228,11 +228,11 @@ function PainelMonitoramento({ token }: { token: string }) {
                 </div>
             </div>
 
-            {carregando ? (
+            {carregando && !dados ? (
                 <div role="status" className="flex items-center justify-center gap-3 p-8">
                     <Spinner size="sm" aria-hidden="true" /> Carregando painel...
                 </div>
-            ) : erro ? (
+            ) : erro && !dados ? (
                 <div className="flex flex-col items-center gap-3 p-8 text-center">
                     <ErrorMessage message={erro} />
                     <Button variant="secondary" onPress={atualizar}>
@@ -261,6 +261,7 @@ function PainelMonitoramento({ token }: { token: string }) {
                             }
                         />
                         <PendenciasMonitoramento resumo={dados.summary} estudoId={studyId} />
+                        <TabelaEstudos estudos={dados.studies} estudoId={studyId} />
                     </>
                 )
             ) : null}

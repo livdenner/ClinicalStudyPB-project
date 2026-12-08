@@ -20,16 +20,23 @@ it("renderiza indicadores reais sem dados de protótipo", async () => {
     const http = simularHttp({ [rotaPainel]: respostaHttp(painel) });
     renderFluxo(<VisaoGeralPage />);
     const resumo = await screen.findByRole("region", { name: "Resumo operacional" });
-    expect(within(resumo).getAllByRole("article")).toHaveLength(4);
+    expect(within(resumo).getAllByRole("article")).toHaveLength(5);
     expect(within(resumo).getByRole("article", { name: "Estudos ativos" })).toHaveTextContent("1");
     expect(within(resumo).getByRole("article", { name: "Candidatos" })).toHaveTextContent("6");
     expect(within(resumo).getByRole("article", { name: "Incluídos" })).toHaveTextContent("3");
+    expect(within(resumo).getByRole("article", { name: "Incluídos" })).toHaveTextContent(
+        "2 ativos · 1 retirados"
+    );
+    expect(within(resumo).getByRole("article", { name: "Visitas realizadas" })).toHaveTextContent(
+        "4"
+    );
     expect(within(resumo).getByRole("article", { name: "Visitas pendentes" })).toHaveTextContent(
         "5"
     );
     const pendencias = screen.getByRole("region", { name: "Pendências que exigem atenção" });
     expect(within(pendencias).getByText("Visitas vencidas")).toBeVisible();
     expect(within(pendencias).getByText("Avaliações pendentes")).toBeVisible();
+    expect(screen.getByRole("region", { name: "Acompanhamento por estudo" })).toBeVisible();
     expect(screen.getByText("30/11/2026, 09:00")).toBeVisible();
     expect(screen.queryByText(/Protótipo|Atividades recentes/)).not.toBeInTheDocument();
     expect(http).toHaveBeenCalledOnce();
@@ -50,12 +57,36 @@ it("filtra por estudo e dispara nova consulta à API", async () => {
     });
     renderFluxo(<VisaoGeralPage />);
     await screen.findByRole("region", { name: "Resumo operacional" });
-    fireEvent.change(screen.getByRole("combobox", { name: "Estudo" }), { target: { value: "10" } });
+    const filtro = screen.getByRole("combobox", { name: "Estudo" });
+    fireEvent.focus(filtro);
+    fireEvent.change(filtro, { target: { value: "10" } });
+    expect(http).toHaveBeenCalledOnce();
+    fireEvent.change(filtro, { target: { value: "" } });
+    fireEvent.click(await screen.findByRole("button", { name: painel.studies[0].studyTitle }));
     const resumo = await screen.findByRole("region", { name: "Resumo do estudo" });
     expect(within(resumo).getByRole("article", { name: "Candidatos" })).toHaveTextContent("2");
     expect(screen.getByRole("heading", { name: painel.studies[0].studyTitle })).toBeVisible();
     expect(http).toHaveBeenCalledTimes(2);
     expect(http.mock.calls[1][0]).toBe(`${urlPainel}?studyId=10`);
+});
+
+it("mostra o atalho para visitas e o estado sem pendências", async () => {
+    const semPendencias: PainelMonitoramentoApi = {
+        ...painel,
+        summary: {
+            ...painel.summary,
+            candidates: {
+                ...painel.summary.candidates,
+                byEligibility: { ...painel.summary.candidates.byEligibility, pending: 0 },
+            },
+            visits: { ...painel.summary.visits, pending: 0, overduePending: 0 },
+        },
+    };
+    simularHttp({ [rotaPainel]: respostaHttp(semPendencias) });
+    renderFluxo(<VisaoGeralPage />);
+    await screen.findByRole("region", { name: "Resumo operacional" });
+    expect(screen.getByRole("link", { name: "Visitas" })).toHaveAttribute("href", "/visitas");
+    expect(screen.getByText("Nenhuma pendência requer atenção no momento.")).toBeVisible();
 });
 
 it("orienta quando a API retorna lista vazia", async () => {
@@ -87,4 +118,10 @@ it("exibe erro e permite recuperar o painel", async () => {
     expect(await screen.findByRole("region", { name: "Resumo operacional" })).toBeVisible();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(http).toHaveBeenCalledTimes(2);
+});
+
+it.each([400, 404])("preserva a mensagem útil da API em erro HTTP %s", async (status) => {
+    simularHttp({ [rotaPainel]: [respostaHttp({ detail: "Filtro inválido" }, status)] });
+    renderFluxo(<VisaoGeralPage />);
+    expect(await screen.findByRole("alert")).toHaveTextContent("Filtro inválido");
 });
