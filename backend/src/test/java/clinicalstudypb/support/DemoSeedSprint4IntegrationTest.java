@@ -90,10 +90,11 @@ class DemoSeedSprint4IntegrationTest extends IntegrationTestSupport {
         JsonNode ready = upcoming.get(0);
         JsonNode confirmed = upcoming.get(1);
         assertEquals("Acompanhamento de 3 meses", ready.get("plannedVisitName").asText());
-        assertTrue(ready.get("presenceConfirmedAt").isNull());
-        assertTrue(ready.get("rescheduleRequest").isNull());
+        // Campos nulos podem ser omitidos na resposta: path() trata ausente e null igualmente.
+        assertTrue(ready.path("presenceConfirmedAt").isMissingNode() || ready.path("presenceConfirmedAt").isNull());
+        assertTrue(ready.path("rescheduleRequest").isMissingNode() || ready.path("rescheduleRequest").isNull());
         assertEquals("Acompanhamento de 6 meses", confirmed.get("plannedVisitName").asText());
-        assertFalse(confirmed.get("presenceConfirmedAt").isNull());
+        assertFalse(confirmed.path("presenceConfirmedAt").asText().isEmpty());
 
         // A visita pronta aceita a confirmação pelo aplicativo.
         mockMvc.perform(authorized(post("/api/me/visits/" + ready.get("id").asLong() + "/confirmation"),
