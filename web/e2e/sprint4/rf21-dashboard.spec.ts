@@ -15,8 +15,9 @@ import {
  * API, seletor "Escopo do painel" na web), então os números são determinísticos mesmo com o
  * banco compartilhado pelos outros specs.
  *
- * A tela real de /dashboard vem da T30.4 (PR #150): os seletores seguem VisaoGeralPage e
- * CardsMonitoramento (cards "Indicadores principais").
+ * A tela real de /dashboard veio da T30.4 (PR #150, já na development): os seletores seguem
+ * VisaoGeralPage (combobox "Estudo" com opções em listbox), CardsMonitoramento (cards
+ * "Indicadores principais") e TabelaEstudos ("Acompanhamento por estudo").
  */
 
 const expect = baseExpect.configure({ timeout: 15_000 });
@@ -106,6 +107,17 @@ test.describe("RF21: painel de acompanhamento", () => {
             await expect(indicator(page, title).getByText("1", { exact: true })).toBeVisible();
         }
         await expect(indicator(page, "Visitas pendentes")).toContainText("Nenhuma vencida");
+        await expect(
+            indicator(page, "Visitas realizadas").getByText("0", { exact: true })
+        ).toBeVisible();
+
+        // A tabela de acompanhamento mostra só o estudo filtrado, com os mesmos números.
+        const studyRows = page
+            .getByRole("region", { name: "Acompanhamento por estudo" })
+            .getByRole("row")
+            .filter({ hasText: scenario.studyTitle });
+        await expect(studyRows).toHaveCount(1);
+        await expect(studyRows).toContainText("1 ativos / 0 retirados");
     });
 
     test("o Administrador é bloqueado no /dashboard da web", async ({ page }) => {
