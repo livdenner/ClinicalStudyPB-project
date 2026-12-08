@@ -100,9 +100,7 @@ export function App() {
                         <Route
                             path="/relatorios"
                             element={
-                                <ProtectedRoute
-                                    allowedRoles={["ADMINISTRATOR", "RESEARCHER", "COORDINATOR"]}
-                                >
+                                <ProtectedRoute allowedRoles={["RESEARCHER", "COORDINATOR"]}>
                                     <RelatoriosPage />
                                 </ProtectedRoute>
                             }

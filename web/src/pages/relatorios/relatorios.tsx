@@ -1,228 +1,392 @@
-import { useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Download } from "lucide-react";
-import { PrototipoBadge, PrototipoStats, usePrototipos } from "../../context/PrototiposContext";
+import { Button, Spinner, toast } from "@heroui/react";
+import { Navigate } from "react-router-dom";
+import { ErrorMessage } from "../../components/ui/ErrorMessage";
+import { canRoleAccessPath } from "../../config/navigation";
+import { useAuth } from "../../context/AuthContext";
+import { listarEstudos } from "../../services/estudos";
+import { baixarRelatorioEstudo, obterRelatorioEstudo } from "../../services/relatorios";
+import type { EstudoApi } from "../../types/estudo";
+import type { RelatorioEstudoApi } from "../../types/relatorio-estudo";
+import { obterMensagemErroApi } from "../../utils/erros-api";
+import { ForbiddenPage } from "../forbidden";
+
+const numero = new Intl.NumberFormat("pt-BR");
+const data = new Intl.DateTimeFormat("pt-BR");
+
+function formatarData(valor: string) {
+    return data.format(new Date(`${valor}T00:00:00`));
+}
+
+function RelatorioConteudo({ relatorio }: { relatorio: RelatorioEstudoApi }) {
+    const semDados =
+        relatorio.candidates.total + relatorio.participants.total + relatorio.visits.total === 0;
+    const cards = [
+        ["Candidatos", relatorio.candidates.total, "Candidaturas registradas"],
+        ["Participantes", relatorio.participants.total, "Inclusões no período"],
+        ["Visitas realizadas", relatorio.visits.done ?? 0, "Desfechos registrados"],
+        ["Visitas pendentes", relatorio.visits.pending ?? 0, "Inclui visitas vencidas"],
+    ] as const;
+    return (
+        <>
+            <section className="relatorio__contexto" aria-label="Resumo do estudo">
+                <div>
+                    <p className="text-sm text-[var(--color-muted)]">Estudo selecionado</p>
+                    <h2>{relatorio.studyTitle}</h2>
+                    <p className="text-sm text-[var(--color-muted)]">
+                        Período do estudo: {formatarData(relatorio.studyStartDate)} –{" "}
+                        {formatarData(relatorio.studyEndDate)}
+                    </p>
+                </div>
+                <time dateTime={relatorio.generatedAt}>
+                    Gerado em{" "}
+                    {new Intl.DateTimeFormat("pt-BR", {
+                        dateStyle: "short",
+                        timeStyle: "short",
+                    }).format(new Date(relatorio.generatedAt))}
+                </time>
+            </section>
+            {semDados ? (
+                <section className="relatorio__vazio" aria-label="Relatório sem dados">
+                    <h2>Este estudo ainda não tem dados no período selecionado</h2>
+                    <p>
+                        Quando houver candidaturas, participantes ou visitas, os indicadores
+                        aparecerão aqui.
+                    </p>
+                </section>
+            ) : (
+                <>
+                    <section aria-labelledby="relatorio-indicadores-heading">
+                        <h2 id="relatorio-indicadores-heading" className="relatorio__secao-titulo">
+                            Resumo do relatório
+                        </h2>
+                        <div className="relatorio__cards">
+                            {cards.map(([titulo, valor, descricao]) => (
+                                <article key={titulo} className="relatorio__card">
+                                    <h3>{titulo}</h3>
+                                    <strong>{numero.format(valor)}</strong>
+                                    <p>{descricao}</p>
+                                </article>
+                            ))}
+                        </div>
+                    </section>
+                    <div className="relatorio__blocos">
+                        <section
+                            className="relatorio__bloco"
+                            aria-labelledby="recrutamento-heading"
+                        >
+                            <h2 id="recrutamento-heading">Recrutamento</h2>
+                            <dl>
+                                <div>
+                                    <dt>Elegíveis</dt>
+                                    <dd>
+                                        {numero.format(
+                                            relatorio.candidates.byEligibility?.eligible ?? 0
+                                        )}
+                                    </dd>
+                                </div>
+                                <div>
+                                    <dt>Não elegíveis</dt>
+                                    <dd>
+                                        {numero.format(
+                                            relatorio.candidates.byEligibility?.ineligible ?? 0
+                                        )}
+                                    </dd>
+                                </div>
+                                <div>
+                                    <dt>Avaliações pendentes</dt>
+                                    <dd>
+                                        {numero.format(
+                                            relatorio.candidates.byEligibility?.pending ?? 0
+                                        )}
+                                    </dd>
+                                </div>
+                            </dl>
+                        </section>
+                        <section
+                            className="relatorio__bloco"
+                            aria-labelledby="acompanhamento-heading"
+                        >
+                            <h2 id="acompanhamento-heading">Acompanhamento</h2>
+                            <dl>
+                                <div>
+                                    <dt>Participantes ativos</dt>
+                                    <dd>{numero.format(relatorio.participants.active ?? 0)}</dd>
+                                </div>
+                                <div>
+                                    <dt>Retirados</dt>
+                                    <dd>{numero.format(relatorio.participants.withdrawn ?? 0)}</dd>
+                                </div>
+                                <div>
+                                    <dt>Visitas vencidas</dt>
+                                    <dd>{numero.format(relatorio.visits.overduePending ?? 0)}</dd>
+                                </div>
+                            </dl>
+                        </section>
+                    </div>
+                </>
+            )}
+        </>
+    );
+}
 
 export function RelatoriosPage() {
-    const { studies, candidates, participants, visits, flash } = usePrototipos();
-    const [estudoId, setEstudoId] = useState("Todos");
-    const [periodoInicial, setPeriodoInicial] = useState("2026-01-01");
-    const [periodoFinal, setPeriodoFinal] = useState("2026-12-31");
+    const { session } = useAuth();
+    const [estudos, setEstudos] = useState<EstudoApi[]>([]);
+    const [estudoId, setEstudoId] = useState("");
+    const [seletorAberto, setSeletorAberto] = useState(false);
+    const [buscaEstudo, setBuscaEstudo] = useState("");
+    const seletorRef = useRef<HTMLDivElement>(null);
+    const [inicio, setInicio] = useState("");
+    const [fim, setFim] = useState("");
+    const [relatorio, setRelatorio] = useState<RelatorioEstudoApi | null>(null);
+    const [carregandoEstudos, setCarregandoEstudos] = useState(true);
+    const [carregando, setCarregando] = useState(false);
+    const [exportando, setExportando] = useState(false);
+    const [tentativa, setTentativa] = useState(0);
+    const [erro, setErro] = useState("");
+    const dataInvalida = Boolean(inicio && fim && inicio > fim);
+    const estudoSelecionado = useMemo(
+        () => estudos.find((estudo) => String(estudo.id) === estudoId),
+        [estudos, estudoId]
+    );
+    const estudosFiltrados = estudos.filter((estudo) =>
+        estudo.title.toLocaleLowerCase().includes(buscaEstudo.trim().toLocaleLowerCase())
+    );
 
-    const cs =
-        estudoId === "Todos"
-            ? candidates
-            : candidates.filter((c) => String(c.studyId) === estudoId);
-    const ps =
-        estudoId === "Todos"
-            ? participants
-            : participants.filter((p) => String(p.studyId) === estudoId);
-    const vs = estudoId === "Todos" ? visits : visits.filter((v) => String(v.studyId) === estudoId);
+    useEffect(() => {
+        if (!seletorAberto) return;
+        function fecharAoClicarFora(event: PointerEvent) {
+            if (!seletorRef.current?.contains(event.target as Node)) setSeletorAberto(false);
+        }
+        document.addEventListener("pointerdown", fecharAoClicarFora);
+        return () => document.removeEventListener("pointerdown", fecharAoClicarFora);
+    }, [seletorAberto]);
 
-    const elegiveisCount = cs.filter((c) => c.status === "Elegível").length;
-    const elegiveisPercent = cs.length ? Math.round((elegiveisCount / cs.length) * 100) : 0;
-    const incluidosPercent = Math.min(100, Math.round((ps.length / Math.max(cs.length, 1)) * 100));
+    useEffect(() => {
+        if (!session) return;
+        const controller = new AbortController();
+        listarEstudos(session.accessToken, controller.signal)
+            .then((resposta) => {
+                if (!controller.signal.aborted) setEstudos(resposta);
+            })
+            .catch((error) => {
+                if (!controller.signal.aborted) {
+                    setErro(obterMensagemErroApi(error, "Não foi possível carregar os estudos."));
+                }
+            })
+            .finally(() => {
+                if (!controller.signal.aborted) setCarregandoEstudos(false);
+            });
+        return () => controller.abort();
+    }, [session, tentativa]);
 
-    function exportarCsv() {
-        const content = `Indicador,Total\nCandidatos,${cs.length}\nParticipantes,${ps.length}\nVisitas realizadas,${vs.filter((v) => v.status === "Realizada").length}`;
-        const a = document.createElement("a");
-        a.href = URL.createObjectURL(new Blob([content], { type: "text/csv" }));
-        a.download = "relatorio-simulado.csv";
-        a.click();
-        flash("Exportação simulada gerada localmente.");
+    useEffect(() => {
+        if (!session || !estudoId || dataInvalida) return;
+        const controller = new AbortController();
+        obterRelatorioEstudo(
+            Number(estudoId),
+            session.accessToken,
+            inicio || undefined,
+            fim || undefined
+        )
+            .then((resposta) => {
+                if (!controller.signal.aborted) setRelatorio(resposta);
+            })
+            .catch((error) => {
+                if (!controller.signal.aborted) {
+                    setErro(obterMensagemErroApi(error, "Não foi possível carregar o relatório."));
+                }
+            })
+            .finally(() => {
+                if (!controller.signal.aborted) setCarregando(false);
+            });
+        return () => controller.abort();
+    }, [session, estudoId, inicio, fim, dataInvalida, tentativa]);
+
+    if (!session) return <Navigate to="/login" replace />;
+    if (!canRoleAccessPath(session.user.role, "/relatorios")) return <ForbiddenPage />;
+
+    async function exportarCsv() {
+        if (!session || !estudoId || dataInvalida) return;
+        setExportando(true);
+        try {
+            const blob = await baixarRelatorioEstudo(
+                Number(estudoId),
+                session.accessToken,
+                inicio || undefined,
+                fim || undefined
+            );
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = `relatorio-estudo-${estudoId}.csv`;
+            link.click();
+            URL.revokeObjectURL(url);
+            toast.success("CSV exportado com sucesso.", {
+                description: "O relatório foi baixado para o seu computador.",
+            });
+        } catch (error) {
+            setErro(obterMensagemErroApi(error, "Não foi possível exportar o CSV."));
+        } finally {
+            setExportando(false);
+        }
     }
 
     return (
-        <section className="flex flex-col gap-6" aria-labelledby="relatorios-heading">
-            <header className="flex items-center justify-between gap-5 max-[760px]:flex-col max-[760px]:items-start">
+        <section className="relatorio flex flex-col gap-5" aria-labelledby="relatorios-heading">
+            <header className="relatorio__cabecalho">
                 <div>
-                    <h1
-                        id="relatorios-heading"
-                        className="text-[28px] font-bold tracking-tight text-[var(--color-title)]"
-                    >
-                        Relatórios (Protótipo)
-                    </h1>
-                    <p className="mt-2 text-sm text-[var(--color-muted)]">
-                        Analise indicadores de recrutamento, inclusão e acompanhamento.
-                    </p>
+                    <h1 id="relatorios-heading">Relatórios</h1>
+                    <p>Analise indicadores de recrutamento e acompanhamento por estudo.</p>
                 </div>
-
-                <button
-                    type="button"
-                    onClick={exportarCsv}
-                    className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[var(--color-border)] bg-white px-4 py-2 text-sm font-semibold text-[var(--color-title)] hover:bg-slate-50"
+                <Button
+                    variant="primary"
+                    isDisabled={!relatorio || dataInvalida || exportando}
+                    onPress={exportarCsv}
                 >
-                    <Download size={16} aria-hidden="true" />
+                    {exportando ? (
+                        <Spinner size="sm" aria-hidden="true" />
+                    ) : (
+                        <Download size={16} aria-hidden="true" />
+                    )}{" "}
                     Exportar CSV
-                </button>
+                </Button>
             </header>
-
-            <section
-                className="grid grid-cols-3 gap-4 rounded-xl border border-[var(--color-border)] bg-white p-5 max-[800px]:grid-cols-1"
-                aria-label="Filtros do relatório"
-            >
-                <label className="flex flex-col gap-1.5 text-sm font-medium text-[var(--color-title)]">
-                    <span>Estudo</span>
-                    <select
-                        value={estudoId}
-                        onChange={(e) => setEstudoId(e.target.value)}
-                        className="h-10 rounded-lg border border-[var(--color-border)] bg-white px-3 text-sm text-[var(--color-text)]"
-                    >
-                        <option value="Todos">Todos</option>
-                        {studies.map((s) => (
-                            <option key={s.id} value={s.id}>
-                                {s.title}
-                            </option>
-                        ))}
-                    </select>
-                </label>
-
-                <label className="flex flex-col gap-1.5 text-sm font-medium text-[var(--color-title)]">
-                    <span>Período inicial</span>
-                    <input
-                        type="date"
-                        value={periodoInicial}
-                        onChange={(e) => setPeriodoInicial(e.target.value)}
-                        className="h-10 rounded-lg border border-[var(--color-border)] bg-white px-3 text-sm text-[var(--color-text)]"
-                    />
-                </label>
-
-                <label className="flex flex-col gap-1.5 text-sm font-medium text-[var(--color-title)]">
-                    <span>Período final</span>
-                    <input
-                        type="date"
-                        value={periodoFinal}
-                        onChange={(e) => setPeriodoFinal(e.target.value)}
-                        className="h-10 rounded-lg border border-[var(--color-border)] bg-white px-3 text-sm text-[var(--color-text)]"
-                    />
-                </label>
-            </section>
-
-            <PrototipoStats
-                items={[
-                    {
-                        label: "Candidatos avaliados",
-                        value: cs.filter((c) => c.status !== "Pendente").length,
-                    },
-                    {
-                        label: "Inclusões",
-                        value: ps.length,
-                        tone: "green",
-                    },
-                    {
-                        label: "Visitas realizadas",
-                        value: vs.filter((v) => v.status === "Realizada").length,
-                        tone: "green",
-                    },
-                    {
-                        label: "Visitas programadas",
-                        value: vs.filter((v) => v.status !== "Realizada").length,
-                        tone: "blue",
-                    },
-                ]}
-            />
-
-            <div className="grid grid-cols-2 gap-5 max-[800px]:grid-cols-1">
-                <section className="rounded-xl border border-[var(--color-border)] bg-white p-5">
-                    <h2 className="mb-4 text-base font-bold text-[var(--color-title)]">
-                        Funil de recrutamento
-                    </h2>
-
-                    <div className="flex flex-col gap-3.5">
-                        <div className="grid grid-cols-[100px_1fr_36px] items-center gap-3 text-sm">
-                            <span className="text-[var(--color-muted)]">Candidatos</span>
-                            <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#e2e8f0]">
-                                <div
-                                    className="h-full rounded-full bg-[var(--color-primary)]"
-                                    style={{ width: "100%" }}
-                                />
-                            </div>
-                            <b className="text-right text-[var(--color-title)]">{cs.length}</b>
-                        </div>
-
-                        <div className="grid grid-cols-[100px_1fr_36px] items-center gap-3 text-sm">
-                            <span className="text-[var(--color-muted)]">Elegíveis</span>
-                            <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#e2e8f0]">
-                                <div
-                                    className="h-full rounded-full bg-[var(--color-success)]"
-                                    style={{ width: `${elegiveisPercent}%` }}
-                                />
-                            </div>
-                            <b className="text-right text-[var(--color-title)]">{elegiveisCount}</b>
-                        </div>
-
-                        <div className="grid grid-cols-[100px_1fr_36px] items-center gap-3 text-sm">
-                            <span className="text-[var(--color-muted)]">Incluídos</span>
-                            <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#e2e8f0]">
-                                <div
-                                    className="h-full rounded-full bg-[var(--color-info)]"
-                                    style={{ width: `${incluidosPercent}%` }}
-                                />
-                            </div>
-                            <b className="text-right text-[var(--color-title)]">{ps.length}</b>
-                        </div>
-                    </div>
-                </section>
-
-                <section className="rounded-xl border border-[var(--color-border)] bg-white p-5">
-                    <h2 className="mb-4 text-base font-bold text-[var(--color-title)]">
-                        Situação das visitas
-                    </h2>
-
-                    <div className="flex flex-col divide-y divide-[#e2e8f0]">
-                        {(["Agendada", "Pendente", "Realizada"] as const).map((status) => (
-                            <div key={status} className="flex items-center justify-between py-3">
-                                <PrototipoBadge>{status}</PrototipoBadge>
-                                <strong className="text-base font-bold text-[var(--color-title)]">
-                                    {vs.filter((v) => v.status === status).length}
-                                </strong>
-                            </div>
-                        ))}
-                    </div>
-                </section>
-            </div>
-
-            <section className="overflow-hidden rounded-xl border border-[var(--color-border)] bg-white">
-                <div className="border-b border-[var(--color-border)] px-5 py-4">
-                    <h2 className="text-base font-bold text-[var(--color-title)]">
-                        Resumo por estudo
-                    </h2>
-                </div>
-
-                <div className="overflow-x-auto">
-                    <table className="w-full min-w-[560px] text-left text-sm">
-                        <thead>
-                            <tr className="bg-[var(--color-primary)] text-white">
-                                <th className="px-5 py-3.5 font-semibold">Estudo</th>
-                                <th className="px-5 py-3.5 font-semibold">Candidatos</th>
-                                <th className="px-5 py-3.5 font-semibold">
-                                    Participantes no protótipo
-                                </th>
-                                <th className="px-5 py-3.5 font-semibold">Visitas</th>
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y divide-[var(--color-border)]">
-                            {studies
-                                .filter((s) => estudoId === "Todos" || String(s.id) === estudoId)
-                                .map((s) => (
-                                    <tr key={s.id} className="hover:bg-slate-50">
-                                        <td className="px-5 py-4 font-semibold text-[var(--color-title)]">
-                                            {s.title}
-                                        </td>
-                                        <td className="px-5 py-4 text-[var(--color-text)]">
-                                            {candidates.filter((c) => c.studyId === s.id).length}
-                                        </td>
-                                        <td className="px-5 py-4 text-[var(--color-text)]">
-                                            {participants.filter((p) => p.studyId === s.id).length}
-                                        </td>
-                                        <td className="px-5 py-4 text-[var(--color-text)]">
-                                            {visits.filter((v) => v.studyId === s.id).length}
-                                        </td>
-                                    </tr>
+            <section className="relatorio__filtros" aria-label="Filtros do relatório">
+                <label>
+                    Estudo
+                    <div className="relatorio__combobox" ref={seletorRef}>
+                        <input
+                            id="relatorio-estudo"
+                            role="combobox"
+                            aria-label="Estudo"
+                            aria-expanded={seletorAberto}
+                            aria-controls="relatorio-estudo-opcoes"
+                            aria-autocomplete="list"
+                            value={seletorAberto ? buscaEstudo : (estudoSelecionado?.title ?? "")}
+                            placeholder="Selecione um estudo"
+                            disabled={carregandoEstudos || estudos.length === 0}
+                            onFocus={() => {
+                                setSeletorAberto(true);
+                                setBuscaEstudo("");
+                            }}
+                            onChange={(event) => setBuscaEstudo(event.target.value)}
+                            onKeyDown={(event) => {
+                                if (event.key === "Escape") setSeletorAberto(false);
+                            }}
+                        />
+                        {seletorAberto && (
+                            <ul
+                                id="relatorio-estudo-opcoes"
+                                role="listbox"
+                                className="relatorio__combobox-opcoes"
+                            >
+                                {estudosFiltrados.map((estudo) => (
+                                    <li
+                                        key={estudo.id}
+                                        role="option"
+                                        aria-selected={String(estudo.id) === estudoId}
+                                    >
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setEstudoId(String(estudo.id));
+                                                setRelatorio(null);
+                                                setErro("");
+                                                setCarregando(true);
+                                                setBuscaEstudo("");
+                                                setSeletorAberto(false);
+                                            }}
+                                        >
+                                            {estudo.title}
+                                        </button>
+                                    </li>
                                 ))}
-                        </tbody>
-                    </table>
-                </div>
+                                {estudosFiltrados.length === 0 && (
+                                    <li className="relatorio__combobox-vazio">
+                                        Nenhum estudo encontrado.
+                                    </li>
+                                )}
+                            </ul>
+                        )}
+                    </div>
+                </label>
+                <label>
+                    Período inicial
+                    <input
+                        type="date"
+                        value={inicio}
+                        onChange={(event) => {
+                            setInicio(event.target.value);
+                            setErro("");
+                            setCarregando(Boolean(estudoId && (!fim || event.target.value <= fim)));
+                        }}
+                    />
+                </label>
+                <label>
+                    Período final
+                    <input
+                        type="date"
+                        value={fim}
+                        onChange={(event) => {
+                            setFim(event.target.value);
+                            setErro("");
+                            setCarregando(
+                                Boolean(estudoId && (!inicio || inicio <= event.target.value))
+                            );
+                        }}
+                        aria-invalid={dataInvalida}
+                    />
+                </label>
             </section>
+            {dataInvalida && (
+                <p className="relatorio__erro-campo" role="alert">
+                    A data inicial não pode ser posterior à data final.
+                </p>
+            )}
+            {carregandoEstudos && (
+                <div
+                    role="status"
+                    className="flex items-center gap-2 text-sm text-[var(--color-muted)]"
+                >
+                    <Spinner size="sm" /> Carregando estudos...
+                </div>
+            )}
+            {erro && !carregandoEstudos && (
+                <div className="flex items-center justify-between gap-3">
+                    <ErrorMessage message={erro} />
+                    <Button
+                        variant="secondary"
+                        onPress={() => {
+                            setErro("");
+                            setCarregandoEstudos(true);
+                            setCarregando(Boolean(estudoId));
+                            setTentativa((valor) => valor + 1);
+                        }}
+                    >
+                        Tentar novamente
+                    </Button>
+                </div>
+            )}
+            {carregando && (
+                <div role="status" className="flex items-center justify-center gap-3 p-8">
+                    <Spinner size="sm" /> Carregando relatório...
+                </div>
+            )}
+            {!carregando && !erro && !estudoId && (
+                <div className="relatorio__vazio">
+                    <h2>Selecione um estudo para gerar o relatório</h2>
+                    <p>Escolha um estudo acima para consultar seus indicadores.</p>
+                </div>
+            )}
+            {!carregando && !erro && relatorio && <RelatorioConteudo relatorio={relatorio} />}
+            {estudoSelecionado && !relatorio && !carregando && (
+                <p className="text-sm text-[var(--color-muted)]">
+                    Consultando {estudoSelecionado.title}...
+                </p>
+            )}
         </section>
     );
 }

@@ -45,7 +45,7 @@ export const navigationItems: NavigationItem[] = [
         label: "Relatórios",
         path: "/relatorios",
         icon: "reports",
-        allowedRoles: ["ADMINISTRATOR", "RESEARCHER", "COORDINATOR"],
+        allowedRoles: ["RESEARCHER", "COORDINATOR"],
     },
 ];
 
