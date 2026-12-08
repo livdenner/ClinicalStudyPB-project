@@ -51,7 +51,12 @@ function GestaoPacientes({ token }: { token: string }) {
     const atual = resultado?.chave === chave ? resultado : undefined;
     function aplicar(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
+        setMensagem("");
         setFiltros({ search: busca.trim(), status: situacao });
+        setRodada((valor) => valor + 1);
+    }
+    function atualizarLista() {
+        setMensagem("");
         setRodada((valor) => valor + 1);
     }
     function concluir(paciente: PacienteApi) {
@@ -112,6 +117,7 @@ function GestaoPacientes({ token }: { token: string }) {
                         type="button"
                         variant="secondary"
                         onClick={() => {
+                            setMensagem("");
                             setBusca("");
                             setSituacao("");
                             setFiltros({ search: "", status: "" });
@@ -120,11 +126,7 @@ function GestaoPacientes({ token }: { token: string }) {
                     >
                         Limpar filtros
                     </Button>
-                    <Button
-                        type="button"
-                        variant="secondary"
-                        onClick={() => setRodada((valor) => valor + 1)}
-                    >
+                    <Button type="button" variant="secondary" onClick={atualizarLista}>
                         Atualizar lista
                     </Button>
                 </fieldset>
@@ -144,7 +146,7 @@ function GestaoPacientes({ token }: { token: string }) {
                     className="rounded-lg bg-[var(--color-error-soft)] p-3 text-[var(--color-error)]"
                 >
                     <p>{atual.erro}</p>
-                    <Button variant="secondary" onClick={() => setRodada((valor) => valor + 1)}>
+                    <Button variant="secondary" onClick={atualizarLista}>
                         Tentar novamente
                     </Button>
                 </div>
@@ -156,7 +158,10 @@ function GestaoPacientes({ token }: { token: string }) {
                     </p>
                     <ListaPacientes
                         pacientes={atual.pacientes}
-                        onAcao={(paciente, acao) => setModal({ paciente, acao })}
+                        onAcao={(paciente, acao) => {
+                            setMensagem("");
+                            setModal({ paciente, acao });
+                        }}
                     />
                 </>
             )}

@@ -84,6 +84,22 @@ Registrar cada execução de testes em `docs/test-runs/`, conforme as regras des
 - Formatação, ESLint e TypeScript/build passaram. A CI será conferida após publicar a PR.
 - Esta task complementou testes e documentação na mesma branch da T32.4; a validação manual da funcionalidade com a API real continua pendente.
 
+## Revisão de cards e feedback — 08/12/2026
+
+- Contas DEACTIVATED sem aviso de participação ativa passam `acoes=undefined` ao
+  CardPadrao, evitando rodapé e borda sem conteúdo. Os cards com ações ou aviso
+  mantêm o rodapé.
+- O sucesso anterior é limpo ao aplicar/limpar filtros, atualizar a lista
+  manualmente, tentar novamente uma consulta ou abrir outro modal. A atualização
+  automática após desativação/arquivamento preserva a mensagem da operação atual.
+- Cinco regressões acrescentadas: ausência de rodapé vazio; limpeza imediata ao
+  aplicar filtros, limpar filtros e atualizar a lista, mesmo com HTTP pendente;
+  abertura de outro modal seguida de erro sem manter sucesso antigo.
+- [44/44 testes focados aprovados](../test-runs/2026-12-08_01-50_T32-4-5_revisao-pacientes-vitest.md):
+  34 da tela e 10 de permissões de rota. HTTP simulado.
+- Prettier, ESLint e TypeScript/build passaram. O build conserva o aviso de tamanho
+  de bundle. Não houve nova rodada completa nem nova medição de cobertura nesta revisão.
+
 ## Validação manual contra a API real — pendente
 
 Os testes simulados não comprovam a integração real. Com banco, backend e Web ativos:

@@ -460,3 +460,76 @@ describe("T32.5 — Filtros e ciclo de vida da conta do paciente", () => {
         expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
 });
+
+/** Regressões dos ajustes de apresentação e feedback pedidos na revisão. @author Lívia */
+describe("T32.4 / T32.5 — Revisão dos cards e do feedback", () => {
+    it("omite o rodapé de conta desativada sem aviso e preserva o rodapé com ações", async () => {
+        const desativada: PacienteApi = {
+            ...paciente,
+            userId: 202,
+            name: "Conta desativada fictícia",
+            accountStatus: "DEACTIVATED",
+        };
+        vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(resposta([desativada, paciente]));
+        mostrar();
+        const cardDesativado = await screen.findByRole("article", { name: desativada.name });
+        expect(cardDesativado.querySelector("footer")).not.toBeInTheDocument();
+        const cardAtivo = screen.getByRole("article", { name: paciente.name });
+        expect(cardAtivo.querySelector("footer")).toContainElement(
+            within(cardAtivo).getByRole("button", { name: `Desativar conta: ${paciente.name}` })
+        );
+    });
+
+    it.each(["Aplicar filtros", "Limpar filtros", "Atualizar lista"])(
+        "%s limpa o sucesso anterior imediatamente, mesmo com a consulta pendente",
+        async (acao) => {
+            const arquivada: PacienteApi = { ...paciente, accountStatus: "ARCHIVED" };
+            const consulta = promessaControlada<Response>();
+            vi.spyOn(globalThis, "fetch")
+                .mockResolvedValueOnce(resposta([expirada]))
+                .mockResolvedValueOnce(resposta(arquivada))
+                .mockResolvedValueOnce(resposta([arquivada]))
+                .mockReturnValueOnce(consulta.promessa);
+            mostrar();
+            const dialog = await abrir("Arquivar conta expirada");
+            fireEvent.click(within(dialog).getByRole("button", { name: "Confirmar arquivamento" }));
+            const sucesso = await screen.findByText("Conta arquivada com sucesso.");
+            await screen.findByText("Arquivada");
+
+            fireEvent.click(screen.getByRole("button", { name: acao }));
+            expect(sucesso).not.toBeInTheDocument();
+            expect(screen.getByRole("status")).toHaveTextContent("Carregando pacientes...");
+            await act(async () => consulta.resolver(resposta([])));
+            await screen.findByText("Nenhum paciente encontrado para os filtros selecionados.");
+            expect(screen.queryByText("Conta arquivada com sucesso.")).not.toBeInTheDocument();
+        }
+    );
+
+    it("abrir outro modal limpa o sucesso anterior e mantém apenas o erro da nova operação", async () => {
+        const arquivada: PacienteApi = { ...paciente, accountStatus: "ARCHIVED" };
+        const mensagemErro = "Falha ao desativar esta conta.";
+        vi.spyOn(globalThis, "fetch")
+            .mockResolvedValueOnce(resposta([expirada]))
+            .mockResolvedValueOnce(resposta(arquivada))
+            .mockResolvedValueOnce(resposta([arquivada]))
+            .mockResolvedValueOnce(
+                resposta({ code: "INTERNAL_ERROR", message: mensagemErro }, 500)
+            );
+        mostrar();
+        const primeiroModal = await abrir("Arquivar conta expirada");
+        fireEvent.click(
+            within(primeiroModal).getByRole("button", { name: "Confirmar arquivamento" })
+        );
+        const sucesso = await screen.findByText("Conta arquivada com sucesso.");
+        await screen.findByText("Arquivada");
+
+        const segundoModal = await abrir();
+        expect(sucesso).not.toBeInTheDocument();
+        fireEvent.click(
+            within(segundoModal).getByRole("button", { name: "Confirmar desativação" })
+        );
+        expect(await within(segundoModal).findByRole("alert")).toHaveTextContent(mensagemErro);
+        expect(screen.queryByText("Conta arquivada com sucesso.")).not.toBeInTheDocument();
+        expect(screen.queryByText("Conta desativada com sucesso.")).not.toBeInTheDocument();
+    });
+});
