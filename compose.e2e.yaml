@@ -5,6 +5,7 @@
 #
 #   docker compose -f compose.e2e.yaml up -d --build --wait db backend
 #   docker compose -f compose.e2e.yaml run --rm seed
+#   node web/scripts/e2e-warmup.mjs   # aquece o login antes do Playwright
 #   docker compose -f compose.e2e.yaml down
 #
 # Ou, a partir de web/: npm run e2e:stack:up / npm run e2e:stack:down
