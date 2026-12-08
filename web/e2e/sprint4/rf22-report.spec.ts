@@ -16,8 +16,11 @@ import {
  * PostgreSQL reais. Cada teste cria o próprio estudo, então o conteúdo do relatório é
  * determinístico mesmo com o banco compartilhado pelos outros specs.
  *
- * A tela real de /relatorios vem da T31.2 (PR #154): os seletores seguem RelatoriosPage. O
- * CSV segue o StudyReportCsvExporter (cabeçalho secao,indicador,valor).
+ * A tela real de /relatorios vem da T31.2 (PR #154, ainda não mergeado na development): os
+ * seletores seguem a RelatoriosPage desse PR (combobox "Estudo", regiões "Resumo do estudo" e
+ * "Resumo do relatório", botão "Exportar CSV" e toast de sucesso). Os dois testes de UI só
+ * passam depois do merge do #154; o teste de API independe dele. O CSV segue o
+ * StudyReportCsvExporter (cabeçalho secao,indicador,valor).
  */
 
 const expect = baseExpect.configure({ timeout: 15_000 });
@@ -109,10 +112,14 @@ test.describe("RF22: relatório do estudo e exportação CSV", () => {
         await expect(page.getByRole("region", { name: "Resumo do estudo" })).toContainText(
             scenario.studyTitle
         );
-        await expect(reportCard(page, "Candidatos")).toContainText("1");
-        await expect(reportCard(page, "Participantes")).toContainText("1");
-        await expect(reportCard(page, "Visitas pendentes")).toContainText("1");
-        await expect(reportCard(page, "Visitas realizadas")).toContainText("0");
+        for (const [title, value] of [
+            ["Candidatos", "1"],
+            ["Participantes", "1"],
+            ["Visitas pendentes", "1"],
+            ["Visitas realizadas", "0"],
+        ] as const) {
+            await expect(reportCard(page, title).getByText(value, { exact: true })).toBeVisible();
+        }
 
         await expect(exportButton).toBeEnabled();
         const downloading = page.waitForEvent("download");
