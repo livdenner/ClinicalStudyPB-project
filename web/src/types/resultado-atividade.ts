@@ -6,10 +6,11 @@ export type DadosResultadoAtividade = {
     note?: string;
 };
 
-/** Resultado persistido e identificação da última gravação retornados pela API. @author Lívia */
+/** Resultado com nome atual da atividade e identificação da última gravação na API. @author Lívia */
 export type ResultadoAtividade = DadosResultadoAtividade & {
     visitId: number;
     activityId: number;
+    activityName: string;
     recordedByUserId: number;
     recordedAt: string;
 };
