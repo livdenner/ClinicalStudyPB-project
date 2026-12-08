@@ -661,6 +661,17 @@ class PatientManagementIntegrationTest extends IntegrationTestSupport {
     }
 
     private Long insertParticipant(Long targetStudyId, Long candidateId, String status) {
+        if ("WITHDRAWN".equals(status)) {
+            // ck_participants_withdrawal_fields (V13) exige os dados da retirada do RF16.
+            return jdbc.queryForObject(
+                    "INSERT INTO participants (study_id, candidate_id, included_by, included_at, status, "
+                            + "withdrawal_reason, withdrawn_at, withdrawn_by_user_id, "
+                            + "withdrawal_cancelled_visit_count) "
+                            + "VALUES (?, ?, ?, ?, 'WITHDRAWN', ?, ?, ?, 0) RETURNING id",
+                    Long.class, targetStudyId, candidateId, coordinator.getId(),
+                    Timestamp.from(NOW.minusSeconds(500)), "Retirada voluntária",
+                    Timestamp.from(NOW.minusSeconds(100)), coordinator.getId());
+        }
         return jdbc.queryForObject(
                 "INSERT INTO participants (study_id, candidate_id, included_by, included_at, status) "
                         + "VALUES (?, ?, ?, ?, ?) RETURNING id",
