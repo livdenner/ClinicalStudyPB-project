@@ -230,7 +230,7 @@ function PainelMonitoramento({ token }: { token: string }) {
                 <div role="status" className="flex items-center justify-center gap-3 p-8">
                     <Spinner size="sm" aria-hidden="true" /> Carregando painel...
                 </div>
-            ) : erro && !dados ? (
+            ) : erro ? (
                 <div className="flex flex-col items-center gap-3 p-8 text-center">
                     <ErrorMessage message={erro} />
                     <Button variant="secondary" onPress={atualizar}>
