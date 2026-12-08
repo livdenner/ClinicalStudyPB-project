@@ -117,6 +117,19 @@ describe("Rotas protegidas e menu por perfil (T5.2)", () => {
         ).not.toBeInTheDocument();
     });
 
+    it("bloqueia /dashboard e oculta o atalho para ADMINISTRATOR sem consultar a API", async () => {
+        const http = vi
+            .spyOn(globalThis, "fetch")
+            .mockRejectedValue(new Error("HTTP não esperado"));
+        seedSession("ADMINISTRATOR");
+        renderApp("/dashboard");
+
+        expect(await screen.findByRole("heading", { name: /acesso negado/i })).toBeInTheDocument();
+        const nav = screen.getByRole("navigation", { name: /navegação principal/i });
+        expect(within(nav).queryByRole("link", { name: /visão geral/i })).not.toBeInTheDocument();
+        expect(http).not.toHaveBeenCalled();
+    });
+
     it("bloqueia acesso direto de RESEARCHER à rota /usuarios com página 403", async () => {
         seedSession("RESEARCHER", "Pesquisador Demo");
         renderApp("/usuarios");
