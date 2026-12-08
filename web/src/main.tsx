@@ -19,6 +19,7 @@ import { RecrutamentoPage } from "./pages/recrutamento/recrutamento";
 import { RelatoriosPage } from "./pages/relatorios/relatorios";
 import { VisitasPage } from "./pages/visitas/visitas";
 import { ListagemUsuariosPage } from "./pages/usuarios/listagem";
+import { ListagemPacientesPage } from "./pages/pacientes/listagem";
 
 function RootRedirect() {
     const { isAuthenticated, user } = useAuth();
@@ -69,6 +70,15 @@ export function App() {
                         />
 
                         <Route
+                            path="/pacientes"
+                            element={
+                                <ProtectedRoute allowedRoles={["COORDINATOR"]}>
+                                    <ListagemPacientesPage />
+                                </ProtectedRoute>
+                            }
+                        />
+
+                        <Route
                             path="/recrutamento"
                             element={
                                 <ProtectedRoute allowedRoles={["COORDINATOR", "RESEARCHER"]}>
@@ -89,9 +99,7 @@ export function App() {
                         <Route
                             path="/dashboard"
                             element={
-                                <ProtectedRoute
-                                    allowedRoles={["ADMINISTRATOR", "RESEARCHER", "COORDINATOR"]}
-                                >
+                                <ProtectedRoute allowedRoles={["RESEARCHER", "COORDINATOR"]}>
                                     <VisaoGeralPage />
                                 </ProtectedRoute>
                             }

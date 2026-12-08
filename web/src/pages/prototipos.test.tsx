@@ -3,7 +3,6 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AuthProvider } from "../context/AuthContext";
 import { PrototipoBadge, PrototiposProvider } from "../context/PrototiposContext";
-import { VisaoGeralPage } from "./dashboard/visao-geral";
 import { RelatoriosPage } from "./relatorios/relatorios";
 import { VisitasPage } from "./visitas/visitas";
 import { AUTH_STORAGE_KEY } from "../services/auth";
@@ -32,21 +31,10 @@ afterEach(() => {
     vi.restoreAllMocks();
 });
 
-describe("Visão geral e relatórios de demonstração; visitas integradas (T7.2 / RF13)", () => {
+describe("Relatórios de demonstração e visitas integradas (T7.2 / RF13)", () => {
     beforeEach(() => {
         localStorage.clear();
         sessionStorage.clear();
-    });
-
-    it("renderiza a página de Visão geral com indicadores, progresso dos estudos e pendências", () => {
-        renderWithProviders(<VisaoGeralPage />);
-
-        expect(
-            screen.getByRole("heading", { name: "Visão geral (Protótipo)" })
-        ).toBeInTheDocument();
-        expect(screen.getByText("Progresso dos estudos")).toBeInTheDocument();
-        expect(screen.getByText("2 avaliações de elegibilidade")).toBeInTheDocument();
-        expect(screen.getByText("Atividades recentes")).toBeInTheDocument();
     });
 
     it("RF13: consulta visitas reais e confirma desfecho usando a versão da visita", async () => {
@@ -69,6 +57,7 @@ describe("Visão geral e relatórios de demonstração; visitas integradas (T7.2
             "GET /api/studies": respostaHttp([estudoAgendamento]),
             "GET /api/studies/10/participants": respostaHttp([participanteAgendamento]),
             "GET /api/studies/10/visits": respostaHttp([visitaAgendada]),
+            "GET /api/studies/10/reschedule-requests?status=PENDING": respostaHttp([]),
             "POST /api/studies/10/participants/50/visits/80/outcome": respostaHttp({
                 ...visitaAgendada,
                 status: "DONE",

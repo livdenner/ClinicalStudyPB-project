@@ -22,6 +22,8 @@ function rotas() {
         "GET /api/studies": respostaHttp([estudoAgendamento]),
         "GET /api/studies/10/participants": respostaHttp([participanteAgendamento]),
         "GET /api/studies/10/visits": respostaHttp([visitaAgendada]),
+        "GET /api/studies/10/reschedule-requests?status=PENDING": respostaHttp([]),
+        "GET /api/studies/10/reschedule-requests?status=PENDING&participantId=50": respostaHttp([]),
     };
 }
 async function lista() {
