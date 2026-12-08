@@ -1,8 +1,10 @@
-# Capturas da Release 2 — Sprint 3
+# Capturas da Release 2 — Sprints 3 e 4
 
-[Voltar à Release 2](../README.md) · [Testes](../tests/README.md)
+[Voltar à Release 2](../README.md) · [Testes](../tests/README.md) · [Evidências da Sprint 4](../evidencias/sprint4/README.md)
 
-Capturas obtidas entre 23 e 24/11/2026 (America/Fortaleza) para a T25.2, sobre o commit avaliado `development` **e975d92**, o mesmo da [CI do fechamento da sprint](../tests/ci-e975d92/README.md). Nenhuma resposta HTTP foi interceptada.
+As seções até "Aplicativo" registram a Sprint 3; as capturas da Sprint 4 ficam na seção [Sprint 4](#sprint-4).
+
+Capturas da Sprint 3 obtidas entre 23 e 24/11/2026 (America/Fortaleza) para a T25.2, sobre o commit avaliado `development` **e975d92**, o mesmo da [CI do fechamento da sprint](../tests/ci-e975d92/README.md). Nenhuma resposta HTTP foi interceptada.
 
 - **Backend e banco:** stack descartável de [`compose.e2e.yaml`](../../../compose.e2e.yaml), construída de `e975d92`, com as quatro cargas de `backend/dev/` (usuários, estudos, recrutamento e acompanhamento), como no [roteiro de demonstração](../README.md#roteiro-de-demonstração).
 - **Web:** build de produção de `e975d92` servido pelo `vite preview`, com proxy para a API. Janela de 1366 px de largura.
@@ -68,3 +70,16 @@ As capturas de inclusão, agendamento, desfecho e agendamento duplicado geradas 
 ## Aplicativo
 
 <img src="rf02-app-sucesso-senha-definida.png" alt="Senha definida no primeiro acesso" width="240"> <img src="rf10-app-sucesso-convite-aceito.png" alt="Convite aceito" width="240"> <img src="rf17-app-protocolo-do-estudo.png" alt="Protocolo do estudo" width="240"> <img src="rf18-app-emulador-proximas-visitas.png" alt="Próximas visitas no emulador" width="240">
+
+## Sprint 4
+
+Capturas acrescentadas pela T35.3 em 08/12/2026. Origem: E2E mobile da CI (Maestro, `takeScreenshot`), [execução 48099987593](https://github.com/livdenner/ClinicalStudyPB-project/actions/runs/48099987593), commit `development` `77f71e9`, emulador Android, stack de [`compose.e2e.yaml`](../../../compose.e2e.yaml) com a carga padrão e a conta fictícia `participante@clinicalstudypb.test`. Arquivos do artefato `maestro-report`, sem edição. Entre `77f71e9` e o commit avaliado na Sprint 4 (`1c02f8c`) não houve mudança em `mobile/`, `backend/` nem `compose.e2e.yaml`.
+
+| RF | Evidência | Situação | Como reproduzir e resultado |
+| --- | --- | --- | --- |
+| RF18 | [Próximas visitas (emulador, Sprint 4)](rf18-app-emulador-proximas-visitas-sprint4.png) | Consulta | Fluxo [`login-proximas-visitas.yaml`](../../../mobile/e2e/maestro/login-proximas-visitas.yaml): login e **Ver visitas**; "Acompanhamento de 3 meses", 05/01/2027 14:00, em **Próximas**. Regressão do RF18 com o código de RF19 integrado. |
+| RF18 | [Histórico de visitas (emulador, Sprint 4)](rf18-app-emulador-historico-visitas-sprint4.png) | Consulta | Mesmo fluxo, aba **Histórico**: "Avaliação inicial" realizada em 05/10/2026. |
+
+**Pendentes.** RF19 (app e web), RF20 (app e web), RF21 (painel real), RF22 (relatório e CSV), gestão de pacientes (2.2–2.4), a nova captura do RF15 (nome da atividade, T27.3) e as telas de navegação ainda não têm captura real: exigem a stack com Docker. O roteiro exato está no [checklist da Sprint 4](../evidencias/sprint4/README.md#4-checklist-de-capturas-pendentes). As capturas do artefato `playwright-report` da CI não foram usadas porque vêm de um teste de layout com API simulada (`page.route`).
+
+<img src="rf18-app-emulador-proximas-visitas-sprint4.png" alt="Próximas visitas no emulador, Sprint 4" width="240"> <img src="rf18-app-emulador-historico-visitas-sprint4.png" alt="Histórico de visitas no emulador, Sprint 4" width="240">

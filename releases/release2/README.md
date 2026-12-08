@@ -2,7 +2,7 @@
 
 Entrega das Sprints **3 (10–23/11/2026)** e **4 (24/11–07/12/2026)**. Este documento registra a Sprint 3 (T26.4); a Sprint 4 completa RF19–RF22, e a tag `release2` será publicada no fechamento dela. O projeto usa dados fictícios e consentimento estritamente simulado.
 
-[Instalação e execução](../../README.md#5-instalação-e-execução) · [Diagramas](../../docs/diagrams/README.md) · [OpenAPI](../../backend/openapi.yaml) · [Capturas](images/README.md) · [Testes e cobertura](tests/README.md) · [Processo da Sprint 3](processo/README.md) · [Release 1](../release1/README.md) · [Azure DevOps TEAM5](https://dev.azure.com/engsw2/TEAM5)
+[Instalação e execução](../../README.md#5-instalação-e-execução) · [Diagramas](../../docs/diagrams/README.md) · [OpenAPI](../../backend/openapi.yaml) · [Capturas](images/README.md) · [Testes e cobertura](tests/README.md) · [Evidências da Sprint 4](evidencias/sprint4/README.md) · [Processo da Sprint 3](processo/README.md) · [Release 1](../release1/README.md) · [Azure DevOps TEAM5](https://dev.azure.com/engsw2/TEAM5)
 
 ## Situação da Sprint 3
 
