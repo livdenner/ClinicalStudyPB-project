@@ -18,6 +18,9 @@ export type RecruitingStudy = {
     studyTitle: string;
     candidateId: number;
     candidateName: string;
+    /** Credenciais da conta PARTICIPANT ativada, para as ações de autoatendimento (/api/me). */
+    candidateEmail: string;
+    candidatePassword: string;
     plannedVisitId: number;
 };
 
@@ -178,6 +181,8 @@ export async function createRecruitingStudyWithGrantedCandidate(
         studyTitle,
         candidateId: candidate.id,
         candidateName,
+        candidateEmail: email,
+        candidatePassword: CANDIDATE_PASSWORD,
         plannedVisitId: plannedVisit.id,
     };
 }
