@@ -338,6 +338,27 @@ O teste `web/e2e/auth/tab-session.spec.ts` verifica os dois perfis em abas do me
 cd web
 npm run test:e2e -- e2e/auth/tab-session.spec.ts
 
+### Gestão de pacientes pelo coordenador (T32.4)
+
+Na conta **COORDINATOR**, abra **Pacientes** (`/pacientes`) para consultar contas
+de candidatos/participantes, seus estados e estudos vinculados. A busca por nome
+ou e-mail e a situação são aplicadas em **Aplicar filtros**, usando os filtros
+do `GET /api/patients`. **Limpar filtros** retorna à consulta de todas as contas.
+Os estados são retornados pela API; a Web não calcula a expiração do convite.
+
+**Desativar conta** exige confirmação e preserva o histórico. Quando a API indicar
+participação ativa, a mensagem é mantida e a tela orienta registrar a retirada na
+aba **Participantes** do estudo antes de tentar novamente. **Arquivar conta expirada**
+aparece apenas em contas `EXPIRED`, nunca ativadas. Após sucesso, a listagem é
+consultada novamente com os filtros atuais, sem recarregar a página.
+ADMINISTRATOR, RESEARCHER e PARTICIPANT recebem a tela de acesso negado.
+
+As verificações e o roteiro contra a API real estão em
+[`docs/tests/rastreabilidade-gestao-pacientes-web.md`](docs/tests/rastreabilidade-gestao-pacientes-web.md).
+Os testes da **T32.5** complementam a suíte com todos os filtros de situação,
+buscas por nome/e-mail, ações permitidas por estado e atualização após desativar
+ou arquivar. Usam HTTP simulado e dispensam banco e backend para executar.
+
 ## 6. Testes, cobertura e qualidade
 
 ### Backend

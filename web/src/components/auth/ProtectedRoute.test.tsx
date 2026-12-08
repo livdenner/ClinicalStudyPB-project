@@ -32,6 +32,32 @@ function renderApp(initialRoute: string) {
 }
 
 describe("Rotas protegidas e menu por perfil (T5.2)", () => {
+    it.each<UserRole>(["ADMINISTRATOR", "RESEARCHER", "PARTICIPANT"])(
+        "T32.4: bloqueia /pacientes para %s sem consultar a API nem mostrar o menu",
+        async (role) => {
+            const fetch = vi.spyOn(globalThis, "fetch");
+            seedSession(role);
+            renderApp("/pacientes");
+            expect(
+                await screen.findByRole("heading", { name: /acesso negado/i })
+            ).toBeInTheDocument();
+            expect(screen.queryByRole("link", { name: "Pacientes" })).not.toBeInTheDocument();
+            expect(fetch).not.toHaveBeenCalled();
+        }
+    );
+
+    it("T32.4: coordenador acessa /pacientes e vê o menu dedicado", async () => {
+        vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("[]", { status: 200 }));
+        seedSession("COORDINATOR");
+        renderApp("/pacientes");
+        expect(await screen.findByRole("heading", { name: "Pacientes" })).toBeInTheDocument();
+        expect(screen.getByRole("link", { name: "Pacientes" })).toHaveAttribute(
+            "href",
+            "/pacientes"
+        );
+        await screen.findByText("Nenhum paciente encontrado para os filtros selecionados.");
+    });
+
     beforeEach(() => {
         window.localStorage.clear();
         sessionStorage.clear();

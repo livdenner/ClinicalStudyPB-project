@@ -30,6 +30,12 @@ export const navigationItems: NavigationItem[] = [
         allowedRoles: ["ADMINISTRATOR"],
     },
     {
+        label: "Pacientes",
+        path: "/pacientes",
+        icon: "users",
+        allowedRoles: ["COORDINATOR"],
+    },
+    {
         label: "Recrutamento",
         path: "/recrutamento",
         icon: "recruitment",
