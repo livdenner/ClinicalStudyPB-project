@@ -29,6 +29,14 @@ jobs:
           distribution: temurin
           java-version: "21"
           cache: maven
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      # Falha em erro de sintaxe ou de estrutura do contrato (regras em redocly.yaml, T27.6).
+      # A aderência às rotas reais do Swagger é verificada pelo OpenApiContractIntegrationTest no verify.
+      - name: Lint do contrato OpenAPI (Redocly)
+        working-directory: .
+        run: npx --yes @redocly/cli@2.88.0 lint backend/openapi.yaml
       - name: Verificar (Checkstyle, testes e cobertura mínima de 80%)
         run: sh ./mvnw -B -ntp verify
       - name: Relatório de cobertura JaCoCo

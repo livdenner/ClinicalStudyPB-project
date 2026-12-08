@@ -406,6 +406,8 @@ No PowerShell, ambos devem responder `200`:
 
 Em bash, use `curl -f http://localhost:8080/v3/api-docs`. Se a conexão falhar, consulte `docker compose ps` e `docker compose logs backend`.
 
+O contrato estático é validado na CI pelo lint do Redocly e por um teste que o compara com o `/v3/api-docs`. Para rodar localmente, na raiz do repositório: `npx --yes @redocly/cli@2.88.0 lint backend/openapi.yaml`. O teste de aderência é `cd backend && ./mvnw test -Dtest='OpenApi*Test'` e requer Docker. Detalhes em [CONTRIBUTING](CONTRIBUTING.md#contrato-openapi-backendopenapiyaml).
+
 Autentique com as credenciais fictícias em `POST /api/auth/login` e use **Authorize** com o JWT retornado. As rotas usam `/api`. Consulte operações, permissões, controle de versão e regras de negócio no [resumo da API](backend/docs/release1-api.md), incluindo `GET/POST /api/studies/{studyId}/criteria` e a inclusão de participantes.
 
 ## Retirada de participantes na web (T22.3)

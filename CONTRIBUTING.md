@@ -45,6 +45,20 @@ cd backend
 ./mvnw verify   # Checkstyle + testes + cobertura mínima de 80%
 ```
 
+#### Contrato OpenAPI (`backend/openapi.yaml`)
+Toda mudança de rota passa por duas checagens, ambas no job **Backend** da CI (T27.6):
+
+- **Lint (Redocly CLI):** regras em [redocly.yaml](redocly.yaml). Erro de sintaxe ou de estrutura (referência quebrada, esquema inválido, parâmetro de caminho não declarado) falha a CI. Avisos só aparecem no log.
+- **Aderência ao Swagger** ([OpenApiContractIntegrationTest](backend/src/test/java/clinicalstudypb/support/OpenApiContractIntegrationTest.java), roda no `verify`): compara método HTTP e caminho de cada operação sob `/api` do `/v3/api-docs` com o `openapi.yaml`. Os nomes dos parâmetros de caminho não entram na comparação (`{id}` e `{studyId}` equivalem). O teste falha se a aplicação expõe uma rota fora do contrato ou se o contrato tem uma rota que a aplicação não expõe. Ao publicar o contrato de uma rota **antes** de implementá-la, inclua a operação em `PLANNED` nesse teste (ex.: `"POST /api/studies/{}/exemplo"`) e retire-a no PR que a implementa. O teste também falha se uma rota de `PLANNED` já estiver implementada.
+
+```bash
+# na raiz do repositório (Node 22)
+npx --yes @redocly/cli@2.88.0 lint backend/openapi.yaml
+
+cd backend
+./mvnw test -Dtest='OpenApi*Test'   # extração/divergência (sem Docker) + aderência (requer Docker)
+```
+
 ### Relatório de execução dos testes
 Cada execução da CI é registrada em [docs/test-ci](docs/test-ci/README.md) como um Markdown `AAAA-MM-DD_HH-mm_<commit>.md` (horário de America/Fortaleza), com **uma linha por teste**: suíte, teste, resultado, duração e origem (Backend · JUnit, Web · Vitest, Web E2E · Playwright, Mobile · Jest). Falhas, testes ignorados e instáveis (que passaram só depois de nova tentativa) também aparecem numa seção própria no início. Há um histórico por branch, cada um com um `README.md` de índice que aponta a última execução:
 
