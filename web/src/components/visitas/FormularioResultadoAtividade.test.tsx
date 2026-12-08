@@ -13,6 +13,7 @@ const atividade: AtividadeComResultado = {
 };
 const resultado: ResultadoAtividade = {
     activityId: 11,
+    activityName: atividade.name,
     visitId: 80,
     value: "Valor fictício",
     note: "Observação anterior",
