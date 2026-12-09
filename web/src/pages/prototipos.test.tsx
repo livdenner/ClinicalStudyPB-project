@@ -2,8 +2,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AuthProvider } from "../context/AuthContext";
-import { PrototipoBadge, PrototiposProvider } from "../context/PrototiposContext";
-import { RelatoriosPage } from "./relatorios/relatorios";
+import { PrototipoBadge } from "../context/PrototiposContext";
 import { VisitasPage } from "./visitas/visitas";
 import { AUTH_STORAGE_KEY } from "../services/auth";
 import {
@@ -17,9 +16,7 @@ import {
 function renderWithProviders(ui: React.ReactNode) {
     return render(
         <AuthProvider>
-            <PrototiposProvider>
-                <MemoryRouter>{ui}</MemoryRouter>
-            </PrototiposProvider>
+            <MemoryRouter>{ui}</MemoryRouter>
         </AuthProvider>
     );
 }
@@ -31,7 +28,7 @@ afterEach(() => {
     vi.restoreAllMocks();
 });
 
-describe("Relatórios de demonstração e visitas integradas (T7.2 / RF13)", () => {
+describe("Visitas integradas (RF13)", () => {
     beforeEach(() => {
         localStorage.clear();
         sessionStorage.clear();
@@ -90,15 +87,6 @@ describe("Relatórios de demonstração e visitas integradas (T7.2 / RF13)", () 
         expect(
             fetchMock.mock.calls.filter(([url]) => url === "/api/studies/10/visits")
         ).toHaveLength(1);
-    });
-
-    it("renderiza indicadores, funil de recrutamento e resumo por estudo em Relatórios", () => {
-        renderWithProviders(<RelatoriosPage />);
-
-        expect(screen.getByRole("heading", { name: "Relatórios (Protótipo)" })).toBeInTheDocument();
-        expect(screen.getByText("Funil de recrutamento")).toBeInTheDocument();
-        expect(screen.getByText("Situação das visitas")).toBeInTheDocument();
-        expect(screen.getByText("Resumo por estudo")).toBeInTheDocument();
     });
 });
 
