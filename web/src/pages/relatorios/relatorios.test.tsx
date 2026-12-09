@@ -5,6 +5,7 @@ import { respostaHttp, simularHttp } from "../../test/fixtures/agendamento";
 import { renderFluxo } from "../../test/fixtures/fluxos-web";
 import type { EstudoApi } from "../../types/estudo";
 import type { RelatorioEstudoApi } from "../../types/relatorio-estudo";
+import { formatarHorarioAgendamento } from "../../utils/agendamento";
 import { RelatoriosPage } from "./relatorios";
 
 const estudos = [
@@ -74,14 +75,13 @@ it("RF22: seleciona estudo e exibe indicadores reais", async () => {
         within(resumo).getByRole("heading", { name: "Visitas realizadas" }).parentElement
     ).toHaveTextContent("6");
     const geracao = screen.getByText(/Gerado em/);
-    const horarioGeracao = new Intl.DateTimeFormat("pt-BR", {
-        dateStyle: "short",
-        timeStyle: "short",
-    }).format(new Date(relatorio.generatedAt));
+    const horarioGeracao = formatarHorarioAgendamento(relatorio.generatedAt);
     expect(geracao).toBeVisible();
     expect(geracao).toHaveAttribute("datetime", relatorio.generatedAt);
     expect(geracao).toHaveTextContent(`Gerado em ${horarioGeracao}`);
     expect(http).toHaveBeenCalledWith("/api/studies/10/report", expect.anything());
+    const chamadaRelatorio = http.mock.calls.find(([url]) => url === "/api/studies/10/report");
+    expect(chamadaRelatorio?.[1]?.signal).toBeInstanceOf(AbortSignal);
 });
 
 it("RF22: valida período inválido sem consultar novamente", async () => {
@@ -100,6 +100,26 @@ it("RF22: valida período inválido sem consultar novamente", async () => {
             chamadasAntes
         )
     );
+});
+
+it("RF22: limpar o período final com início preenchido consulta novamente", async () => {
+    const http = abrirRelatorio({
+        ["GET /api/studies/10/report"]: respostaHttp(relatorio),
+        ["GET /api/studies/10/report?startDate=2026-02-01"]: respostaHttp(relatorio),
+        ["GET /api/studies/10/report?startDate=2026-02-01&endDate=2026-12-01"]:
+            respostaHttp(relatorio),
+    });
+    await selecionarEstudo();
+    await screen.findByRole("region", { name: "Resumo do estudo" });
+    fireEvent.change(screen.getByLabelText("Período inicial"), { target: { value: "2026-02-01" } });
+    await waitFor(() => expect(http).toHaveBeenCalledTimes(3));
+    fireEvent.change(screen.getByLabelText("Período final"), { target: { value: "2026-12-01" } });
+    await waitFor(() => expect(http).toHaveBeenCalledTimes(4));
+
+    fireEvent.change(screen.getByLabelText("Período final"), { target: { value: "" } });
+
+    await waitFor(() => expect(http).toHaveBeenCalledTimes(5));
+    expect(http.mock.calls[4][0]).toBe("/api/studies/10/report?startDate=2026-02-01");
 });
 
 it("RF22: exporta CSV com filtros e mostra toast de sucesso", async () => {
@@ -134,6 +154,20 @@ it("RF22: exporta CSV com filtros e mostra toast de sucesso", async () => {
     ).toBe(true);
 });
 
+it("RF22: mostra erro de exportação sem ocultar o relatório carregado", async () => {
+    abrirRelatorio({
+        ["GET /api/studies/10/report"]: respostaHttp(relatorio),
+        ["GET /api/studies/10/report.csv"]: respostaHttp({ detail: "CSV indisponível" }, 500),
+    });
+    await selecionarEstudo();
+    await screen.findByRole("region", { name: "Resumo do estudo" });
+    fireEvent.click(screen.getByRole("button", { name: /Exportar CSV/ }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("CSV indisponível");
+    expect(screen.getByRole("region", { name: "Resumo do estudo" })).toBeVisible();
+    expect(screen.getByRole("region", { name: "Resumo do relatório" })).toBeVisible();
+});
+
 it("RF22: orienta quando o estudo não tem dados", async () => {
     const vazio = {
         ...relatorio,
@@ -159,6 +193,7 @@ it("RF22: trata erro do relatório e permite tentar novamente", async () => {
     });
     await selecionarEstudo();
     expect(await screen.findByRole("alert")).toHaveTextContent("Falha");
+    expect(screen.queryByText(/Consultando/)).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Tentar novamente" }));
     expect(await screen.findByRole("region", { name: "Resumo do estudo" })).toBeVisible();
     expect(http.mock.calls.filter(([url]) => String(url).includes("/report")).length).toBe(2);
