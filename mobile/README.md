@@ -200,7 +200,7 @@ docker compose down -v
 docker compose up -d --build
 ```
 
-Aguarde o backend iniciar (`/v3/api-docs` retornar `200`) e execute novamente os comandos de carga das 4 seeds da seção [1. Subir o backend e carregar as seeds fictícias](#1-subir-o-backend-e-carregar-as-seeds-fictícias). Não registre senhas, códigos de ativação, JWTs ou dados reais em capturas ou logs.
+Aguarde o backend iniciar (`/v3/api-docs` retornar `200`) e execute novamente os comandos de carga das cinco seeds da seção [1. Subir o backend e carregar as seeds fictícias](#1-subir-o-backend-e-carregar-as-seeds-fictícias). Não registre senhas, códigos de ativação, JWTs ou dados reais em capturas ou logs.
 
 ---
 
