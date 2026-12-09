@@ -1,0 +1,14 @@
+# Lint do contrato estático backend/openapi.yaml com o Redocly CLI (T27.6).
+# Erros de sintaxe ou de estrutura (referência quebrada, esquema inválido, parâmetro de caminho
+# não declarado etc.) fazem a CI falhar; avisos só aparecem no log.
+# Local, na raiz do repositório: npx --yes @redocly/cli@2.88.0 lint backend/openapi.yaml
+extends:
+  - recommended
+
+rules:
+  # Convenções de documentação que o contrato não adota; não indicam quebra estrutural.
+  operation-operationId: off
+  tag-description: off
+  info-license: off
+  # Mantido como aviso: a rota descontinuada PUT .../consent (T17.1) só responde 401/403.
+  operation-2xx-response: warn
