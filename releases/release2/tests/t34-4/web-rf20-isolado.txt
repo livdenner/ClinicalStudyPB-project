@@ -1,0 +1,338 @@
+
+ RUN  v5.0.5 <worktree>/web
+
+ ❯ src/pages/recrutamento/recrutamento.rf20.test.tsx (1 test | 1 failed) 1813ms
+   × RF20 / T29.7: recrutamento destaca pedido do app e atualiza conclusão sem liberar vaga 1791ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/pages/recrutamento/recrutamento.rf20.test.tsx > RF20 / T29.7: recrutamento destaca pedido do app e atualiza conclusão sem liberar vaga
+TestingLibraryElementError: Unable to find role="button" and name "Efetivar retirada: Pessoa fictícia RF20"
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <section
+      aria-labelledby="recrutamento-heading"
+      class="flex flex-col gap-6"
+    >
+      <header
+        class="flex items-center justify-between gap-5 max-[760px]:flex-col max-[760px]:items-start"
+      >
+        <div>
+          <h1
+            class="text-[28px] font-bold tracking-tight text-[var(--color-title)]"
+            id="recrutamento-heading"
+          >
+            Candidatos e recrutamento
+          </h1>
+          <p
+            class="mt-2 text-sm text-[var(--color-muted)]"
+          >
+            Acompanhe a situação dos candidatos. O consentimento é decidido pelo próprio candidato no aplicativo; atualize a lista para consultar mudanças.
+          </p>
+        </div>
+        <div
+          class="flex flex-wrap items-center gap-3"
+        >
+          <button
+            class="btn btn-secondary"
+            disabled=""
+            type="button"
+          >
+            Atualizar lista
+          </button>
+          <button
+            class="btn button--create"
+            type="button"
+          >
+            <svg
+              aria-hidden="true"
+              class="lucide lucide-plus"
+              fill="none"
+              height="18"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+              width="18"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="M5 12h14"
+              />
+              <path
+                d="M12 5v14"
+              />
+            </svg>
+            Novo candidato
+          </button>
+        </div>
+      </header>
+      <section
+        aria-label="Seleção de estudo e filtros"
+        class="flex flex-col gap-4 rounded-xl border border-[var(--color-border)] bg-white p-5"
+      >
+        <div
+          class="flex flex-wrap items-end justify-between gap-4"
+        >
+          <div
+            class="flex min-w-0 basis-full flex-1 flex-col min-[761px]:basis-[260px] gap-1.5"
+          >
+            <label
+              class="text-sm font-medium text-[var(--color-title)]"
+              for="seletor-estudo-candidatos"
+            >
+              Estudo clínico
+            </label>
+            <select
+              aria-label="Estudo clínico"
+              class="h-10 w-full min-w-0 rounded-lg border border-[var(--color-border)] bg-white px-3 text-sm text-[var(--color-text)] focus-visible:outline-2 focus-visible:outline-[var(--color-primary)] disabled:opacity-60"
+              id="seletor-estudo-candidatos"
+            >
+              <option
+                value="3"
+              >
+                Estudo fictício RF20
+              </option>
+            </select>
+          </div>
+          <div
+            class="flex items-center gap-2"
+          >
+            <span
+              class="text-xs font-medium text-[var(--color-muted)]"
+            >
+              Estado do estudo:
+            </span>
+            <span
+              class="chip chip--default chip--md chip--soft whitespace-nowrap font-semibold bg-[var(--color-study-recruitment-soft)] text-[var(--color-study-recruitment)]"
+              data-slot="chip"
+            >
+              <span
+                class="chip__label"
+                data-slot="chip-label"
+              >
+                <span
+                  class="inline-flex items-center gap-1.5"
+                >
+                  <svg
+                    aria-hidden="true"
+                    class="lucide lucide-user-plus"
+                    fill="none"
+                    height="13"
+                    stroke="currentColor"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    viewBox="0 0 24 24"
+                    width="13"
+                    xmlns="http://www.w3.org/2000/svg"
+                  >
+                    <path
+                      d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"
+                    />
+                    <circle
+                      cx="9"
+                      cy="7"
+                      r="4"
+                    />
+                    <line
+                      x1="19"
+                      x2="19"
+                      y1="8"
+                      y2="14"
+                    />
+                    <line
+                      x1="22"
+                      x2="16"
+                      y1="11"
+                      y2="11"
+                    />
+                  </svg>
+                  Recrutamento
+                </span>
+              </span>
+            </span>
+          </div>
+          <div
+            class="relative min-w-0 basis-full flex-1 min-[761px]:basis-[240px]"
+          >
+            <svg
+              aria-hidden="true"
+             ...
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <section
+      aria-labelledby="recrutamento-heading"
+      class="flex flex-col gap-6"
+    >
+      <header
+        class="flex items-center justify-between gap-5 max-[760px]:flex-col max-[760px]:items-start"
+      >
+        <div>
+          <h1
+            class="text-[28px] font-bold tracking-tight text-[var(--color-title)]"
+            id="recrutamento-heading"
+          >
+            Candidatos e recrutamento
+          </h1>
+          <p
+            class="mt-2 text-sm text-[var(--color-muted)]"
+          >
+            Acompanhe a situação dos candidatos. O consentimento é decidido pelo próprio candidato no aplicativo; atualize a lista para consultar mudanças.
+          </p>
+        </div>
+        <div
+          class="flex flex-wrap items-center gap-3"
+        >
+          <button
+            class="btn btn-secondary"
+            disabled=""
+            type="button"
+          >
+            Atualizar lista
+          </button>
+          <button
+            class="btn button--create"
+            type="button"
+          >
+            <svg
+              aria-hidden="true"
+              class="lucide lucide-plus"
+              fill="none"
+              height="18"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+              width="18"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="M5 12h14"
+              />
+              <path
+                d="M12 5v14"
+              />
+            </svg>
+            Novo candidato
+          </button>
+        </div>
+      </header>
+      <section
+        aria-label="Seleção de estudo e filtros"
+        class="flex flex-col gap-4 rounded-xl border border-[var(--color-border)] bg-white p-5"
+      >
+        <div
+          class="flex flex-wrap items-end justify-between gap-4"
+        >
+          <div
+            class="flex min-w-0 basis-full flex-1 flex-col min-[761px]:basis-[260px] gap-1.5"
+          >
+            <label
+              class="text-sm font-medium text-[var(--color-title)]"
+              for="seletor-estudo-candidatos"
+            >
+              Estudo clínico
+            </label>
+            <select
+              aria-label="Estudo clínico"
+              class="h-10 w-full min-w-0 rounded-lg border border-[var(--color-border)] bg-white px-3 text-sm text-[var(--color-text)] focus-visible:outline-2 focus-visible:outline-[var(--color-primary)] disabled:opacity-60"
+              id="seletor-estudo-candidatos"
+            >
+              <option
+                value="3"
+              >
+                Estudo fictício RF20
+              </option>
+            </select>
+          </div>
+          <div
+            class="flex items-center gap-2"
+          >
+            <span
+              class="text-xs font-medium text-[var(--color-muted)]"
+            >
+              Estado do estudo:
+            </span>
+            <span
+              class="chip chip--default chip--md chip--soft whitespace-nowrap font-semibold bg-[var(--color-study-recruitment-soft)] text-[var(--color-study-recruitment)]"
+              data-slot="chip"
+            >
+              <span
+                class="chip__label"
+                data-slot="chip-label"
+              >
+                <span
+                  class="inline-flex items-center gap-1.5"
+                >
+                  <svg
+                    aria-hidden="true"
+                    class="lucide lucide-user-plus"
+                    fill="none"
+                    height="13"
+                    stroke="currentColor"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    viewBox="0 0 24 24"
+                    width="13"
+                    xmlns="http://www.w3.org/2000/svg"
+                  >
+                    <path
+                      d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"
+                    />
+                    <circle
+                      cx="9"
+                      cy="7"
+                      r="4"
+                    />
+                    <line
+                      x1="19"
+                      x2="19"
+                      y1="8"
+                      y2="14"
+                    />
+                    <line
+                      x1="22"
+                      x2="16"
+                      y1="11"
+                      y2="11"
+                    />
+                  </svg>
+                  Recrutamento
+                </span>
+              </span>
+            </span>
+          </div>
+          <div
+            class="relative min-w-0 basis-full flex-1 min-[761px]:basis-[240px]"
+          >
+            <svg
+              aria-hidden="true"
+             ...
+ ❯ waitForWrapper node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ src/pages/recrutamento/recrutamento.rf20.test.tsx:43:35
+     41|     });
+     42|     renderFluxo(<RecrutamentoPage />, "COORDINATOR", "/recrutamento");
+     43|     const efetivar = await screen.findByRole("button", {
+       |                                   ^
+     44|         name: `Efetivar retirada: ${participanteRF20.candidateName}`,
+     45|     });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed (1)
+   Start at  01:43:29
+   Duration  31.63s (import 57%, environment 23%, transform 11%, tests 6%, setup 3%)
+
+JSON report written to <worktree>/web/test-reports/vitest.json
+exit=1
