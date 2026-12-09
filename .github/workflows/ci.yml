@@ -1,10 +1,14 @@
 name: CI
 
+# O paths-ignore cobre pushes e PRs que só mexem em docs/test-ci/. No pull_request ele olha o diff
+# inteiro do PR; o commit do bot num PR com código é tratado pelo job `decidir` (T27.5).
 on:
   pull_request:
     branches: [development, main]
+    paths-ignore: ['docs/test-ci/**']
   push:
     branches: [development, main]
+    paths-ignore: ['docs/test-ci/**']
 
 concurrency:
   # PRs cancelam a execução anterior do mesmo PR. Pushes (cada integração na development
@@ -16,8 +20,30 @@ permissions:
   contents: read
 
 jobs:
+  decidir:
+    name: Decidir se a CI completa é necessária
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      executar: ${{ steps.decisao.outputs.executar }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - id: decisao
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/ci/decidir-execucao.mjs
+
+  # Nos jobs seguintes, `!= 'false'` faz a CI rodar também se `decidir` falhar.
   backend:
     name: Backend (Maven, Checkstyle, JUnit, JaCoCo)
+    needs: decidir
+    if: ${{ !cancelled() && needs.decidir.outputs.executar != 'false' }}
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -55,6 +81,8 @@ jobs:
 
   web:
     name: Web (ESLint, Vitest, build)
+    needs: decidir
+    if: ${{ !cancelled() && needs.decidir.outputs.executar != 'false' }}
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -88,7 +116,9 @@ jobs:
 
   e2e:
     name: E2E Web (Playwright)
-    # O E2E roda em todos os PRs e pushes para a development e a main (os gatilhos do workflow).
+    needs: decidir
+    if: ${{ !cancelled() && needs.decidir.outputs.executar != 'false' }}
+    # Roda sempre que a CI completa é necessária, nos PRs e pushes para a development e a main.
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -130,6 +160,8 @@ jobs:
 
   mobile:
     name: Mobile (Jest)
+    needs: decidir
+    if: ${{ !cancelled() && needs.decidir.outputs.executar != 'false' }}
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -169,8 +201,8 @@ jobs:
   relatorio-testes:
     name: Relatório de execução dos testes
     # Roda mesmo com falhas nos outros jobs: o relatório também registra as falhas.
-    needs: [backend, web, e2e, mobile]
-    if: ${{ !cancelled() }}
+    needs: [decidir, backend, web, e2e, mobile]
+    if: ${{ !cancelled() && needs.decidir.outputs.executar != 'false' }}
     runs-on: ubuntu-latest
     env:
       SAIDA: docs/test-ci/${{ github.event_name == 'push' && github.ref_name || format('pull-requests/{0}', github.event.pull_request.number) }}
@@ -181,6 +213,8 @@ jobs:
           node-version: "22"
       - name: Testar o gerador do relatório
         run: node --test scripts/relatorio-testes/gerar.test.mjs
+      - name: Testar a decisão da CI
+        run: node --test scripts/ci/decidir-execucao.test.mjs
       - name: Baixar os resultados dos jobs
         uses: actions/download-artifact@v4
         continue-on-error: true

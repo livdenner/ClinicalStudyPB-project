@@ -84,7 +84,7 @@ git clone https://github.com/livdenner/ClinicalStudyPB-project.git
 cd ClinicalStudyPB-project
 ```
 
-No Windows, o Git costuma vir com `core.autocrlf=true` e converte os arquivos para CRLF; como o Prettier do projeto exige LF, `npm run format:check` falharia em todos os arquivos. Clone com `git clone -c core.autocrlf=false https://github.com/livdenner/ClinicalStudyPB-project.git` para manter os finais de linha do repositório. O `clone` traz a `main`, que contém a última versão publicada; para validar o desenvolvimento em curso, use `git checkout development`.
+O `.gitattributes` mantém os arquivos em LF, como o Prettier exige, mesmo com `core.autocrlf=true` no Windows. Enquanto a `main` não receber essa mudança, clone com `git clone -c core.autocrlf=false https://github.com/livdenner/ClinicalStudyPB-project.git`. Em um clone antigo com arquivos em CRLF e sem alterações pendentes, depois de atualizar a branch, rode `git rm -rq --cached .` e `git reset --hard`. O `clone` traz a `main`, que contém a última versão publicada; para validar o desenvolvimento em curso, use `git checkout development`.
 
 Execute os comandos na pasta indicada. Siga a ordem: banco/backend, carga fictícia, Swagger, web e mobile. O `npm test` da raiz não executa os testes das três aplicações. O `.env` é local; não copie bancos, `node_modules` ou `.env` de outra instalação para validar uma instalação limpa.
 
