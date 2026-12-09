@@ -9,33 +9,15 @@ env:
   EMAIL: participante@clinicalstudypb.test
   PASSWORD: Demo@Clinical2026
 ---
-# Sem sessão salva: o app sempre começa pelo login.
-- launchApp:
-    clearState: true
-# No emulador da CI, o launcher do Android às vezes trava e abre um diálogo
-# "isn't responding" por cima do app. Se aparecer, espera e segue.
+# Sem sessão salva (clearState): o app sempre começa pelo login. O subfluxo de login (T34.3)
+# também trata as falhas de abertura do emulador da CI. Depois do login, a saudação usa o
+# primeiro nome de "Participante Demo".
 - runFlow:
-    when:
-      visible: ".*isn't responding.*"
-    commands:
-      - tapOn: "Wait"
-- extendedWaitUntil:
-    visible: "Entre com suas credenciais institucionais para acessar o sistema."
-    timeout: 30000
-
-- tapOn:
-    id: "login-email"
-- inputText: ${EMAIL}
-- tapOn:
-    id: "login-password"
-- inputText: ${PASSWORD}
-- hideKeyboard
-- tapOn: "Entrar"
-
-# Início autenticado: saudação com o primeiro nome de "Participante Demo".
-- extendedWaitUntil:
-    visible: "Olá, Participante!"
-    timeout: 20000
+    file: subflows/login.yaml
+    env:
+      EMAIL: ${EMAIL}
+      PASSWORD: ${PASSWORD}
+      GREETING: "Olá, Participante!"
 - assertVisible: ${EMAIL}
 
 - scrollUntilVisible:

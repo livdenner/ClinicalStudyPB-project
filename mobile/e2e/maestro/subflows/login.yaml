@@ -4,18 +4,24 @@
 # Parâmetros (env do runFlow): EMAIL, PASSWORD e GREETING (saudação da tela inicial).
 appId: dev.clinicalstudypb.mobile
 ---
-- launchApp:
-    clearState: true
-# No emulador da CI, o launcher do Android às vezes trava e abre um diálogo
-# "isn't responding" por cima do app. Se aparecer, espera e segue.
-- runFlow:
-    when:
-      visible: ".*isn't responding.*"
+# No emulador da CI, o clearState às vezes mata o processo que o Android acabou de reabrir e o
+# app fica parado na splash, sem voltar a abrir. Por isso a abertura se repete (até 2 vezes a
+# mais) quando a tela de login não aparece em 30 s.
+- retry:
+    maxRetries: 2
     commands:
-      - tapOn: "Wait"
-- extendedWaitUntil:
-    visible: "Entre com suas credenciais institucionais para acessar o sistema."
-    timeout: 30000
+      - launchApp:
+          clearState: true
+      # O launcher do Android às vezes trava e abre um diálogo "isn't responding" por cima do
+      # app. Se aparecer, espera e segue.
+      - runFlow:
+          when:
+            visible: ".*isn't responding.*"
+          commands:
+            - tapOn: "Wait"
+      - extendedWaitUntil:
+          visible: "Entre com suas credenciais institucionais para acessar o sistema."
+          timeout: 30000
 
 - tapOn:
     id: "login-email"

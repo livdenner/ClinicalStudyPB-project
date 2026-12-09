@@ -233,7 +233,7 @@ Os avisos são [GHSA-86w9-cpqp-85rv](https://github.com/advisories/GHSA-86w9-cpq
 
 ## Testes E2E (Maestro)
 
-O fluxo [`e2e/maestro/login-proximas-visitas.yaml`](e2e/maestro/login-proximas-visitas.yaml) (`E2E-MOB-01`, RF02 e RF18) executa o APK de release no emulador Android contra o backend e o PostgreSQL reais da stack isolada [`../compose.e2e.yaml`](../compose.e2e.yaml) (porta `18080`, banco descartável em memória com a seed padrão). O teste entra com `participante@clinicalstudypb.test`, confere a saudação inicial, abre **Ver visitas** e valida **Acompanhamento de 3 meses** em **Próximas** e **Avaliação inicial** em **Histórico**, salvando capturas de cada aba. Rastreabilidade e resultados completos: [`docs/tests/rastreabilidade-e2e-mobile.md`](../docs/tests/rastreabilidade-e2e-mobile.md).
+O fluxo [`e2e/maestro/login-proximas-visitas.yaml`](e2e/maestro/login-proximas-visitas.yaml) (`E2E-MOB-01`, RF02 e RF18) executa o APK de release no emulador Android contra o backend e o PostgreSQL reais da stack isolada [`../compose.e2e.yaml`](../compose.e2e.yaml) (porta `18080`, banco descartável em memória com a seed padrão). O teste entra com `participante@clinicalstudypb.test`, confere a saudação inicial, abre **Ver visitas** e valida **Acompanhamento de 3 meses** em **Próximas** e **Avaliação inicial** em **Histórico**, salvando capturas de cada aba. A T34.3 acrescentou na mesma pasta os fluxos de RF19 e RF20 (`E2E-MOB-02` a `E2E-MOB-05`): confirmação de presença, pedido de reagendamento e solicitação de retirada, com as contas da seed da Sprint 4. Cenários, contas e resultados: [`docs/tests/rastreabilidade-e2e-mobile.md`](../docs/tests/rastreabilidade-e2e-mobile.md).
 
 ### Decisão de ferramenta: Maestro
 
@@ -272,7 +272,7 @@ Pré-requisitos: Android Studio com um emulador (API 34, `x86_64`), JDK 17, Dock
 
    `CLINICALSTUDYPB_E2E=1` ativa o plugin [`plugins/withE2eCleartextTraffic.js`](plugins/withE2eCleartextTraffic.js), que libera HTTP sem TLS no Android apenas nesse build; um APK de release comum bloqueia HTTP sem HTTPS. Caso volte a gerar um build nativo comum depois do E2E, rode `expo prebuild --clean` sem `CLINICALSTUDYPB_E2E=1` (ou apague `mobile/android/`) para não manter `usesCleartextTraffic="true"` no manifesto local. Além disso, o `prebuild` pode reescrever os scripts `android` e `ios` do `package.json`: desfaça essa alteração antes de commitar (`git checkout package.json`).
 
-3. Execute o fluxo Maestro (na pasta `mobile/`):
+3. Execute os fluxos Maestro (na pasta `mobile/`):
 
    ```powershell
    npm.cmd run test:e2e
@@ -293,7 +293,7 @@ Pré-requisitos: Android Studio com um emulador (API 34, `x86_64`), JDK 17, Dock
    docker compose -f compose.e2e.yaml down
    ```
 
-A seed é repetível e `login-proximas-visitas.yaml` apenas lê dados (usando `clearState: true`), podendo ser executado novamente sem recriar o banco.
+`E2E-MOB-02` (confirmação de presença e pedido de reagendamento) e `E2E-MOB-04` (solicitação de retirada) gravam dados e falham se forem repetidos no mesmo banco, porque a presença já estará confirmada e os pedidos já existirão. Antes de rodar a suíte de novo, recrie a stack de E2E: o banco fica em memória, então basta o passo 4 seguido do passo 1. Os demais fluxos só leem dados.
 
 ### Na CI
 
