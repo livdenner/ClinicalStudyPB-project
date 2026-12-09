@@ -1,0 +1,41 @@
+# E2E-MOB-05 (T34.3): solicitação de retirada pendente vinda da seed (RF17, RF20).
+#
+# Conta retirada@clinicalstudypb.test (Paulo Sérgio Nunes), criada por seed_demo_sprint4.sql
+# (T34.1) com a solicitação de 03/12/2026 ainda pendente. O fluxo só lê dados. Os horários
+# não são conferidos porque o emulador da CI usa UTC.
+appId: dev.clinicalstudypb.mobile
+name: Solicitação de retirada pendente
+env:
+  EMAIL: retirada@clinicalstudypb.test
+  PASSWORD: Demo@Clinical2026
+---
+- runFlow:
+    file: subflows/login.yaml
+    env:
+      EMAIL: ${EMAIL}
+      PASSWORD: ${PASSWORD}
+      GREETING: "Olá, Paulo!"
+
+- scrollUntilVisible:
+    element: "Ver estudos"
+- tapOn: "Ver estudos"
+- extendedWaitUntil:
+    visible: "Solicitação de retirada em andamento"
+    timeout: 20000
+- takeScreenshot: rf20-lista-pedido-seed
+- tapOn: ".*Controle glicêmico no diabetes tipo 2.*"
+- extendedWaitUntil:
+    visible: "Sobre o estudo"
+    timeout: 20000
+
+# Aviso com a data e o motivo da seed; a participação continua ativa.
+- assertVisible: "Solicitação de retirada em andamento.*"
+- assertVisible: "Solicitada em: 03/12/2026 .*"
+- assertVisible: "Motivo informado: Não consigo mais conciliar as visitas com o novo horário de trabalho."
+- assertVisible: "Participação ativa"
+- takeScreenshot: rf20-detalhe-pedido-seed
+
+# Sem botão para um novo pedido.
+- scrollUntilVisible:
+    element: "Visitas previstas"
+- assertNotVisible: "Solicitar retirada do estudo"

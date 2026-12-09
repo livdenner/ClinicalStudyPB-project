@@ -1,0 +1,77 @@
+# E2E-MOB-04 (T34.3): solicitação de retirada voluntária (RF02, RF17, RF20).
+#
+# Conta participante@clinicalstudypb.test, com participação ativa no estudo "Controle glicêmico
+# no diabetes tipo 2" e sem solicitação de retirada. A participação continua ativa até a
+# coordenação efetivar a saída, então os fluxos de visitas da mesma conta seguem válidos em
+# qualquer ordem. O fluxo grava dados: para repetir na máquina local, recrie a stack de
+# compose.e2e.yaml antes.
+appId: dev.clinicalstudypb.mobile
+name: Solicitação de retirada voluntária
+env:
+  EMAIL: participante@clinicalstudypb.test
+  PASSWORD: Demo@Clinical2026
+  REASON: Nova rotina de trabalho
+---
+- runFlow:
+    file: subflows/login.yaml
+    env:
+      EMAIL: ${EMAIL}
+      PASSWORD: ${PASSWORD}
+      GREETING: "Olá, Participante!"
+
+# Lista de estudos (RF17).
+- scrollUntilVisible:
+    element: "Ver estudos"
+- tapOn: "Ver estudos"
+- extendedWaitUntil:
+    visible: ".*Controle glicêmico no diabetes tipo 2.*"
+    timeout: 20000
+- assertNotVisible: "Solicitação de retirada em andamento"
+- tapOn: ".*Controle glicêmico no diabetes tipo 2.*"
+- extendedWaitUntil:
+    visible: "Sobre o estudo"
+    timeout: 20000
+- assertVisible: "Participação ativa"
+
+# Formulário e confirmação da retirada (RF20).
+- scrollUntilVisible:
+    element: "Solicitar retirada do estudo"
+- takeScreenshot: rf20-detalhe-estudo
+- tapOn: "Solicitar retirada do estudo"
+- extendedWaitUntil:
+    visible:
+      id: "withdrawal-reason"
+    timeout: 10000
+- tapOn:
+    id: "withdrawal-reason"
+- inputText: ${REASON}
+- hideKeyboard
+- scrollUntilVisible:
+    element: "Continuar"
+- tapOn: "Continuar"
+- extendedWaitUntil:
+    visible: "Confirmar a solicitação de retirada?"
+    timeout: 10000
+- takeScreenshot: rf20-confirmar-retirada
+- tapOn: "Solicitar retirada"
+- extendedWaitUntil:
+    notVisible: "Confirmar a solicitação de retirada?"
+    timeout: 20000
+
+# Pedido pendente no topo do detalhe; a participação continua ativa.
+- scrollUntilVisible:
+    element: "Participação ativa"
+    direction: UP
+- assertVisible: "Solicitação de retirada em andamento.*"
+- assertVisible: "Motivo informado: ${REASON}"
+- takeScreenshot: rf20-retirada-pendente
+- scrollUntilVisible:
+    element: "Visitas previstas"
+- assertNotVisible: "Solicitar retirada do estudo"
+
+# Lista: o card do estudo indica a solicitação em andamento.
+- back
+- extendedWaitUntil:
+    visible: "Solicitação de retirada em andamento"
+    timeout: 20000
+- takeScreenshot: rf20-lista-retirada-pendente

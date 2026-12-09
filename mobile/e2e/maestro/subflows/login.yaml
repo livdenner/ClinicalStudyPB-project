@@ -1,0 +1,31 @@
+# Subfluxo (T34.3): abre o app sem sessão e entra com a conta informada.
+#
+# Fica em subflows/ porque o Maestro só roda como teste os fluxos da raiz de e2e/maestro.
+# Parâmetros (env do runFlow): EMAIL, PASSWORD e GREETING (saudação da tela inicial).
+appId: dev.clinicalstudypb.mobile
+---
+- launchApp:
+    clearState: true
+# No emulador da CI, o launcher do Android às vezes trava e abre um diálogo
+# "isn't responding" por cima do app. Se aparecer, espera e segue.
+- runFlow:
+    when:
+      visible: ".*isn't responding.*"
+    commands:
+      - tapOn: "Wait"
+- extendedWaitUntil:
+    visible: "Entre com suas credenciais institucionais para acessar o sistema."
+    timeout: 30000
+
+- tapOn:
+    id: "login-email"
+- inputText: ${EMAIL}
+- tapOn:
+    id: "login-password"
+- inputText: ${PASSWORD}
+- hideKeyboard
+- tapOn: "Entrar"
+
+- extendedWaitUntil:
+    visible: ${GREETING}
+    timeout: 20000
