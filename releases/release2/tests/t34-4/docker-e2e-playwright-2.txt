@@ -1,0 +1,49 @@
+
+> test:e2e
+> playwright test --workers=1 --reporter=line
+
+[WebServer] [plugin builtin:vite-reporter] 
+[WebServer] (!) Some chunks are larger than 500 kB after minification. Consider:
+[WebServer] - Using dynamic import() to code-split the application
+[WebServer] - Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+[WebServer] - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+
+
+Running 35 tests using 1 worker
+
+[1/35] [chromium] › e2e\auth\login.spec.ts:6:5 › login › CA-02.1: pesquisador entra com credenciais válidas e vai para estudos
+[2/35] [chromium] › e2e\auth\login.spec.ts:12:5 › login › CA-02.2: senha errada mostra mensagem genérica e mantém na tela de login
+[3/35] [chromium] › e2e\auth\login.spec.ts:22:5 › login › CA-02.2: e-mail inexistente mostra a mesma mensagem genérica
+[4/35] [chromium] › e2e\auth\login.spec.ts:30:5 › login › rota protegida sem sessão redireciona para o login
+[5/35] [chromium] › e2e\auth\tab-session.spec.ts:22:1 › T24.5 — Perfis por aba: login e logout não substituem a outra sessão no mesmo contexto
+[6/35] [chromium] › e2e\auth\tab-session.spec.ts:67:1 › T24.5 — Expiração por aba: o redirecionamento preserva a outra sessão
+[7/35] [chromium] › e2e\auth\tab-session.spec.ts:99:1 › T24.5 — Perfis distintos: dois contextos continuam operando após logout em um deles
+[8/35] [chromium] › e2e\flows\full-recruitment.spec.ts:227:5 › fluxo completo de recrutamento › protocolo, candidato, elegibilidade, aceite do candidato e inclusão
+[9/35] [chromium] › e2e\flows\full-recruitment.spec.ts:289:5 › fluxo completo de recrutamento › recusa do candidato impede a inclusão
+[10/35] [chromium] › e2e\flows\reference-flow.spec.ts:70:5 › fluxo de referência: incluir, agendar e registrar desfecho › coordenador inclui o participante, agenda a visita e registra que foi realizada
+[11/35] [chromium] › e2e\flows\reference-flow.spec.ts:151:5 › fluxo de referência: incluir, agendar e registrar desfecho › agendar a mesma visita duas vezes mostra o erro da API
+[12/35] [chromium] › e2e\layout\cards-layout.spec.ts:125:5 › T24.3: estudos com nomes curtos e extensos ficam alinhados em 1366px
+[13/35] [chromium] › e2e\layout\cards-layout.spec.ts:144:5 › T24.3: candidatos e participantes ficam alinhados em 1366px
+[14/35] [chromium] › e2e\layout\cards-layout.spec.ts:188:5 › T24.3: aba de participantes adapta a listagem em 1366px
+[15/35] [chromium] › e2e\layout\cards-layout.spec.ts:125:5 › T24.3: estudos com nomes curtos e extensos ficam alinhados em 375px
+[16/35] [chromium] › e2e\layout\cards-layout.spec.ts:144:5 › T24.3: candidatos e participantes ficam alinhados em 375px
+[17/35] [chromium] › e2e\layout\cards-layout.spec.ts:188:5 › T24.3: aba de participantes adapta a listagem em 375px
+[18/35] [chromium] › e2e\participants\withdrawal.spec.ts:49:5 › T22.3: registra retirada em recrutamento sem liberar vaga (1366px)
+[19/35] [chromium] › e2e\participants\withdrawal.spec.ts:49:5 › T22.3: registra retirada em recrutamento sem liberar vaga (375px)
+[20/35] [chromium] › e2e\participants\withdrawal.spec.ts:49:5 › T22.3: registra retirada em participantes do estudo sem liberar vaga (1366px)
+[21/35] [chromium] › e2e\participants\withdrawal.spec.ts:49:5 › T22.3: registra retirada em participantes do estudo sem liberar vaga (375px)
+[22/35] [chromium] › e2e\smoke.spec.ts:3:1 › a aplicação carrega e leva o visitante à tela de login
+[23/35] [chromium] › e2e\sprint4\rf19-reschedule-request.spec.ts:58:5 › RF19: solicitação de reagendamento de visita › o pedido do participante chega pendente ao coordenador sem alterar a visita
+[24/35] [chromium] › e2e\sprint4\rf19-reschedule-request.spec.ts:81:5 › RF19: solicitação de reagendamento de visita › coordenador aceita o reagendamento na web
+[25/35] [chromium] › e2e\sprint4\rf19-reschedule-request.spec.ts:114:5 › RF19: solicitação de reagendamento de visita › coordenador recusa o reagendamento na web
+[26/35] [chromium] › e2e\sprint4\rf20-withdrawal-request.spec.ts:40:5 › RF20: retirada voluntária solicitada pelo participante › coordenador efetiva a solicitação na web e as visitas futuras são canceladas
+[27/35] [chromium] › e2e\sprint4\rf21-dashboard.spec.ts:33:5 › RF21: painel de acompanhamento › o painel filtrado reflete o estudo criado no banco real
+[28/35] [chromium] › e2e\sprint4\rf21-dashboard.spec.ts:68:5 › RF21: painel de acompanhamento › o Administrador não acessa o painel pela API
+[29/35] [chromium] › e2e\sprint4\rf21-dashboard.spec.ts:76:5 › RF21: painel de acompanhamento › coordenador vê na web as métricas reais do estudo
+[30/35] [chromium] › e2e\sprint4\rf21-dashboard.spec.ts:123:5 › RF21: painel de acompanhamento › o Administrador é bloqueado no /dashboard da web
+[31/35] [chromium] › e2e\sprint4\rf22-report.spec.ts:58:5 › RF22: relatório do estudo e exportação CSV › a API gera o relatório e o CSV do estudo e bloqueia o Administrador
+[32/35] [chromium] › e2e\sprint4\rf22-report.spec.ts:90:5 › RF22: relatório do estudo e exportação CSV › coordenador consulta o relatório e baixa o CSV do estudo
+[33/35] [chromium] › e2e\sprint4\rf22-report.spec.ts:135:5 › RF22: relatório do estudo e exportação CSV › o Administrador é bloqueado em /relatorios
+[34/35] [chromium] › e2e\studies\create-study.spec.ts:16:5 › cadastro de estudo › CA-04.1: pesquisador cadastra um estudo e ele persiste na listagem
+[35/35] [chromium] › e2e\studies\create-study.spec.ts:39:5 › cadastro de estudo › valida campos obrigatórios antes de enviar
+  35 passed (4.8m)
