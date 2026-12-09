@@ -1,0 +1,16 @@
+
+ RUN  v5.0.5 <worktree>/web
+
+stderr | src/pages/recrutamento/recrutamento.rf20.test.tsx > RF20 / T29.7: recrutamento destaca pedido do app e atualiza conclusão sem liberar vaga
+A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+
+ ✓ src/pages/recrutamento/recrutamento.rf20.test.tsx (1 test) 2075ms
+   ✓ RF20 / T29.7: recrutamento destaca pedido do app e atualiza conclusão sem liberar vaga 2061ms
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  01:45:03
+   Duration  14.90s (import 49%, environment 29%, tests 15%, setup 5%, transform 3%)
+
+JSON report written to <worktree>/web/test-reports/vitest.json
+exit=0

@@ -1,0 +1,976 @@
+[INFO] Scanning for projects...
+[INFO] 
+[INFO] ----------------------< clinicalstudypb:backend >-----------------------
+[INFO] Building ClinicalStudyPB Backend 0.0.1-SNAPSHOT
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- checkstyle:3.6.0:check (checkstyle) @ backend ---
+[INFO] Iniciando a auditoria...
+Auditoria completa.
+[INFO] You have 0 Checkstyle violations.
+[INFO] 
+[INFO] --- jacoco:0.8.13:prepare-agent (prepare-agent) @ backend ---
+[INFO] argLine set to "-javaagent:<home>\\.m2\\repository\\org\\jacoco\\org.jacoco.agent\\0.8.13\\org.jacoco.agent-0.8.13-runtime.jar=destfile=<worktree>\\backend\\target\\jacoco.exec,excludes=clinicalstudypb/ClinicalStudyPBApplication.class:**/*Configuration.class:**/*Config.class"
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ backend ---
+[INFO] Copying 1 resource from src\main\resources to target\classes
+[INFO] Copying 19 resources from src\main\resources to target\classes
+[INFO] 
+[INFO] --- compiler:3.14.1:compile (default-compile) @ backend ---
+[INFO] Recompiling the module because of changed source code.
+[INFO] Compiling 242 source files with javac [debug parameters release 21] to target\classes
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ backend ---
+[INFO] Copying 1 resource from src\test\resources to target\test-classes
+[INFO] 
+[INFO] --- compiler:3.14.1:testCompile (default-testCompile) @ backend ---
+[INFO] Recompiling the module because of changed dependency.
+[INFO] Compiling 68 source files with javac [debug parameters release 21] to target\test-classes
+[INFO] 
+[INFO] --- surefire:3.5.6:test (default-test) @ backend ---
+[INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
+[INFO] 
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running clinicalstudypb.auth.AuthControllerValidationTest
+18:18:12.402 [main] INFO org.springframework.test.context.support.AnnotationConfigContextLoaderUtils -- Could not detect default configuration classes for test class [clinicalstudypb.auth.AuthControllerValidationTest]: AuthControllerValidationTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+18:18:17.010 [main] INFO org.springframework.boot.test.context.SpringBootTestContextBootstrapper -- Found @SpringBootConfiguration clinicalstudypb.ClinicalStudyPBApplication for test class clinicalstudypb.auth.AuthControllerValidationTest
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::               (v3.5.16)
+
+2026-12-08T18:18:26.772-03:00  INFO 19276 --- [clinicalstudypb] [           main] c.auth.AuthControllerValidationTest      : Starting AuthControllerValidationTest using Java 21.0.12 with PID 19276 (started by <usuário> in <worktree>\backend)
+2026-12-08T18:18:26.778-03:00  INFO 19276 --- [clinicalstudypb] [           main] c.auth.AuthControllerValidationTest      : No active profile set, falling back to 1 default profile: "default"
+Mockito is currently self-attaching to enable the inline-mock-maker. This will no longer work in future releases of the JDK. Please add Mockito as an agent to your build as described in Mockito's documentation: https://javadoc.io/doc/org.mockito/mockito-core/latest/org.mockito/org/mockito/Mockito.html#0.3
+WARNING: A Java agent has been loaded dynamically (<home>\.m2\repository\net\bytebuddy\byte-buddy-agent\1.17.8\byte-buddy-agent-1.17.8.jar)
+WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
+WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
+WARNING: Dynamic loading of agents will be disallowed by default in a future release
+2026-12-08T18:19:03.358-03:00  INFO 19276 --- [clinicalstudypb] [           main] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-12-08T18:19:03.363-03:00  INFO 19276 --- [clinicalstudypb] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-12-08T18:19:03.391-03:00  INFO 19276 --- [clinicalstudypb] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 25 ms
+2026-12-08T18:19:03.676-03:00  INFO 19276 --- [clinicalstudypb] [           main] c.auth.AuthControllerValidationTest      : Started AuthControllerValidationTest in 45.294 seconds (process running for 77.777)
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 63.29 s -- in clinicalstudypb.auth.AuthControllerValidationTest
+[INFO] Running clinicalstudypb.auth.AuthServiceTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 5.953 s -- in clinicalstudypb.auth.AuthServiceTest
+[INFO] Running clinicalstudypb.auth.JwtServiceTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.427 s -- in clinicalstudypb.auth.JwtServiceTest
+[INFO] Running clinicalstudypb.auth.PasswordChangeServiceTest
+[INFO] Tests run: 19, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 11.93 s -- in clinicalstudypb.auth.PasswordChangeServiceTest
+[INFO] Running clinicalstudypb.candidates.CandidateFlowNegativePathsIntegrationTest
+2026-12-08T18:19:31.676-03:00  INFO 19276 --- [clinicalstudypb] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [clinicalstudypb.candidates.CandidateFlowNegativePathsIntegrationTest]: CandidateFlowNegativePathsIntegrationTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-08T18:19:32.510-03:00  INFO 19276 --- [clinicalstudypb] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration clinicalstudypb.ClinicalStudyPBApplication for test class clinicalstudypb.candidates.CandidateFlowNegativePathsIntegrationTest
+[INFO] Running V�nculo da conta e convite
+2026-12-08T18:19:32.617-03:00  INFO 19276 --- [clinicalstudypb] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [clinicalstudypb.candidates.CandidateFlowNegativePathsIntegrationTest$AccountLinkAndInvitation]: AccountLinkAndInvitation does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-08T18:19:32.690-03:00  INFO 19276 --- [clinicalstudypb] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration clinicalstudypb.ClinicalStudyPBApplication for test class clinicalstudypb.candidates.CandidateFlowNegativePathsIntegrationTest$AccountLinkAndInvitation
+2026-12-08T18:19:33.141-03:00  INFO 19276 --- [clinicalstudypb] [           main] org.testcontainers.images.PullPolicy     : Image pull policy will be performed by: DefaultPullPolicy()
+2026-12-08T18:19:33.194-03:00  INFO 19276 --- [clinicalstudypb] [           main] o.t.utility.ImageNameSubstitutor         : Image name substitution will be performed by: DefaultImageNameSubstitutor (composite of 'ConfigurationFileImageNameSubstitutor' and 'PrefixingImageNameSubstitutor')
+2026-12-08T18:19:33.263-03:00  INFO 19276 --- [clinicalstudypb] [           main] org.testcontainers.DockerClientFactory   : Testcontainers version: 1.21.4
+2026-12-08T18:19:36.445-03:00  INFO 19276 --- [clinicalstudypb] [           main] o.t.d.DockerClientProviderStrategy       : Loaded org.testcontainers.dockerclient.NpipeSocketClientProviderStrategy from ~/.testcontainers.properties, will try it first
+2026-12-08T18:19:36.534-03:00  INFO 19276 --- [clinicalstudypb] [           main] .t.d.DockerMachineClientProviderStrategy : docker-machine executable was not found on PATH ([<home>\bin, C:\Program Files\Git\mingw64\bin, C:\Program Files\Git\usr\local\bin, C:\Program Files\Git\usr\bin, C:\Program Files\Git\usr\bin, C:\Program Files\Git\mingw64\bin, C:\Program Files\Git\usr\bin, <home>\bin, C:\Program Files\Common Files\Oracle\Java\javapath, C:\Program Files (x86)\Common Files\Oracle\Java\java8path, C:\Program Files (x86)\Common Files\Oracle\Java\javapath, C:\WINDOWS\system32, C:\WINDOWS, C:\WINDOWS\System32\Wbem, C:\WINDOWS\System32\WindowsPowerShell\v1.0, C:\WINDOWS\System32\OpenSSH, C:\Program Files (x86)\Lua\5.1, C:\Program Files (x86)\Lua\5.1\clibs, C:\Program Files\Git\cmd, C:\Program Files (x86)\Windows Kits\10\Windows Performance Toolkit, <home>\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\LocalCache\local-packages\Python312\Scripts, <home>\AppData\Local\nvm, C:\nvm4w\nodejs, C:\Program Files\GitHub CLI, C:\Program Files\apache-maven-3.9.10\bin, <home>\AppData\Local\Microsoft\WindowsApps, <home>\AppData\Local\Programs\Microsoft VS Code\bin, C:\Program Files\LOVE, C:\ghcup\bin, <home>\AppData\Roaming\npm, <home>\AppData\Local\nvm, C:\nvm4w\nodejs, <home>\AppData\Local\Programs\Microsoft VS Code\bin\copilot-shim, <home>\flutter\bin, <home>\AppData\Local\Pub\Cache\bin, C:\Program Files\Git\usr\bin\vendor_perl, C:\Program Files\Git\usr\bin\core_perl])
+2026-12-08T18:19:36.536-03:00 ERROR 19276 --- [clinicalstudypb] [           main] o.t.d.DockerClientProviderStrategy       : Could not find a valid Docker environment. Please check configuration. Attempted configurations were:
+As no valid configuration was found, execution cannot continue.
+See https://java.testcontainers.org/on_failure.html for more details.
+[ERROR] Tests run: 5, Failures: 0, Errors: 5, Skipped: 0, Time elapsed: 4.059 s <<< FAILURE! -- in V�nculo da conta e convite
+[ERROR] clinicalstudypb.candidates.CandidateFlowNegativePathsIntegrationTest.emailIsMatchedIgnoringCaseAndLinksTheExistingAccount_RF08 -- Time elapsed: 0.016 s <<< ERROR!
+java.lang.ExceptionInInitializerError
+	at java.base/jdk.internal.misc.Unsafe.ensureClassInitialized0(Native Method)
+	at java.base/jdk.internal.misc.Unsafe.ensureClassInitialized(Unsafe.java:1160)
+	at java.base/java.lang.reflect.Constructor.acquireConstructorAccessor(Constructor.java:549)
+	at java.base/java.lang.reflect.Constructor.newInstanceWithCaller(Constructor.java:499)
+	at java.base/java.lang.reflect.Constructor.newInstance(Constructor.java:486)
+	at java.base/java.util.Optional.orElseGet(Optional.java:364)
+	at java.base/java.util.Optional.orElseGet(Optional.java:364)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+Caused by: java.lang.IllegalStateException: Could not find a valid Docker environment. Please see logs and check configuration
+	at org.testcontainers.dockerclient.DockerClientProviderStrategy.lambda$getFirstValidStrategy$7(DockerClientProviderStrategy.java:274)
+	at java.base/java.util.Optional.orElseThrow(Optional.java:403)
+	at org.testcontainers.dockerclient.DockerClientProviderStrategy.getFirstValidStrategy(DockerClientProviderStrategy.java:265)
+	at org.testcontainers.DockerClientFactory.getOrInitializeStrategy(DockerClientFactory.java:154)
+	at org.testcontainers.DockerClientFactory.client(DockerClientFactory.java:196)
+	at org.testcontainers.DockerClientFactory$1.getDockerClient(DockerClientFactory.java:108)
+	at com.github.dockerjava.api.DockerClientDelegate.authConfig(DockerClientDelegate.java:109)
+	at org.testcontainers.containers.GenericContainer.start(GenericContainer.java:321)
+	at clinicalstudypb.support.IntegrationTestSupport.<clinit>(IntegrationTestSupport.java:49)
+	... 10 more
+
+[ERROR] clinicalstudypb.candidates.CandidateFlowNegativePathsIntegrationTest.activeAccountDoesNotReceiveANewActivationCode_RF08 -- Time elapsed: 0.007 s <<< ERROR!
+java.lang.NoClassDefFoundError: Could not initialize class clinicalstudypb.candidates.CandidateFlowNegativePathsIntegrationTest
+	at java.base/jdk.internal.misc.Unsafe.ensureClassInitialized0(Native Method)
+	at java.base/jdk.internal.misc.Unsafe.ensureClassInitialized(Unsafe.java:1160)
+	at java.base/java.lang.reflect.Constructor.acquireConstructorAccessor(Constructor.java:549)
+	at java.base/java.lang.reflect.Constructor.newInstanceWithCaller(Constructor.java:499)
+	at java.base/java.lang.reflect.Constructor.newInstance(Constructor.java:486)
+	at java.base/java.util.Optional.orElseGet(Optional.java:364)
+	at java.base/java.util.Optional.orElseGet(Optional.java:364)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+Caused by: java.lang.ExceptionInInitializerError: Exception java.lang.ExceptionInInitializerError [in thread "main"]
+	... 10 more
+
+[ERROR] clinicalstudypb.candidates.CandidateFlowNegativePathsIntegrationTest.cancelledCandidacyDoesNotReceiveANewActivationCode_RF08 -- Time elapsed: 0.002 s <<< ERROR!
+java.lang.NoClassDefFoundError: Could not initialize class clinicalstudypb.candidates.CandidateFlowNegativePathsIntegrationTest
+	at java.base/jdk.internal.misc.Unsafe.ensureClassInitialized0(Native Method)
+	at java.base/jdk.internal.misc.Unsafe.ensureClassInitialized(Unsafe.java:1160)
+	at java.base/java.lang.reflect.Constructor.acquireConstructorAccessor(Constructor.java:549)
+	at java.base/java.lang.reflect.Constructor.newInstanceWithCaller(Constructor.java:499)
+	at java.base/java.lang.reflect.Constructor.newInstance(Constructor.java:486)
+	at java.base/java.util.Optional.orElseGet(Optional.java:364)
+	at java.base/java.util.Optional.orElseGet(Optional.java:364)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+Caused by: java.lang.ExceptionInInitializerError: Exception java.lang.ExceptionInInitializerError [in thread "main"]
+	... 10 more
+
+[ERROR] clinicalstudypb.candidates.CandidateFlowNegativePathsIntegrationTest.sameAccountCannotHaveTwoOpenCandidaciesInTheStudy_RF08 -- Time elapsed: 0.014 s <<< ERROR!
+java.lang.NoClassDefFoundError: Could not initialize class clinicalstudypb.candidates.CandidateFlowNegativePathsIntegrationTest
+	at java.base/jdk.internal.misc.Unsafe.ensureClassInitialized0(Native Method)
+	at java.base/jdk.internal.misc.Unsafe.ensureClassInitialized(Unsafe.java:1160)
+	at java.base/java.lang.reflect.Constructor.acquireConstructorAccessor(Constructor.java:549)
+	at java.base/java.lang.reflect.Constructor.newInstanceWithCaller(Constructor.java:499)
+	at java.base/java.lang.reflect.Constructor.newInstance(Constructor.java:486)
+	at java.base/java.util.Optional.orElseGet(Optional.java:364)
+	at java.base/java.util.Optional.orElseGet(Optional.java:364)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+Caused by: java.lang.ExceptionInInitializerError: Exception java.lang.ExceptionInInitializerError [in thread "main"]
+	... 10 more
+
+[ERROR] clinicalstudypb.candidates.CandidateFlowNegativePathsIntegrationTest.deactivatedParticipantAccountIsNotLinked_RF08 -- Time elapsed: 0.005 s <<< ERROR!
+java.lang.NoClassDefFoundError: Could not initialize class clinicalstudypb.candidates.CandidateFlowNegativePathsIntegrationTest
+	at java.base/jdk.internal.misc.Unsafe.ensureClassInitialized0(Native Method)
+	at java.base/jdk.internal.misc.Unsafe.ensureClassInitialized(Unsafe.java:1160)
+	at java.base/java.lang.reflect.Constructor.acquireConstructorAccessor(Constructor.java:549)
+	at java.base/java.lang.reflect.Constructor.newInstanceWithCaller(Constructor.java:499)
+	at java.base/java.lang.reflect.Constructor.newInstance(Constructor.java:486)
+	at java.base/java.util.Optional.orElseGet(Optional.java:364)
+	at java.base/java.util.Optional.orElseGet(Optional.java:364)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+Caused by: java.lang.ExceptionInInitializerError: Exception java.lang.ExceptionInInitializerError [in thread "main"]
+	... 10 more
+
+[INFO] Running Decis�o fora do estado esperado
+2026-12-08T18:19:36.693-03:00  INFO 19276 --- [clinicalstudypb] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [clinicalstudypb.candidates.CandidateFlowNegativePathsIntegrationTest$DecisionStateRules]: DecisionStateRules does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-08T18:19:36.786-03:00  INFO 19276 --- [clinicalstudypb] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration clinicalstudypb.ClinicalStudyPBApplication for test class clinicalstudypb.candidates.CandidateFlowNegativePathsIntegrationTest$DecisionStateRules
+[ERROR] Tests run: 4, Failures: 0, Errors: 4, Skipped: 0, Time elapsed: 0.175 s <<< FAILURE! -- in Decis�o fora do estado esperado
+[ERROR] clinicalstudypb.candidates.CandidateFlowNegativePathsIntegrationTest.candidateWithoutCompletedEligibilityCannotDecide_RF09_RF10 -- Time elapsed: 0.003 s <<< ERROR!
+java.lang.NoClassDefFoundError: Could not initialize class clinicalstudypb.candidates.CandidateFlowNegativePathsIntegrationTest
+	at java.base/jdk.internal.misc.Unsafe.ensureClassInitialized0(Native Method)
+	at java.base/jdk.internal.misc.Unsafe.ensureClassInitialized(Unsafe.java:1160)
+	at java.base/java.lang.reflect.Constructor.acquireConstructorAccessor(Constructor.java:549)
+	at java.base/java.lang.reflect.Constructor.newInstanceWithCaller(Constructor.java:499)
+	at java.base/java.lang.reflect.Constructor.newInstance(Constructor.java:486)
+	at java.base/java.util.Optional.orElseGet(Optional.java:364)
+	at java.base/java.util.Optional.orElseGet(Optional.java:364)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+Caused by: java.lang.ExceptionInInitializerError: Exception java.lang.ExceptionInInitializerError [in thread "main"]
+	... 10 more
+
+[ERROR] clinicalstudypb.candidates.CandidateFlowNegativePathsIntegrationTest.cancelledCandidacyCannotBeDecided_RF08_RF10 -- Time elapsed: 0.004 s <<< ERROR!
+java.lang.NoClassDefFoundError: Could not initialize class clinicalstudypb.candidates.CandidateFlowNegativePathsIntegrationTest
+	at java.base/jdk.internal.misc.Unsafe.ensureClassInitialized0(Native Method)
+	at java.base/jdk.internal.misc.Unsafe.ensureClassInitialized(Unsafe.java:1160)
+	at java.base/java.lang.reflect.Constructor.acquireConstructorAccessor(Constructor.java:549)
+	at java.base/java.lang.reflect.Constructor.newInstanceWithCaller(Constructor.java:499)
+	at java.base/java.lang.reflect.Constructor.newInstance(Constructor.java:486)
+	at java.base/java.util.Optional.orElseGet(Optional.java:364)
+	at java.base/java.util.Optional.orElseGet(Optional.java:364)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+Caused by: java.lang.ExceptionInInitializerError: Exception java.lang.ExceptionInInitializerError [in thread "main"]
+	... 10 more
+
+[ERROR] clinicalstudypb.candidates.CandidateFlowNegativePathsIntegrationTest.decisionOutsideRecruitmentIsRejected_RF10 -- Time elapsed: 0.004 s <<< ERROR!
+java.lang.NoClassDefFoundError: Could not initialize class clinicalstudypb.candidates.CandidateFlowNegativePathsIntegrationTest
+	at java.base/jdk.internal.misc.Unsafe.ensureClassInitialized0(Native Method)
+	at java.base/jdk.internal.misc.Unsafe.ensureClassInitialized(Unsafe.java:1160)
+	at java.base/java.lang.reflect.Constructor.acquireConstructorAccessor(Constructor.java:549)
+	at java.base/java.lang.reflect.Constructor.newInstanceWithCaller(Constructor.java:499)
+	at java.base/java.lang.reflect.Constructor.newInstance(Constructor.java:486)
+	at java.base/java.util.Optional.orElseGet(Optional.java:364)
+	at java.base/java.util.Optional.orElseGet(Optional.java:364)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+Caused by: java.lang.ExceptionInInitializerError: Exception java.lang.ExceptionInInitializerError [in thread "main"]
+	... 10 more
+
+[ERROR] clinicalstudypb.candidates.CandidateFlowNegativePathsIntegrationTest.onlyGrantedOrDeclinedAreAccepted_RF10 -- Time elapsed: 0.002 s <<< ERROR!
+java.lang.NoClassDefFoundError: Could not initialize class clinicalstudypb.candidates.CandidateFlowNegativePathsIntegrationTest
+	at java.base/jdk.internal.misc.Unsafe.ensureClassInitialized0(Native Method)
+	at java.base/jdk.internal.misc.Unsafe.ensureClassInitialized(Unsafe.java:1160)
+	at java.base/java.lang.reflect.Constructor.acquireConstructorAccessor(Constructor.java:549)
+	at java.base/java.lang.reflect.Constructor.newInstanceWithCaller(Constructor.java:499)
+	at java.base/java.lang.reflect.Constructor.newInstance(Constructor.java:486)
+	at java.base/java.util.Optional.orElseGet(Optional.java:364)
+	at java.base/java.util.Optional.orElseGet(Optional.java:364)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+Caused by: java.lang.ExceptionInInitializerError: Exception java.lang.ExceptionInInitializerError [in thread "main"]
+	... 10 more
+
+[INFO] Running Decis�o de consentimento duplicada
+2026-12-08T18:19:36.901-03:00  INFO 19276 --- [clinicalstudypb] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [clinicalstudypb.candidates.CandidateFlowNegativePathsIntegrationTest$DuplicateDecision]: DuplicateDecision does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-08T18:19:36.949-03:00  INFO 19276 --- [clinicalstudypb] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration clinicalstudypb.ClinicalStudyPBApplication for test class clinicalstudypb.candidates.CandidateFlowNegativePathsIntegrationTest$DuplicateDecision
+[ERROR] Tests run: 3, Failures: 0, Errors: 3, Skipped: 0, Time elapsed: 0.161 s <<< FAILURE! -- in Decis�o de consentimento duplicada
+[ERROR] clinicalstudypb.candidates.CandidateFlowNegativePathsIntegrationTest.secondDecisionIsRejectedAndKeepsTheFirstOne_RF10(ConsentDecision)[1] -- Time elapsed: 0.004 s <<< ERROR!
+java.lang.NoClassDefFoundError: Could not initialize class clinicalstudypb.candidates.CandidateFlowNegativePathsIntegrationTest
+	at java.base/jdk.internal.misc.Unsafe.ensureClassInitialized0(Native Method)
+	at java.base/jdk.internal.misc.Unsafe.ensureClassInitialized(Unsafe.java:1160)
+	at java.base/java.lang.reflect.Constructor.acquireConstructorAccessor(Constructor.java:549)
+	at java.base/java.lang.reflect.Constructor.newInstanceWithCaller(Constructor.java:499)
+	at java.base/java.lang.reflect.Constructor.newInstance(Constructor.java:486)
+	at java.base/java.util.Optional.orElseGet(Optional.java:364)
+	at java.base/java.util.Optional.orElseGet(Optional.java:364)
+	at java.base/java.util.Optional.ifPresent(Optional.java:178)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.accept(ForEachOps.java:184)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.accept(ForEachOps.java:184)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.accept(ForEachOps.java:184)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.Iterator.forEachRemaining(Iterator.java:133)
+	at java.base/java.util.Spliterators$IteratorSpliterator.forEachRemaining(Spliterators.java:1939)
+	at java.base/java.util.stream.AbstractPipeline.copyInto(AbstractPipeline.java:509)
+	at java.base/java.util.stream.AbstractPipeline.wrapAndCopyInto(AbstractPipeline.java:499)
+	at java.base/java.util.stream.ForEachOps$ForEachOp.evaluateSequential(ForEachOps.java:151)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.evaluateSequential(ForEachOps.java:174)
+	at java.base/java.util.stream.AbstractPipeline.evaluate(AbstractPipeline.java:234)
+	at java.base/java.util.stream.ReferencePipeline.forEach(ReferencePipeline.java:596)
+	at java.base/java.util.stream.ReferencePipeline$7$1.accept(ReferencePipeline.java:276)
+	at java.base/java.util.ArrayList$ArrayListSpliterator.forEachRemaining(ArrayList.java:1708)
+	at java.base/java.util.stream.AbstractPipeline.copyInto(AbstractPipeline.java:509)
+	at java.base/java.util.stream.AbstractPipeline.wrapAndCopyInto(AbstractPipeline.java:499)
+	at java.base/java.util.stream.ForEachOps$ForEachOp.evaluateSequential(ForEachOps.java:151)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.evaluateSequential(ForEachOps.java:174)
+	at java.base/java.util.stream.AbstractPipeline.evaluate(AbstractPipeline.java:234)
+	at java.base/java.util.stream.ReferencePipeline.forEach(ReferencePipeline.java:596)
+	at java.base/java.util.stream.ReferencePipeline$7$1.accept(ReferencePipeline.java:276)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.ArrayList$ArrayListSpliterator.forEachRemaining(ArrayList.java:1708)
+	at java.base/java.util.stream.AbstractPipeline.copyInto(AbstractPipeline.java:509)
+	at java.base/java.util.stream.AbstractPipeline.wrapAndCopyInto(AbstractPipeline.java:499)
+	at java.base/java.util.stream.ForEachOps$ForEachOp.evaluateSequential(ForEachOps.java:151)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.evaluateSequential(ForEachOps.java:174)
+	at java.base/java.util.stream.AbstractPipeline.evaluate(AbstractPipeline.java:234)
+	at java.base/java.util.stream.ReferencePipeline.forEach(ReferencePipeline.java:596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+Caused by: java.lang.ExceptionInInitializerError: Exception java.lang.ExceptionInInitializerError [in thread "main"]
+	at java.base/jdk.internal.misc.Unsafe.ensureClassInitialized0(Native Method)
+	at java.base/jdk.internal.misc.Unsafe.ensureClassInitialized(Unsafe.java:1160)
+	at java.base/java.lang.reflect.Constructor.acquireConstructorAccessor(Constructor.java:549)
+	at java.base/java.lang.reflect.Constructor.newInstanceWithCaller(Constructor.java:499)
+	at java.base/java.lang.reflect.Constructor.newInstance(Constructor.java:486)
+	at java.base/java.util.Optional.orElseGet(Optional.java:364)
+	at java.base/java.util.Optional.orElseGet(Optional.java:364)
+	... 3 more
+
+[ERROR] clinicalstudypb.candidates.CandidateFlowNegativePathsIntegrationTest.secondDecisionIsRejectedAndKeepsTheFirstOne_RF10(ConsentDecision)[2] -- Time elapsed: 0.002 s <<< ERROR!
+java.lang.NoClassDefFoundError: Could not initialize class clinicalstudypb.candidates.CandidateFlowNegativePathsIntegrationTest
+	at java.base/jdk.internal.misc.Unsafe.ensureClassInitialized0(Native Method)
+	at java.base/jdk.internal.misc.Unsafe.ensureClassInitialized(Unsafe.java:1160)
+	at java.base/java.lang.reflect.Constructor.acquireConstructorAccessor(Constructor.java:549)
+	at java.base/java.lang.reflect.Constructor.newInstanceWithCaller(Constructor.java:499)
+	at java.base/java.lang.reflect.Constructor.newInstance(Constructor.java:486)
+	at java.base/java.util.Optional.orElseGet(Optional.java:364)
+	at java.base/java.util.Optional.orElseGet(Optional.java:364)
+	at java.base/java.util.Optional.ifPresent(Optional.java:178)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.accept(ForEachOps.java:184)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.accept(ForEachOps.java:184)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.accept(ForEachOps.java:184)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.Iterator.forEachRemaining(Iterator.java:133)
+	at java.base/java.util.Spliterators$IteratorSpliterator.forEachRemaining(Spliterators.java:1939)
+	at java.base/java.util.stream.AbstractPipeline.copyInto(AbstractPipeline.java:509)
+	at java.base/java.util.stream.AbstractPipeline.wrapAndCopyInto(AbstractPipeline.java:499)
+	at java.base/java.util.stream.ForEachOps$ForEachOp.evaluateSequential(ForEachOps.java:151)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.evaluateSequential(ForEachOps.java:174)
+	at java.base/java.util.stream.AbstractPipeline.evaluate(AbstractPipeline.java:234)
+	at java.base/java.util.stream.ReferencePipeline.forEach(ReferencePipeline.java:596)
+	at java.base/java.util.stream.ReferencePipeline$7$1.accept(ReferencePipeline.java:276)
+	at java.base/java.util.ArrayList$ArrayListSpliterator.forEachRemaining(ArrayList.java:1708)
+	at java.base/java.util.stream.AbstractPipeline.copyInto(AbstractPipeline.java:509)
+	at java.base/java.util.stream.AbstractPipeline.wrapAndCopyInto(AbstractPipeline.java:499)
+	at java.base/java.util.stream.ForEachOps$ForEachOp.evaluateSequential(ForEachOps.java:151)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.evaluateSequential(ForEachOps.java:174)
+	at java.base/java.util.stream.AbstractPipeline.evaluate(AbstractPipeline.java:234)
+	at java.base/java.util.stream.ReferencePipeline.forEach(ReferencePipeline.java:596)
+	at java.base/java.util.stream.ReferencePipeline$7$1.accept(ReferencePipeline.java:276)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.ArrayList$ArrayListSpliterator.forEachRemaining(ArrayList.java:1708)
+	at java.base/java.util.stream.AbstractPipeline.copyInto(AbstractPipeline.java:509)
+	at java.base/java.util.stream.AbstractPipeline.wrapAndCopyInto(AbstractPipeline.java:499)
+	at java.base/java.util.stream.ForEachOps$ForEachOp.evaluateSequential(ForEachOps.java:151)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.evaluateSequential(ForEachOps.java:174)
+	at java.base/java.util.stream.AbstractPipeline.evaluate(AbstractPipeline.java:234)
+	at java.base/java.util.stream.ReferencePipeline.forEach(ReferencePipeline.java:596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+Caused by: java.lang.ExceptionInInitializerError: Exception java.lang.ExceptionInInitializerError [in thread "main"]
+	at java.base/jdk.internal.misc.Unsafe.ensureClassInitialized0(Native Method)
+	at java.base/jdk.internal.misc.Unsafe.ensureClassInitialized(Unsafe.java:1160)
+	at java.base/java.lang.reflect.Constructor.acquireConstructorAccessor(Constructor.java:549)
+	at java.base/java.lang.reflect.Constructor.newInstanceWithCaller(Constructor.java:499)
+	at java.base/java.lang.reflect.Constructor.newInstance(Constructor.java:486)
+	at java.base/java.util.Optional.orElseGet(Optional.java:364)
+	at java.base/java.util.Optional.orElseGet(Optional.java:364)
+	... 3 more
+
+[ERROR] clinicalstudypb.candidates.CandidateFlowNegativePathsIntegrationTest.concurrentDecisionsRecordExactlyOneAnswer_RF10 -- Time elapsed: 0.006 s <<< ERROR!
+java.lang.NoClassDefFoundError: Could not initialize class clinicalstudypb.candidates.CandidateFlowNegativePathsIntegrationTest
+	at java.base/jdk.internal.misc.Unsafe.ensureClassInitialized0(Native Method)
+	at java.base/jdk.internal.misc.Unsafe.ensureClassInitialized(Unsafe.java:1160)
+	at java.base/java.lang.reflect.Constructor.acquireConstructorAccessor(Constructor.java:549)
+	at java.base/java.lang.reflect.Constructor.newInstanceWithCaller(Constructor.java:499)
+	at java.base/java.lang.reflect.Constructor.newInstance(Constructor.java:486)
+	at java.base/java.util.Optional.orElseGet(Optional.java:364)
+	at java.base/java.util.Optional.orElseGet(Optional.java:364)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+Caused by: java.lang.ExceptionInInitializerError: Exception java.lang.ExceptionInInitializerError [in thread "main"]
+	... 10 more
+
+[INFO] Running Token expirado
+2026-12-08T18:19:37.059-03:00  INFO 19276 --- [clinicalstudypb] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [clinicalstudypb.candidates.CandidateFlowNegativePathsIntegrationTest$ExpiredToken]: ExpiredToken does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-08T18:19:37.147-03:00  INFO 19276 --- [clinicalstudypb] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration clinicalstudypb.ClinicalStudyPBApplication for test class clinicalstudypb.candidates.CandidateFlowNegativePathsIntegrationTest$ExpiredToken
+[ERROR] Tests run: 4, Failures: 0, Errors: 4, Skipped: 0, Time elapsed: 0.170 s <<< FAILURE! -- in Token expirado
+[ERROR] clinicalstudypb.candidates.CandidateFlowNegativePathsIntegrationTest.expiredActivationCodeIsReplacedByCoordinatorAndOnlyTheNewCodeWorks_RF02_RF08 -- Time elapsed: 0.003 s <<< ERROR!
+java.lang.NoClassDefFoundError: Could not initialize class clinicalstudypb.candidates.CandidateFlowNegativePathsIntegrationTest
+	at java.base/jdk.internal.misc.Unsafe.ensureClassInitialized0(Native Method)
+	at java.base/jdk.internal.misc.Unsafe.ensureClassInitialized(Unsafe.java:1160)
+	at java.base/java.lang.reflect.Constructor.acquireConstructorAccessor(Constructor.java:549)
+	at java.base/java.lang.reflect.Constructor.newInstanceWithCaller(Constructor.java:499)
+	at java.base/java.lang.reflect.Constructor.newInstance(Constructor.java:486)
+	at java.base/java.util.Optional.orElseGet(Optional.java:364)
+	at java.base/java.util.Optional.orElseGet(Optional.java:364)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+Caused by: java.lang.ExceptionInInitializerError: Exception java.lang.ExceptionInInitializerError [in thread "main"]
+	... 10 more
+
+[ERROR] clinicalstudypb.candidates.CandidateFlowNegativePathsIntegrationTest.expiredCoordinatorTokenCannotInviteCancelOrInclude_RF08_RF11 -- Time elapsed: 0.003 s <<< ERROR!
+java.lang.NoClassDefFoundError: Could not initialize class clinicalstudypb.candidates.CandidateFlowNegativePathsIntegrationTest
+	at java.base/jdk.internal.misc.Unsafe.ensureClassInitialized0(Native Method)
+	at java.base/jdk.internal.misc.Unsafe.ensureClassInitialized(Unsafe.java:1160)
+	at java.base/java.lang.reflect.Constructor.acquireConstructorAccessor(Constructor.java:549)
+	at java.base/java.lang.reflect.Constructor.newInstanceWithCaller(Constructor.java:499)
+	at java.base/java.lang.reflect.Constructor.newInstance(Constructor.java:486)
+	at java.base/java.util.Optional.orElseGet(Optional.java:364)
+	at java.base/java.util.Optional.orElseGet(Optional.java:364)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+Caused by: java.lang.ExceptionInInitializerError: Exception java.lang.ExceptionInInitializerError [in thread "main"]
+	... 10 more
+
+[ERROR] clinicalstudypb.candidates.CandidateFlowNegativePathsIntegrationTest.expiredParticipantTokenCannotListOrDecideInvitations_RF10 -- Time elapsed: 0.014 s <<< ERROR!
+java.lang.NoClassDefFoundError: Could not initialize class clinicalstudypb.candidates.CandidateFlowNegativePathsIntegrationTest
+	at java.base/jdk.internal.misc.Unsafe.ensureClassInitialized0(Native Method)
+	at java.base/jdk.internal.misc.Unsafe.ensureClassInitialized(Unsafe.java:1160)
+	at java.base/java.lang.reflect.Constructor.acquireConstructorAccessor(Constructor.java:549)
+	at java.base/java.lang.reflect.Constructor.newInstanceWithCaller(Constructor.java:499)
+	at java.base/java.lang.reflect.Constructor.newInstance(Constructor.java:486)
+	at java.base/java.util.Optional.orElseGet(Optional.java:364)
+	at java.base/java.util.Optional.orElseGet(Optional.java:364)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+Caused by: java.lang.ExceptionInInitializerError: Exception java.lang.ExceptionInInitializerError [in thread "main"]
+	... 10 more
+
+[ERROR] clinicalstudypb.candidates.CandidateFlowNegativePathsIntegrationTest.expiredTokenCannotChangePassword_RF02 -- Time elapsed: 0.003 s <<< ERROR!
+java.lang.NoClassDefFoundError: Could not initialize class clinicalstudypb.candidates.CandidateFlowNegativePathsIntegrationTest
+	at java.base/jdk.internal.misc.Unsafe.ensureClassInitialized0(Native Method)
+	at java.base/jdk.internal.misc.Unsafe.ensureClassInitialized(Unsafe.java:1160)
+	at java.base/java.lang.reflect.Constructor.acquireConstructorAccessor(Constructor.java:549)
+	at java.base/java.lang.reflect.Constructor.newInstanceWithCaller(Constructor.java:499)
+	at java.base/java.lang.reflect.Constructor.newInstance(Constructor.java:486)
+	at java.base/java.util.Optional.orElseGet(Optional.java:364)
+	at java.base/java.util.Optional.orElseGet(Optional.java:364)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+Caused by: java.lang.ExceptionInInitializerError: Exception java.lang.ExceptionInInitializerError [in thread "main"]
+	... 10 more
+
+[INFO] Running Inclus�o sem aceite (GRANTED)
+2026-12-08T18:19:37.240-03:00  INFO 19276 --- [clinicalstudypb] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [clinicalstudypb.candidates.CandidateFlowNegativePathsIntegrationTest$InclusionWithoutGrant]: InclusionWithoutGrant does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-08T18:19:37.288-03:00  INFO 19276 --- [clinicalstudypb] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration clinicalstudypb.ClinicalStudyPBApplication for test class clinicalstudypb.candidates.CandidateFlowNegativePathsIntegrationTest$InclusionWithoutGrant
+[ERROR] Tests run: 3, Failures: 0, Errors: 3, Skipped: 0, Time elapsed: 0.092 s <<< FAILURE! -- in Inclus�o sem aceite (GRANTED)
+[ERROR] clinicalstudypb.candidates.CandidateFlowNegativePathsIntegrationTest.declinedConsentBlocksInclusion_RF11 -- Time elapsed: 0.003 s <<< ERROR!
+java.lang.NoClassDefFoundError: Could not initialize class clinicalstudypb.candidates.CandidateFlowNegativePathsIntegrationTest
+	at java.base/jdk.internal.misc.Unsafe.ensureClassInitialized0(Native Method)
+	at java.base/jdk.internal.misc.Unsafe.ensureClassInitialized(Unsafe.java:1160)
+	at java.base/java.lang.reflect.Constructor.acquireConstructorAccessor(Constructor.java:549)
+	at java.base/java.lang.reflect.Constructor.newInstanceWithCaller(Constructor.java:499)
+	at java.base/java.lang.reflect.Constructor.newInstance(Constructor.java:486)
+	at java.base/java.util.Optional.orElseGet(Optional.java:364)
+	at java.base/java.util.Optional.orElseGet(Optional.java:364)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+Caused by: java.lang.ExceptionInInitializerError: Exception java.lang.ExceptionInInitializerError [in thread "main"]
+	... 10 more
+
+[ERROR] clinicalstudypb.candidates.CandidateFlowNegativePathsIntegrationTest.candidateDecisionInTheAppEnablesInclusionByCoordinator_RF10_RF11 -- Time elapsed: 0.002 s <<< ERROR!
+java.lang.NoClassDefFoundError: Could not initialize class clinicalstudypb.candidates.CandidateFlowNegativePathsIntegrationTest
+	at java.base/jdk.internal.misc.Unsafe.ensureClassInitialized0(Native Method)
+	at java.base/jdk.internal.misc.Unsafe.ensureClassInitialized(Unsafe.java:1160)
+	at java.base/java.lang.reflect.Constructor.acquireConstructorAccessor(Constructor.java:549)
+	at java.base/java.lang.reflect.Constructor.newInstanceWithCaller(Constructor.java:499)
+	at java.base/java.lang.reflect.Constructor.newInstance(Constructor.java:486)
+	at java.base/java.util.Optional.orElseGet(Optional.java:364)
+	at java.base/java.util.Optional.orElseGet(Optional.java:364)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+Caused by: java.lang.ExceptionInInitializerError: Exception java.lang.ExceptionInInitializerError [in thread "main"]
+	... 10 more
+
+[ERROR] clinicalstudypb.candidates.CandidateFlowNegativePathsIntegrationTest.pendingConsentBlocksInclusion_RF11 -- Time elapsed: 0.004 s <<< ERROR!
+java.lang.NoClassDefFoundError: Could not initialize class clinicalstudypb.candidates.CandidateFlowNegativePathsIntegrationTest
+	at java.base/jdk.internal.misc.Unsafe.ensureClassInitialized0(Native Method)
+	at java.base/jdk.internal.misc.Unsafe.ensureClassInitialized(Unsafe.java:1160)
+	at java.base/java.lang.reflect.Constructor.acquireConstructorAccessor(Constructor.java:549)
+	at java.base/java.lang.reflect.Constructor.newInstanceWithCaller(Constructor.java:499)
+	at java.base/java.lang.reflect.Constructor.newInstance(Constructor.java:486)
+	at java.base/java.util.Optional.orElseGet(Optional.java:364)
+	at java.base/java.util.Optional.orElseGet(Optional.java:364)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+Caused by: java.lang.ExceptionInInitializerError: Exception java.lang.ExceptionInInitializerError [in thread "main"]
+	... 10 more
+
+[INFO] Running S� o candidato registra o consentimento
+2026-12-08T18:19:37.341-03:00  INFO 19276 --- [clinicalstudypb] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [clinicalstudypb.candidates.CandidateFlowNegativePathsIntegrationTest$OnlyTheCandidateDecides]: OnlyTheCandidateDecides does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-08T18:19:37.435-03:00  INFO 19276 --- [clinicalstudypb] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration clinicalstudypb.ClinicalStudyPBApplication for test class clinicalstudypb.candidates.CandidateFlowNegativePathsIntegrationTest$OnlyTheCandidateDecides
+[ERROR] Tests run: 6, Failures: 0, Errors: 6, Skipped: 0, Time elapsed: 0.398 s <<< FAILURE! -- in S� o candidato registra o consentimento
+[ERROR] clinicalstudypb.candidates.CandidateFlowNegativePathsIntegrationTest.candidateDecisionIsVisibleToTheCoordinatorAsRecorded_RF10 -- Time elapsed: 0.002 s <<< ERROR!
+java.lang.NoClassDefFoundError: Could not initialize class clinicalstudypb.candidates.CandidateFlowNegativePathsIntegrationTest
+	at java.base/jdk.internal.misc.Unsafe.ensureClassInitialized0(Native Method)
+	at java.base/jdk.internal.misc.Unsafe.ensureClassInitialized(Unsafe.java:1160)
+	at java.base/java.lang.reflect.Constructor.acquireConstructorAccessor(Constructor.java:549)
+	at java.base/java.lang.reflect.Constructor.newInstanceWithCaller(Constructor.java:499)
+	at java.base/java.lang.reflect.Constructor.newInstance(Constructor.java:486)
+	at java.base/java.util.Optional.orElseGet(Optional.java:364)
+	at java.base/java.util.Optional.orElseGet(Optional.java:364)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+Caused by: java.lang.ExceptionInInitializerError: Exception java.lang.ExceptionInInitializerError [in thread "main"]
+	... 10 more
+
+[ERROR] clinicalstudypb.candidates.CandidateFlowNegativePathsIntegrationTest.staffCannotRecordConsentThroughAnyRoute_RF10(UserRole)[1] -- Time elapsed: 0.066 s <<< ERROR!
+java.lang.NoClassDefFoundError: Could not initialize class clinicalstudypb.candidates.CandidateFlowNegativePathsIntegrationTest
+	at java.base/jdk.internal.misc.Unsafe.ensureClassInitialized0(Native Method)
+	at java.base/jdk.internal.misc.Unsafe.ensureClassInitialized(Unsafe.java:1160)
+	at java.base/java.lang.reflect.Constructor.acquireConstructorAccessor(Constructor.java:549)
+	at java.base/java.lang.reflect.Constructor.newInstanceWithCaller(Constructor.java:499)
+	at java.base/java.lang.reflect.Constructor.newInstance(Constructor.java:486)
+	at java.base/java.util.Optional.orElseGet(Optional.java:364)
+	at java.base/java.util.Optional.orElseGet(Optional.java:364)
+	at java.base/java.util.Optional.ifPresent(Optional.java:178)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.accept(ForEachOps.java:184)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.accept(ForEachOps.java:184)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.accept(ForEachOps.java:184)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.Spliterators$ArraySpliterator.forEachRemaining(Spliterators.java:1024)
+	at java.base/java.util.stream.ReferencePipeline$Head.forEach(ReferencePipeline.java:762)
+	at java.base/java.util.stream.ReferencePipeline$7$1.accept(ReferencePipeline.java:276)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.Spliterators$ArraySpliterator.forEachRemaining(Spliterators.java:1024)
+	at java.base/java.util.stream.AbstractPipeline.copyInto(AbstractPipeline.java:509)
+	at java.base/java.util.stream.AbstractPipeline.wrapAndCopyInto(AbstractPipeline.java:499)
+	at java.base/java.util.stream.ForEachOps$ForEachOp.evaluateSequential(ForEachOps.java:151)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.evaluateSequential(ForEachOps.java:174)
+	at java.base/java.util.stream.AbstractPipeline.evaluate(AbstractPipeline.java:234)
+	at java.base/java.util.stream.ReferencePipeline.forEach(ReferencePipeline.java:596)
+	at java.base/java.util.stream.ReferencePipeline$7$1.accept(ReferencePipeline.java:276)
+	at java.base/java.util.ArrayList$ArrayListSpliterator.forEachRemaining(ArrayList.java:1708)
+	at java.base/java.util.stream.AbstractPipeline.copyInto(AbstractPipeline.java:509)
+	at java.base/java.util.stream.AbstractPipeline.wrapAndCopyInto(AbstractPipeline.java:499)
+	at java.base/java.util.stream.ForEachOps$ForEachOp.evaluateSequential(ForEachOps.java:151)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.evaluateSequential(ForEachOps.java:174)
+	at java.base/java.util.stream.AbstractPipeline.evaluate(AbstractPipeline.java:234)
+	at java.base/java.util.stream.ReferencePipeline.forEach(ReferencePipeline.java:596)
+	at java.base/java.util.stream.ReferencePipeline$7$1.accept(ReferencePipeline.java:276)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.ArrayList$ArrayListSpliterator.forEachRemaining(ArrayList.java:1708)
+	at java.base/java.util.stream.AbstractPipeline.copyInto(AbstractPipeline.java:509)
+	at java.base/java.util.stream.AbstractPipeline.wrapAndCopyInto(AbstractPipeline.java:499)
+	at java.base/java.util.stream.ForEachOps$ForEachOp.evaluateSequential(ForEachOps.java:151)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.evaluateSequential(ForEachOps.java:174)
+	at java.base/java.util.stream.AbstractPipeline.evaluate(AbstractPipeline.java:234)
+	at java.base/java.util.stream.ReferencePipeline.forEach(ReferencePipeline.java:596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+Caused by: java.lang.ExceptionInInitializerError: Exception java.lang.ExceptionInInitializerError [in thread "main"]
+	at java.base/jdk.internal.misc.Unsafe.ensureClassInitialized0(Native Method)
+	at java.base/jdk.internal.misc.Unsafe.ensureClassInitialized(Unsafe.java:1160)
+	at java.base/java.lang.reflect.Constructor.acquireConstructorAccessor(Constructor.java:549)
+	at java.base/java.lang.reflect.Constructor.newInstanceWithCaller(Constructor.java:499)
+	at java.base/java.lang.reflect.Constructor.newInstance(Constructor.java:486)
+	at java.base/java.util.Optional.orElseGet(Optional.java:364)
+	at java.base/java.util.Optional.orElseGet(Optional.java:364)
+	... 3 more
+
+[ERROR] clinicalstudypb.candidates.CandidateFlowNegativePathsIntegrationTest.staffCannotRecordConsentThroughAnyRoute_RF10(UserRole)[2] -- Time elapsed: 0.002 s <<< ERROR!
+java.lang.NoClassDefFoundError: Could not initialize class clinicalstudypb.candidates.CandidateFlowNegativePathsIntegrationTest
+	at java.base/jdk.internal.misc.Unsafe.ensureClassInitialized0(Native Method)
+	at java.base/jdk.internal.misc.Unsafe.ensureClassInitialized(Unsafe.java:1160)
+	at java.base/java.lang.reflect.Constructor.acquireConstructorAccessor(Constructor.java:549)
+	at java.base/java.lang.reflect.Constructor.newInstanceWithCaller(Constructor.java:499)
+	at java.base/java.lang.reflect.Constructor.newInstance(Constructor.java:486)
+	at java.base/java.util.Optional.orElseGet(Optional.java:364)
+	at java.base/java.util.Optional.orElseGet(Optional.java:364)
+	at java.base/java.util.Optional.ifPresent(Optional.java:178)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.accept(ForEachOps.java:184)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.accept(ForEachOps.java:184)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.accept(ForEachOps.java:184)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.Spliterators$ArraySpliterator.forEachRemaining(Spliterators.java:1024)
+	at java.base/java.util.stream.ReferencePipeline$Head.forEach(ReferencePipeline.java:762)
+	at java.base/java.util.stream.ReferencePipeline$7$1.accept(ReferencePipeline.java:276)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.Spliterators$ArraySpliterator.forEachRemaining(Spliterators.java:1024)
+	at java.base/java.util.stream.AbstractPipeline.copyInto(AbstractPipeline.java:509)
+	at java.base/java.util.stream.AbstractPipeline.wrapAndCopyInto(AbstractPipeline.java:499)
+	at java.base/java.util.stream.ForEachOps$ForEachOp.evaluateSequential(ForEachOps.java:151)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.evaluateSequential(ForEachOps.java:174)
+	at java.base/java.util.stream.AbstractPipeline.evaluate(AbstractPipeline.java:234)
+	at java.base/java.util.stream.ReferencePipeline.forEach(ReferencePipeline.java:596)
+	at java.base/java.util.stream.ReferencePipeline$7$1.accept(ReferencePipeline.java:276)
+	at java.base/java.util.ArrayList$ArrayListSpliterator.forEachRemaining(ArrayList.java:1708)
+	at java.base/java.util.stream.AbstractPipeline.copyInto(AbstractPipeline.java:509)
+	at java.base/java.util.stream.AbstractPipeline.wrapAndCopyInto(AbstractPipeline.java:499)
+	at java.base/java.util.stream.ForEachOps$ForEachOp.evaluateSequential(ForEachOps.java:151)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.evaluateSequential(ForEachOps.java:174)
+	at java.base/java.util.stream.AbstractPipeline.evaluate(AbstractPipeline.java:234)
+	at java.base/java.util.stream.ReferencePipeline.forEach(ReferencePipeline.java:596)
+	at java.base/java.util.stream.ReferencePipeline$7$1.accept(ReferencePipeline.java:276)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.ArrayList$ArrayListSpliterator.forEachRemaining(ArrayList.java:1708)
+	at java.base/java.util.stream.AbstractPipeline.copyInto(AbstractPipeline.java:509)
+	at java.base/java.util.stream.AbstractPipeline.wrapAndCopyInto(AbstractPipeline.java:499)
+	at java.base/java.util.stream.ForEachOps$ForEachOp.evaluateSequential(ForEachOps.java:151)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.evaluateSequential(ForEachOps.java:174)
+	at java.base/java.util.stream.AbstractPipeline.evaluate(AbstractPipeline.java:234)
+	at java.base/java.util.stream.ReferencePipeline.forEach(ReferencePipeline.java:596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+Caused by: java.lang.ExceptionInInitializerError: Exception java.lang.ExceptionInInitializerError [in thread "main"]
+	at java.base/jdk.internal.misc.Unsafe.ensureClassInitialized0(Native Method)
+	at java.base/jdk.internal.misc.Unsafe.ensureClassInitialized(Unsafe.java:1160)
+	at java.base/java.lang.reflect.Constructor.acquireConstructorAccessor(Constructor.java:549)
+	at java.base/java.lang.reflect.Constructor.newInstanceWithCaller(Constructor.java:499)
+	at java.base/java.lang.reflect.Constructor.newInstance(Constructor.java:486)
+	at java.base/java.util.Optional.orElseGet(Optional.java:364)
+	at java.base/java.util.Optional.orElseGet(Optional.java:364)
+	... 3 more
+
+[ERROR] clinicalstudypb.candidates.CandidateFlowNegativePathsIntegrationTest.staffCannotRecordConsentThroughAnyRoute_RF10(UserRole)[3] -- Time elapsed: 0.002 s <<< ERROR!
+java.lang.NoClassDefFoundError: Could not initialize class clinicalstudypb.candidates.CandidateFlowNegativePathsIntegrationTest
+	at java.base/jdk.internal.misc.Unsafe.ensureClassInitialized0(Native Method)
+	at java.base/jdk.internal.misc.Unsafe.ensureClassInitialized(Unsafe.java:1160)
+	at java.base/java.lang.reflect.Constructor.acquireConstructorAccessor(Constructor.java:549)
+	at java.base/java.lang.reflect.Constructor.newInstanceWithCaller(Constructor.java:499)
+	at java.base/java.lang.reflect.Constructor.newInstance(Constructor.java:486)
+	at java.base/java.util.Optional.orElseGet(Optional.java:364)
+	at java.base/java.util.Optional.orElseGet(Optional.java:364)
+	at java.base/java.util.Optional.ifPresent(Optional.java:178)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.accept(ForEachOps.java:184)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.accept(ForEachOps.java:184)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.accept(ForEachOps.java:184)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.Spliterators$ArraySpliterator.forEachRemaining(Spliterators.java:1024)
+	at java.base/java.util.stream.ReferencePipeline$Head.forEach(ReferencePipeline.java:762)
+	at java.base/java.util.stream.ReferencePipeline$7$1.accept(ReferencePipeline.java:276)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.Spliterators$ArraySpliterator.forEachRemaining(Spliterators.java:1024)
+	at java.base/java.util.stream.AbstractPipeline.copyInto(AbstractPipeline.java:509)
+	at java.base/java.util.stream.AbstractPipeline.wrapAndCopyInto(AbstractPipeline.java:499)
+	at java.base/java.util.stream.ForEachOps$ForEachOp.evaluateSequential(ForEachOps.java:151)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.evaluateSequential(ForEachOps.java:174)
+	at java.base/java.util.stream.AbstractPipeline.evaluate(AbstractPipeline.java:234)
+	at java.base/java.util.stream.ReferencePipeline.forEach(ReferencePipeline.java:596)
+	at java.base/java.util.stream.ReferencePipeline$7$1.accept(ReferencePipeline.java:276)
+	at java.base/java.util.ArrayList$ArrayListSpliterator.forEachRemaining(ArrayList.java:1708)
+	at java.base/java.util.stream.AbstractPipeline.copyInto(AbstractPipeline.java:509)
+	at java.base/java.util.stream.AbstractPipeline.wrapAndCopyInto(AbstractPipeline.java:499)
+	at java.base/java.util.stream.ForEachOps$ForEachOp.evaluateSequential(ForEachOps.java:151)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.evaluateSequential(ForEachOps.java:174)
+	at java.base/java.util.stream.AbstractPipeline.evaluate(AbstractPipeline.java:234)
+	at java.base/java.util.stream.ReferencePipeline.forEach(ReferencePipeline.java:596)
+	at java.base/java.util.stream.ReferencePipeline$7$1.accept(ReferencePipeline.java:276)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.ArrayList$ArrayListSpliterator.forEachRemaining(ArrayList.java:1708)
+	at java.base/java.util.stream.AbstractPipeline.copyInto(AbstractPipeline.java:509)
+	at java.base/java.util.stream.AbstractPipeline.wrapAndCopyInto(AbstractPipeline.java:499)
+	at java.base/java.util.stream.ForEachOps$ForEachOp.evaluateSequential(ForEachOps.java:151)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.evaluateSequential(ForEachOps.java:174)
+	at java.base/java.util.stream.AbstractPipeline.evaluate(AbstractPipeline.java:234)
+	at java.base/java.util.stream.ReferencePipeline.forEach(ReferencePipeline.java:596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+Caused by: java.lang.ExceptionInInitializerError: Exception java.lang.ExceptionInInitializerError [in thread "main"]
+	at java.base/jdk.internal.misc.Unsafe.ensureClassInitialized0(Native Method)
+	at java.base/jdk.internal.misc.Unsafe.ensureClassInitialized(Unsafe.java:1160)
+	at java.base/java.lang.reflect.Constructor.acquireConstructorAccessor(Constructor.java:549)
+	at java.base/java.lang.reflect.Constructor.newInstanceWithCaller(Constructor.java:499)
+	at java.base/java.lang.reflect.Constructor.newInstance(Constructor.java:486)
+	at java.base/java.util.Optional.orElseGet(Optional.java:364)
+	at java.base/java.util.Optional.orElseGet(Optional.java:364)
+	... 3 more
+
+[ERROR] clinicalstudypb.candidates.CandidateFlowNegativePathsIntegrationTest.ownerStillInRestrictedFirstAccessSessionCannotDecide_RF02_RF10 -- Time elapsed: 0.002 s <<< ERROR!
+java.lang.NoClassDefFoundError: Could not initialize class clinicalstudypb.candidates.CandidateFlowNegativePathsIntegrationTest
+	at java.base/jdk.internal.misc.Unsafe.ensureClassInitialized0(Native Method)
+	at java.base/jdk.internal.misc.Unsafe.ensureClassInitialized(Unsafe.java:1160)
+	at java.base/java.lang.reflect.Constructor.acquireConstructorAccessor(Constructor.java:549)
+	at java.base/java.lang.reflect.Constructor.newInstanceWithCaller(Constructor.java:499)
+	at java.base/java.lang.reflect.Constructor.newInstance(Constructor.java:486)
+	at java.base/java.util.Optional.orElseGet(Optional.java:364)
+	at java.base/java.util.Optional.orElseGet(Optional.java:364)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+Caused by: java.lang.ExceptionInInitializerError: Exception java.lang.ExceptionInInitializerError [in thread "main"]
+	... 10 more
+
+[ERROR] clinicalstudypb.candidates.CandidateFlowNegativePathsIntegrationTest.anotherParticipantCannotSeeOrDecideSomeoneElsesInvitation_RF10 -- Time elapsed: 0.001 s <<< ERROR!
+java.lang.NoClassDefFoundError: Could not initialize class clinicalstudypb.candidates.CandidateFlowNegativePathsIntegrationTest
+	at java.base/jdk.internal.misc.Unsafe.ensureClassInitialized0(Native Method)
+	at java.base/jdk.internal.misc.Unsafe.ensureClassInitialized(Unsafe.java:1160)
+	at java.base/java.lang.reflect.Constructor.acquireConstructorAccessor(Constructor.java:549)
+	at java.base/java.lang.reflect.Constructor.newInstanceWithCaller(Constructor.java:499)
+	at java.base/java.lang.reflect.Constructor.newInstance(Constructor.java:486)
+	at java.base/java.util.Optional.orElseGet(Optional.java:364)
+	at java.base/java.util.Optional.orElseGet(Optional.java:364)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+Caused by: java.lang.ExceptionInInitializerError: Exception java.lang.ExceptionInInitializerError [in thread "main"]
+	... 10 more
+
+[INFO] Tests run: 0, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 6.103 s -- in clinicalstudypb.candidates.CandidateFlowNegativePathsIntegrationTest
+[INFO] Running clinicalstudypb.candidates.CandidateServiceTest
+[INFO] Tests run: 15, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 4.457 s -- in clinicalstudypb.candidates.CandidateServiceTest
+[INFO] Running clinicalstudypb.candidates.EligibilityEvaluationServiceTest
+[INFO] Tests run: 29, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.680 s -- in clinicalstudypb.candidates.EligibilityEvaluationServiceTest
+[INFO] Running clinicalstudypb.consent.StudyInvitationControllerTest
+2026-12-08T18:19:45.174-03:00  INFO 19276 --- [clinicalstudypb] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [clinicalstudypb.consent.StudyInvitationControllerTest]: StudyInvitationControllerTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-08T18:19:45.877-03:00  INFO 19276 --- [clinicalstudypb] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration clinicalstudypb.ClinicalStudyPBApplication for test class clinicalstudypb.consent.StudyInvitationControllerTest
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::               (v3.5.16)
+
+2026-12-08T18:19:46.521-03:00  INFO 19276 --- [clinicalstudypb] [           main] c.consent.StudyInvitationControllerTest  : Starting StudyInvitationControllerTest using Java 21.0.12 with PID 19276 (started by <usuário> in <worktree>\backend)
+2026-12-08T18:19:46.523-03:00  INFO 19276 --- [clinicalstudypb] [           main] c.consent.StudyInvitationControllerTest  : No active profile set, falling back to 1 default profile: "default"
+2026-12-08T18:19:53.484-03:00  INFO 19276 --- [clinicalstudypb] [           main] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-12-08T18:19:53.486-03:00  INFO 19276 --- [clinicalstudypb] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-12-08T18:19:53.493-03:00  INFO 19276 --- [clinicalstudypb] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 3 ms
+2026-12-08T18:19:53.537-03:00  INFO 19276 --- [clinicalstudypb] [           main] c.consent.StudyInvitationControllerTest  : Started StudyInvitationControllerTest in 7.647 seconds (process running for 127.639)
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 9.282 s -- in clinicalstudypb.consent.StudyInvitationControllerTest
+[INFO] Running clinicalstudypb.consent.StudyInvitationServiceTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.484 s -- in clinicalstudypb.consent.StudyInvitationServiceTest
+[INFO] Running clinicalstudypb.criteria.StudyCriterionServiceTest
+[INFO] Tests run: 14, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.586 s -- in clinicalstudypb.criteria.StudyCriterionServiceTest
+[INFO] Running clinicalstudypb.me.ParticipantSelfControllerTest
+2026-12-08T18:19:55.599-03:00  INFO 19276 --- [clinicalstudypb] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [clinicalstudypb.me.ParticipantSelfControllerTest]: ParticipantSelfControllerTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-08T18:19:56.177-03:00  INFO 19276 --- [clinicalstudypb] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration clinicalstudypb.ClinicalStudyPBApplication for test class clinicalstudypb.me.ParticipantSelfControllerTest
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::               (v3.5.16)
+
+2026-12-08T18:19:56.529-03:00  INFO 19276 --- [clinicalstudypb] [           main] c.me.ParticipantSelfControllerTest       : Starting ParticipantSelfControllerTest using Java 21.0.12 with PID 19276 (started by <usuário> in <worktree>\backend)
+2026-12-08T18:19:56.529-03:00  INFO 19276 --- [clinicalstudypb] [           main] c.me.ParticipantSelfControllerTest       : No active profile set, falling back to 1 default profile: "default"
+2026-12-08T18:20:04.819-03:00  INFO 19276 --- [clinicalstudypb] [           main] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-12-08T18:20:04.820-03:00  INFO 19276 --- [clinicalstudypb] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-12-08T18:20:04.824-03:00  INFO 19276 --- [clinicalstudypb] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 3 ms
+2026-12-08T18:20:04.855-03:00  INFO 19276 --- [clinicalstudypb] [           main] c.me.ParticipantSelfControllerTest       : Started ParticipantSelfControllerTest in 8.662 seconds (process running for 138.957)
+[INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 10.39 s -- in clinicalstudypb.me.ParticipantSelfControllerTest
+[INFO] Running clinicalstudypb.me.ParticipantSelfServiceTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.950 s -- in clinicalstudypb.me.ParticipantSelfServiceTest
+[INFO] Running clinicalstudypb.monitoring.MonitoringControllerTest
+2026-12-08T18:20:06.989-03:00  INFO 19276 --- [clinicalstudypb] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [clinicalstudypb.monitoring.MonitoringControllerTest]: MonitoringControllerTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-08T18:20:07.560-03:00  INFO 19276 --- [clinicalstudypb] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration clinicalstudypb.ClinicalStudyPBApplication for test class clinicalstudypb.monitoring.MonitoringControllerTest
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::               (v3.5.16)
+
+2026-12-08T18:20:07.687-03:00  INFO 19276 --- [clinicalstudypb] [           main] c.monitoring.MonitoringControllerTest    : Starting MonitoringControllerTest using Java 21.0.12 with PID 19276 (started by <usuário> in <worktree>\backend)
+2026-12-08T18:20:07.688-03:00  INFO 19276 --- [clinicalstudypb] [           main] c.monitoring.MonitoringControllerTest    : No active profile set, falling back to 1 default profile: "default"
+2026-12-08T18:20:14.803-03:00  INFO 19276 --- [clinicalstudypb] [           main] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-12-08T18:20:14.804-03:00  INFO 19276 --- [clinicalstudypb] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-12-08T18:20:14.806-03:00  INFO 19276 --- [clinicalstudypb] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 1 ms
+2026-12-08T18:20:14.841-03:00  INFO 19276 --- [clinicalstudypb] [           main] c.monitoring.MonitoringControllerTest    : Started MonitoringControllerTest in 7.267 seconds (process running for 148.942)
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 8.548 s -- in clinicalstudypb.monitoring.MonitoringControllerTest
+[INFO] Running clinicalstudypb.monitoring.MonitoringServiceTest
+[INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.471 s -- in clinicalstudypb.monitoring.MonitoringServiceTest
+[INFO] Running clinicalstudypb.monitoring.StudyReportCsvExporterTest
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.107 s -- in clinicalstudypb.monitoring.StudyReportCsvExporterTest
+[INFO] Running clinicalstudypb.participants.ParticipantQueryServiceTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.017 s -- in clinicalstudypb.participants.ParticipantQueryServiceTest
+[INFO] Running clinicalstudypb.participants.ParticipantServiceTest
+[INFO] Tests run: 35, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.673 s -- in clinicalstudypb.participants.ParticipantServiceTest
+[INFO] Running clinicalstudypb.participants.WithdrawalRequestControllerTest
+2026-12-08T18:20:16.896-03:00  INFO 19276 --- [clinicalstudypb] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [clinicalstudypb.participants.WithdrawalRequestControllerTest]: WithdrawalRequestControllerTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-08T18:20:17.242-03:00  INFO 19276 --- [clinicalstudypb] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration clinicalstudypb.ClinicalStudyPBApplication for test class clinicalstudypb.participants.WithdrawalRequestControllerTest
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::               (v3.5.16)
+
+2026-12-08T18:20:17.436-03:00  INFO 19276 --- [clinicalstudypb] [           main] c.p.WithdrawalRequestControllerTest      : Starting WithdrawalRequestControllerTest using Java 21.0.12 with PID 19276 (started by <usuário> in <worktree>\backend)
+2026-12-08T18:20:17.437-03:00  INFO 19276 --- [clinicalstudypb] [           main] c.p.WithdrawalRequestControllerTest      : No active profile set, falling back to 1 default profile: "default"
+2026-12-08T18:20:22.983-03:00  INFO 19276 --- [clinicalstudypb] [           main] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-12-08T18:20:22.984-03:00  INFO 19276 --- [clinicalstudypb] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-12-08T18:20:22.990-03:00  INFO 19276 --- [clinicalstudypb] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 1 ms
+2026-12-08T18:20:23.008-03:00  INFO 19276 --- [clinicalstudypb] [           main] c.p.WithdrawalRequestControllerTest      : Started WithdrawalRequestControllerTest in 5.749 seconds (process running for 157.11)
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 6.379 s -- in clinicalstudypb.participants.WithdrawalRequestControllerTest
+[INFO] Running clinicalstudypb.participants.WithdrawalRequestServiceTest
+[INFO] Tests run: 24, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.451 s -- in clinicalstudypb.participants.WithdrawalRequestServiceTest
+[INFO] Running clinicalstudypb.patients.PatientServiceTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.160 s -- in clinicalstudypb.patients.PatientServiceTest
+[INFO] Running clinicalstudypb.results.ActivityResultControllerTest
+2026-12-08T18:20:23.925-03:00  INFO 19276 --- [clinicalstudypb] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [clinicalstudypb.results.ActivityResultControllerTest]: ActivityResultControllerTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-08T18:20:24.176-03:00  INFO 19276 --- [clinicalstudypb] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration clinicalstudypb.ClinicalStudyPBApplication for test class clinicalstudypb.results.ActivityResultControllerTest
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::               (v3.5.16)
+
+2026-12-08T18:20:24.280-03:00  INFO 19276 --- [clinicalstudypb] [           main] c.results.ActivityResultControllerTest   : Starting ActivityResultControllerTest using Java 21.0.12 with PID 19276 (started by <usuário> in <worktree>\backend)
+2026-12-08T18:20:24.281-03:00  INFO 19276 --- [clinicalstudypb] [           main] c.results.ActivityResultControllerTest   : No active profile set, falling back to 1 default profile: "default"
+2026-12-08T18:20:27.674-03:00  INFO 19276 --- [clinicalstudypb] [           main] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-12-08T18:20:27.675-03:00  INFO 19276 --- [clinicalstudypb] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-12-08T18:20:27.689-03:00  INFO 19276 --- [clinicalstudypb] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 14 ms
+2026-12-08T18:20:27.742-03:00  INFO 19276 --- [clinicalstudypb] [           main] c.results.ActivityResultControllerTest   : Started ActivityResultControllerTest in 3.548 seconds (process running for 161.843)
+[INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 4.365 s -- in clinicalstudypb.results.ActivityResultControllerTest
+[INFO] Running clinicalstudypb.results.ActivityResultServiceTest
+[INFO] Tests run: 19, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.573 s -- in clinicalstudypb.results.ActivityResultServiceTest
+[INFO] Running clinicalstudypb.results.ActivityResultTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.010 s -- in clinicalstudypb.results.ActivityResultTest
+[INFO] Running clinicalstudypb.scheduling.ScheduledVisitControllerTest
+2026-12-08T18:20:28.898-03:00  INFO 19276 --- [clinicalstudypb] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [clinicalstudypb.scheduling.ScheduledVisitControllerTest]: ScheduledVisitControllerTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-08T18:20:29.213-03:00  INFO 19276 --- [clinicalstudypb] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration clinicalstudypb.ClinicalStudyPBApplication for test class clinicalstudypb.scheduling.ScheduledVisitControllerTest
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::               (v3.5.16)
+
+2026-12-08T18:20:29.332-03:00  INFO 19276 --- [clinicalstudypb] [           main] c.s.ScheduledVisitControllerTest         : Starting ScheduledVisitControllerTest using Java 21.0.12 with PID 19276 (started by <usuário> in <worktree>\backend)
+2026-12-08T18:20:29.333-03:00  INFO 19276 --- [clinicalstudypb] [           main] c.s.ScheduledVisitControllerTest         : No active profile set, falling back to 1 default profile: "default"
+2026-12-08T18:20:35.342-03:00  INFO 19276 --- [clinicalstudypb] [           main] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-12-08T18:20:35.343-03:00  INFO 19276 --- [clinicalstudypb] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-12-08T18:20:35.346-03:00  INFO 19276 --- [clinicalstudypb] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 2 ms
+2026-12-08T18:20:35.375-03:00  INFO 19276 --- [clinicalstudypb] [           main] c.s.ScheduledVisitControllerTest         : Started ScheduledVisitControllerTest in 6.153 seconds (process running for 169.476)
+[INFO] Tests run: 21, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 7.725 s -- in clinicalstudypb.scheduling.ScheduledVisitControllerTest
+[INFO] Running clinicalstudypb.scheduling.ScheduledVisitLifecycleTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.147 s -- in clinicalstudypb.scheduling.ScheduledVisitLifecycleTest
+[INFO] Running clinicalstudypb.scheduling.ScheduledVisitParticipantWithdrawalTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.031 s -- in clinicalstudypb.scheduling.ScheduledVisitParticipantWithdrawalTest
+[INFO] Running clinicalstudypb.scheduling.ScheduledVisitServiceTest
+[INFO] Tests run: 49, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.985 s -- in clinicalstudypb.scheduling.ScheduledVisitServiceTest
+[INFO] Running clinicalstudypb.scheduling.ScheduledVisitTest
+[INFO] Tests run: 15, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.139 s -- in clinicalstudypb.scheduling.ScheduledVisitTest
+[INFO] Running clinicalstudypb.scheduling.VisitRescheduleControllerTest
+2026-12-08T18:20:38.970-03:00  INFO 19276 --- [clinicalstudypb] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [clinicalstudypb.scheduling.VisitRescheduleControllerTest]: VisitRescheduleControllerTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-08T18:20:39.102-03:00  INFO 19276 --- [clinicalstudypb] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration clinicalstudypb.ClinicalStudyPBApplication for test class clinicalstudypb.scheduling.VisitRescheduleControllerTest
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::               (v3.5.16)
+
+2026-12-08T18:20:39.259-03:00  INFO 19276 --- [clinicalstudypb] [           main] c.s.VisitRescheduleControllerTest        : Starting VisitRescheduleControllerTest using Java 21.0.12 with PID 19276 (started by <usuário> in <worktree>\backend)
+2026-12-08T18:20:39.259-03:00  INFO 19276 --- [clinicalstudypb] [           main] c.s.VisitRescheduleControllerTest        : No active profile set, falling back to 1 default profile: "default"
+2026-12-08T18:20:43.499-03:00  INFO 19276 --- [clinicalstudypb] [           main] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-12-08T18:20:43.499-03:00  INFO 19276 --- [clinicalstudypb] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-12-08T18:20:43.500-03:00  INFO 19276 --- [clinicalstudypb] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 1 ms
+2026-12-08T18:20:43.510-03:00  INFO 19276 --- [clinicalstudypb] [           main] c.s.VisitRescheduleControllerTest        : Started VisitRescheduleControllerTest in 4.401 seconds (process running for 177.611)
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 4.928 s -- in clinicalstudypb.scheduling.VisitRescheduleControllerTest
+[INFO] Running clinicalstudypb.scheduling.VisitRescheduleRequestTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.045 s -- in clinicalstudypb.scheduling.VisitRescheduleRequestTest
+[INFO] Running clinicalstudypb.scheduling.VisitRescheduleServiceTest
+[INFO] Tests run: 21, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.259 s -- in clinicalstudypb.scheduling.VisitRescheduleServiceTest
+[INFO] Running clinicalstudypb.studies.IntegratedStudyReadinessTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.012 s -- in clinicalstudypb.studies.IntegratedStudyReadinessTest
+[INFO] Running clinicalstudypb.studies.StudyControllerTest
+2026-12-08T18:20:44.225-03:00  INFO 19276 --- [clinicalstudypb] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [clinicalstudypb.studies.StudyControllerTest]: StudyControllerTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-08T18:20:44.469-03:00  INFO 19276 --- [clinicalstudypb] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration clinicalstudypb.ClinicalStudyPBApplication for test class clinicalstudypb.studies.StudyControllerTest
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::               (v3.5.16)
+
+2026-12-08T18:20:44.799-03:00  INFO 19276 --- [clinicalstudypb] [           main] c.studies.StudyControllerTest            : Starting StudyControllerTest using Java 21.0.12 with PID 19276 (started by <usuário> in <worktree>\backend)
+2026-12-08T18:20:44.800-03:00  INFO 19276 --- [clinicalstudypb] [           main] c.studies.StudyControllerTest            : No active profile set, falling back to 1 default profile: "default"
+2026-12-08T18:20:47.761-03:00  INFO 19276 --- [clinicalstudypb] [           main] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-12-08T18:20:47.762-03:00  INFO 19276 --- [clinicalstudypb] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-12-08T18:20:47.765-03:00  INFO 19276 --- [clinicalstudypb] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 3 ms
+2026-12-08T18:20:47.785-03:00  INFO 19276 --- [clinicalstudypb] [           main] c.studies.StudyControllerTest            : Started StudyControllerTest in 3.246 seconds (process running for 181.887)
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.930 s -- in clinicalstudypb.studies.StudyControllerTest
+[INFO] Running clinicalstudypb.studies.StudyServiceTest
+[INFO] Tests run: 37, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.137 s -- in clinicalstudypb.studies.StudyServiceTest
+[INFO] Running clinicalstudypb.users.UserControllerTest
+2026-12-08T18:20:51.317-03:00  INFO 19276 --- [clinicalstudypb] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [clinicalstudypb.users.UserControllerTest]: UserControllerTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-08T18:20:51.533-03:00  INFO 19276 --- [clinicalstudypb] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration clinicalstudypb.ClinicalStudyPBApplication for test class clinicalstudypb.users.UserControllerTest
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::               (v3.5.16)
+
+2026-12-08T18:20:51.616-03:00  INFO 19276 --- [clinicalstudypb] [           main] c.users.UserControllerTest               : Starting UserControllerTest using Java 21.0.12 with PID 19276 (started by <usuário> in <worktree>\backend)
+2026-12-08T18:20:51.617-03:00  INFO 19276 --- [clinicalstudypb] [           main] c.users.UserControllerTest               : No active profile set, falling back to 1 default profile: "default"
+2026-12-08T18:20:54.967-03:00  INFO 19276 --- [clinicalstudypb] [           main] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-12-08T18:20:54.967-03:00  INFO 19276 --- [clinicalstudypb] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-12-08T18:20:54.968-03:00  INFO 19276 --- [clinicalstudypb] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 1 ms
+2026-12-08T18:20:54.988-03:00  INFO 19276 --- [clinicalstudypb] [           main] c.users.UserControllerTest               : Started UserControllerTest in 3.446 seconds (process running for 189.09)
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 4.117 s -- in clinicalstudypb.users.UserControllerTest
+[INFO] Running clinicalstudypb.users.UserServiceTest
+[INFO] Tests run: 15, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.504 s -- in clinicalstudypb.users.UserServiceTest
+[INFO] 
+[INFO] Results:
+[INFO] 
+[ERROR] Errors: 
+[ERROR]   CandidateFlowNegativePathsIntegrationTest.activeAccountDoesNotReceiveANewActivationCode_RF08 � NoClassDefFound Could not initialize class clinicalstudypb.candidates.CandidateFlowNegativePathsIntegrationTest
+[ERROR]   CandidateFlowNegativePathsIntegrationTest.anotherParticipantCannotSeeOrDecideSomeoneElsesInvitation_RF10 � NoClassDefFound Could not initialize class clinicalstudypb.candidates.CandidateFlowNegativePathsIntegrationTest
+[ERROR]   CandidateFlowNegativePathsIntegrationTest.cancelledCandidacyCannotBeDecided_RF08_RF10 � NoClassDefFound Could not initialize class clinicalstudypb.candidates.CandidateFlowNegativePathsIntegrationTest
+[ERROR]   CandidateFlowNegativePathsIntegrationTest.cancelledCandidacyDoesNotReceiveANewActivationCode_RF08 � NoClassDefFound Could not initialize class clinicalstudypb.candidates.CandidateFlowNegativePathsIntegrationTest
+[ERROR]   CandidateFlowNegativePathsIntegrationTest.candidateDecisionInTheAppEnablesInclusionByCoordinator_RF10_RF11 � NoClassDefFound Could not initialize class clinicalstudypb.candidates.CandidateFlowNegativePathsIntegrationTest
+[ERROR]   CandidateFlowNegativePathsIntegrationTest.candidateDecisionIsVisibleToTheCoordinatorAsRecorded_RF10 � NoClassDefFound Could not initialize class clinicalstudypb.candidates.CandidateFlowNegativePathsIntegrationTest
+[ERROR]   CandidateFlowNegativePathsIntegrationTest.candidateWithoutCompletedEligibilityCannotDecide_RF09_RF10 � NoClassDefFound Could not initialize class clinicalstudypb.candidates.CandidateFlowNegativePathsIntegrationTest
+[ERROR]   CandidateFlowNegativePathsIntegrationTest.concurrentDecisionsRecordExactlyOneAnswer_RF10 � NoClassDefFound Could not initialize class clinicalstudypb.candidates.CandidateFlowNegativePathsIntegrationTest
+[ERROR]   CandidateFlowNegativePathsIntegrationTest.deactivatedParticipantAccountIsNotLinked_RF08 � NoClassDefFound Could not initialize class clinicalstudypb.candidates.CandidateFlowNegativePathsIntegrationTest
+[ERROR]   CandidateFlowNegativePathsIntegrationTest.decisionOutsideRecruitmentIsRejected_RF10 � NoClassDefFound Could not initialize class clinicalstudypb.candidates.CandidateFlowNegativePathsIntegrationTest
+[ERROR]   CandidateFlowNegativePathsIntegrationTest.declinedConsentBlocksInclusion_RF11 � NoClassDefFound Could not initialize class clinicalstudypb.candidates.CandidateFlowNegativePathsIntegrationTest
+[ERROR]   CandidateFlowNegativePathsIntegrationTest.emailIsMatchedIgnoringCaseAndLinksTheExistingAccount_RF08 � ExceptionInInitializer
+[ERROR]   CandidateFlowNegativePathsIntegrationTest.expiredActivationCodeIsReplacedByCoordinatorAndOnlyTheNewCodeWorks_RF02_RF08 � NoClassDefFound Could not initialize class clinicalstudypb.candidates.CandidateFlowNegativePathsIntegrationTest
+[ERROR]   CandidateFlowNegativePathsIntegrationTest.expiredCoordinatorTokenCannotInviteCancelOrInclude_RF08_RF11 � NoClassDefFound Could not initialize class clinicalstudypb.candidates.CandidateFlowNegativePathsIntegrationTest
+[ERROR]   CandidateFlowNegativePathsIntegrationTest.expiredParticipantTokenCannotListOrDecideInvitations_RF10 � NoClassDefFound Could not initialize class clinicalstudypb.candidates.CandidateFlowNegativePathsIntegrationTest
+[ERROR]   CandidateFlowNegativePathsIntegrationTest.expiredTokenCannotChangePassword_RF02 � NoClassDefFound Could not initialize class clinicalstudypb.candidates.CandidateFlowNegativePathsIntegrationTest
+[ERROR]   CandidateFlowNegativePathsIntegrationTest.onlyGrantedOrDeclinedAreAccepted_RF10 � NoClassDefFound Could not initialize class clinicalstudypb.candidates.CandidateFlowNegativePathsIntegrationTest
+[ERROR]   CandidateFlowNegativePathsIntegrationTest.ownerStillInRestrictedFirstAccessSessionCannotDecide_RF02_RF10 � NoClassDefFound Could not initialize class clinicalstudypb.candidates.CandidateFlowNegativePathsIntegrationTest
+[ERROR]   CandidateFlowNegativePathsIntegrationTest.pendingConsentBlocksInclusion_RF11 � NoClassDefFound Could not initialize class clinicalstudypb.candidates.CandidateFlowNegativePathsIntegrationTest
+[ERROR]   CandidateFlowNegativePathsIntegrationTest.sameAccountCannotHaveTwoOpenCandidaciesInTheStudy_RF08 � NoClassDefFound Could not initialize class clinicalstudypb.candidates.CandidateFlowNegativePathsIntegrationTest
+[ERROR]   CandidateFlowNegativePathsIntegrationTest.secondDecisionIsRejectedAndKeepsTheFirstOne_RF10(ConsentDecision)[1] � NoClassDefFound Could not initialize class clinicalstudypb.candidates.CandidateFlowNegativePathsIntegrationTest
+[ERROR]   CandidateFlowNegativePathsIntegrationTest.secondDecisionIsRejectedAndKeepsTheFirstOne_RF10(ConsentDecision)[2] � NoClassDefFound Could not initialize class clinicalstudypb.candidates.CandidateFlowNegativePathsIntegrationTest
+[ERROR]   CandidateFlowNegativePathsIntegrationTest.staffCannotRecordConsentThroughAnyRoute_RF10(UserRole)[1] � NoClassDefFound Could not initialize class clinicalstudypb.candidates.CandidateFlowNegativePathsIntegrationTest
+[ERROR]   CandidateFlowNegativePathsIntegrationTest.staffCannotRecordConsentThroughAnyRoute_RF10(UserRole)[2] � NoClassDefFound Could not initialize class clinicalstudypb.candidates.CandidateFlowNegativePathsIntegrationTest
+[ERROR]   CandidateFlowNegativePathsIntegrationTest.staffCannotRecordConsentThroughAnyRoute_RF10(UserRole)[3] � NoClassDefFound Could not initialize class clinicalstudypb.candidates.CandidateFlowNegativePathsIntegrationTest
+[INFO] 
+[ERROR] Tests run: 468, Failures: 0, Errors: 25, Skipped: 0
+[INFO] 
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD FAILURE
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  07:37 min
+[INFO] Finished at: 2026-12-08T18:20:57-03:00
+[INFO] ------------------------------------------------------------------------
+[ERROR] Failed to execute goal org.apache.maven.plugins:maven-surefire-plugin:3.5.6:test (default-test) on project backend: 
+[ERROR] 
+[ERROR] See <worktree>\backend\target\surefire-reports for the individual test results.
+[ERROR] See dump files (if any exist) [date].dump, [date]-jvmRun[N].dump and [date].dumpstream.
+[ERROR] -> [Help 1]
+[ERROR] 
+[ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.
+[ERROR] Re-run Maven using the -X switch to enable full debug logging.
+[ERROR] 
+[ERROR] For more information about the errors and possible solutions, please read the following articles:
+[ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/MojoFailureException
+exit=1
