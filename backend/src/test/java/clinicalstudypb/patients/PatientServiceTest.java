@@ -44,7 +44,8 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 /**
  * Verifica regras unitárias de derivação de estado, filtragem, desativação segura e arquivamento
- * lógico em {@link PatientService} (Backlog 2.2–2.4, T32.2).
+ * lógico em {@link PatientService} (Backlog 2.2–2.4, T32.2), ampliados com casos de borda de
+ * filtros, convites utilizados/ausentes e conflitos sem persistência (T32.3).
  *
  * @author Lucas N. de Araújo
  * @since 2026-11-30
@@ -194,6 +195,127 @@ class PatientServiceTest {
         assertTrue(new PatientAccountResponse(
                 6L, "Ana", "ana@t.local", PatientAccountStatus.ARCHIVED, false, null, STORED_NOW, null)
                 .studies().isEmpty());
+    }
+
+    @Test
+    void listReturnsEmptyWithoutLoadingStudiesWhenStatusFilterMatchesNoAccount() {
+        PatientAccountRow active = new PatientAccountRow(1L, "Ana", "ana@t.local", true, false, null, null);
+        when(queryRepository.findParticipantAccounts(null)).thenReturn(List.of(active));
+
+        assertTrue(service.list(PatientAccountStatus.DEACTIVATED, null).isEmpty());
+        assertTrue(service.list(PatientAccountStatus.ARCHIVED, "").isEmpty());
+
+        verify(queryRepository, never()).findStudySummariesByUserIds(any());
+    }
+
+    @Test
+    void listStripsSearchAndAcceptsExactly120CharactersBeforeQuerying() {
+        String maxSearch = "b".repeat(120);
+        when(queryRepository.findParticipantAccounts("Ana Souza")).thenReturn(List.of());
+        when(queryRepository.findParticipantAccounts(maxSearch)).thenReturn(List.of());
+
+        assertTrue(service.list(null, "  Ana Souza\t").isEmpty());
+        assertTrue(service.list(null, "  " + maxSearch + "  ").isEmpty());
+
+        verify(queryRepository).findParticipantAccounts("Ana Souza");
+        verify(queryRepository).findParticipantAccounts(maxSearch);
+        InvalidPatientFilterException tooLong = assertThrows(InvalidPatientFilterException.class,
+                () -> service.list(PatientAccountStatus.ACTIVE, maxSearch + "c"));
+        assertEquals(InvalidPatientFilterException.INVALID_PATIENT_SEARCH, tooLong.getCode());
+    }
+
+    @Test
+    void listTreatsPendingAccountWithoutInviteAsExpiredAndArchivedFlagOverridesOtherFields() {
+        PatientAccountRow pendingWithoutInvite = new PatientAccountRow(
+                7L, "Gil", "gil@t.local", false, true, null, null);
+        PatientAccountRow archivedWithStaleInvite = new PatientAccountRow(
+                8L, "Iris", "iris@t.local", false, true, STORED_NOW.minusSeconds(30), STORED_NOW.plusSeconds(60));
+        when(queryRepository.findParticipantAccounts(null))
+                .thenReturn(List.of(pendingWithoutInvite, archivedWithStaleInvite));
+        when(queryRepository.findStudySummariesByUserIds(List.of(7L, 8L))).thenReturn(Map.of());
+
+        List<PatientAccountView> all = service.list(null, null);
+
+        assertEquals(PatientAccountStatus.EXPIRED, all.get(0).accountStatus());
+        assertNull(all.get(0).activationExpiresAt());
+        assertTrue(all.get(0).studies().isEmpty());
+        assertEquals(PatientAccountStatus.ARCHIVED, all.get(1).accountStatus());
+        assertNull(all.get(1).activationExpiresAt());
+        assertEquals(STORED_NOW.minusSeconds(30), all.get(1).archivedAt());
+    }
+
+    @Test
+    void deactivatePendingAccountInvalidatesInviteAndPreservesStudyHistory() {
+        User pending = participant(9L, false, true, null);
+        when(userService.findLockedById(9L)).thenReturn(Optional.of(pending));
+        when(invitationService.find(9L)).thenReturn(Optional.of(
+                new CandidateActivationInvite(9L, "h", STORED_NOW.minusSeconds(60), STORED_NOW.plusSeconds(3600))));
+        when(queryRepository.hasActiveParticipation(9L)).thenReturn(false);
+        PatientStudySummary history = new PatientStudySummary(
+                10L, "Estudo", StudyStatus.RECRUITMENT, 90L, CandidateStatus.INVITED, null, null);
+        when(queryRepository.findStudySummariesByUserIds(List.of(9L))).thenReturn(Map.of(9L, List.of(history)));
+
+        PatientAccountView result = service.deactivate(9L);
+
+        assertEquals(PatientAccountStatus.DEACTIVATED, result.accountStatus());
+        assertFalse(result.hasActiveParticipation());
+        assertNull(result.activationExpiresAt());
+        assertEquals(List.of(history), result.studies());
+        assertFalse(pending.isActive());
+        assertFalse(pending.isActivationPending());
+        verify(userService).saveAndFlush(pending);
+        verify(invitationService).invalidate(9L);
+    }
+
+    @Test
+    void archiveExpiredRejectsActiveDeactivatedArchivedAndStaffWithoutPersisting() {
+        User active = participant(11L, true, false, null);
+        User deactivated = participant(12L, false, false, null);
+        User archived = participant(13L, false, true, STORED_NOW.minusSeconds(10));
+        when(userService.findLockedById(11L)).thenReturn(Optional.of(active));
+        when(userService.findLockedById(12L)).thenReturn(Optional.of(deactivated));
+        when(userService.findLockedById(13L)).thenReturn(Optional.of(archived));
+
+        for (Long id : List.of(11L, 12L, 13L)) {
+            PatientConflictException conflict = assertThrows(PatientConflictException.class,
+                    () -> service.archiveExpired(id));
+            assertEquals(PatientConflictException.PATIENT_NOT_EXPIRED, conflict.getCode());
+        }
+
+        User researcher = new User("Pesq", "pesq@t.local", "hash", UserRole.RESEARCHER);
+        ReflectionTestUtils.setField(researcher, "id", 14L);
+        when(userService.findLockedById(14L)).thenReturn(Optional.of(researcher));
+        assertThrows(ResourceNotFoundException.class, () -> service.archiveExpired(14L));
+        when(userService.findLockedById(15L)).thenReturn(Optional.empty());
+        assertThrows(ResourceNotFoundException.class, () -> service.archiveExpired(15L));
+
+        verify(userService, never()).saveAndFlush(any());
+        verify(invitationService, never()).invalidate(any());
+        assertNull(active.getArchivedAt());
+        assertNull(deactivated.getArchivedAt());
+    }
+
+    @Test
+    void archiveExpiredIgnoresAlreadyUsedInviteAndReportsActiveParticipationFromHistory() {
+        User pendingWithUsedInvite = participant(16L, false, true, null);
+        CandidateActivationInvite usedInvite = new CandidateActivationInvite(
+                16L, "h", STORED_NOW.minusSeconds(60), STORED_NOW.plusSeconds(3600));
+        usedInvite.markUsed(STORED_NOW.minusSeconds(30));
+        when(userService.findLockedById(16L)).thenReturn(Optional.of(pendingWithUsedInvite));
+        when(invitationService.find(16L)).thenReturn(Optional.of(usedInvite));
+        when(userService.saveAndFlush(pendingWithUsedInvite)).thenReturn(pendingWithUsedInvite);
+        PatientStudySummary activeStudy = new PatientStudySummary(
+                10L, "Estudo", StudyStatus.EXECUTION, 160L, CandidateStatus.INCLUDED, 61L, ParticipantStatus.ACTIVE);
+        when(queryRepository.findStudySummariesByUserIds(List.of(16L)))
+                .thenReturn(Map.of(16L, List.of(activeStudy)));
+
+        PatientAccountView result = service.archiveExpired(16L);
+
+        assertEquals(PatientAccountStatus.ARCHIVED, result.accountStatus());
+        assertEquals(STORED_NOW, result.archivedAt());
+        assertTrue(result.hasActiveParticipation());
+        assertEquals(List.of(activeStudy), result.studies());
+        verify(invitationService).invalidate(16L);
     }
 
     private static User participant(Long id, boolean active, boolean activationPending, Instant archivedAt) {

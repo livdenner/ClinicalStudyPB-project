@@ -5,6 +5,7 @@ import static org.hamcrest.Matchers.hasSize;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -13,6 +14,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import clinicalstudypb.candidates.infrastructure.CandidateActivationInviteRepository;
+import clinicalstudypb.patients.domain.PatientAccountStatus;
 import clinicalstudypb.studies.domain.Study;
 import clinicalstudypb.support.IntegrationTestSupport;
 import clinicalstudypb.users.domain.User;
@@ -22,6 +24,8 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -33,6 +37,8 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -44,7 +50,10 @@ import org.springframework.test.web.servlet.ResultActions;
  * Verifica ponta a ponta sobre PostgreSQL real a gestão dedicada de pacientes pelo coordenador
  * (Backlog 2.2, 2.3 e 2.4 — T32.2): listagem com estados derivados e busca, desativação segura
  * integrada ao RF16, arquivamento lógico de contas expiradas, reemissão/recadastro limpando
- * {@code archivedAt}, concorrência, isolamento frente a {@code /api/users} e Swagger UI.
+ * {@code archivedAt}, concorrência, isolamento frente a {@code /api/users} e Swagger UI. Ampliado na
+ * T32.3 com cada filtro de situação isolado, busca textual (parcial, sem curingas e sem equipe),
+ * invalidação de convites na desativação, bloqueio por participação ativa em qualquer estudo,
+ * limites do arquivamento e ausência de efeitos colaterais em chamadas proibidas.
  *
  * @author Lucas N. de Araújo
  * @since 2026-11-30
@@ -366,6 +375,245 @@ class PatientManagementIntegrationTest extends IntegrationTestSupport {
                 .andExpect(jsonPath("$.paths['/api/patients/{userId}/archive-expired'].post").exists());
     }
 
+    @ParameterizedTest
+    @EnumSource(PatientAccountStatus.class)
+    void statusFilterReturnsOnlyTheAccountInTheRequestedDerivedStatus(PatientAccountStatus status) throws Exception {
+        Map<PatientAccountStatus, User> accountsByStatus = createOneAccountPerStatus();
+
+        mockMvc.perform(get(PATIENTS_URL)
+                        .param("status", status.name())
+                        .header(HttpHeaders.AUTHORIZATION, bearer(coordinatorToken)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].userId").value(accountsByStatus.get(status).getId()))
+                .andExpect(jsonPath("$[0].accountStatus").value(status.name()));
+
+        User other = accountsByStatus.get(status == PatientAccountStatus.ACTIVE
+                ? PatientAccountStatus.DEACTIVATED
+                : PatientAccountStatus.ACTIVE);
+        mockMvc.perform(get(PATIENTS_URL)
+                        .param("status", status.name())
+                        .param("search", other.getEmail())
+                        .header(HttpHeaders.AUTHORIZATION, bearer(coordinatorToken)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(0)));
+
+        mockMvc.perform(get(PATIENTS_URL)
+                        .param("status", status.name())
+                        .param("search", accountsByStatus.get(status).getName().toUpperCase(Locale.ROOT))
+                        .header(HttpHeaders.AUTHORIZATION, bearer(coordinatorToken)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].userId").value(accountsByStatus.get(status).getId()));
+    }
+
+    @Test
+    void searchMatchesPartialNameOrEmailCaseInsensitivelyTreatsWildcardsLiterallyAndIgnoresStaff()
+            throws Exception {
+        User ana = saveUser("Ana Souza", "ana.souza@patients.test", UserRole.PARTICIPANT);
+        User joao = saveUser("Joao Pedro", "joao_pedro@patients.test", UserRole.PARTICIPANT);
+        User rodrigo = saveUser("Rodrigo Pires", "rodrigo.pires@patients.test", UserRole.PARTICIPANT);
+
+        assertSearchReturns("sOuZa", ana);
+        assertSearchReturns("RODRIGO.PI", rodrigo);
+        assertSearchReturns("o_p", joao);
+        assertSearchReturns("PATIENTS.TEST", ana, joao, rodrigo);
+        assertSearchReturns("   ", ana, joao, rodrigo);
+        assertSearchReturns("%");
+        assertSearchReturns("Coordenadora");
+        assertSearchReturns("patients.res@test.local");
+        assertSearchReturns("inexistente");
+        assertSearchReturns("x".repeat(120));
+    }
+
+    @Test
+    void deactivatePendingAccountInvalidatesValidInviteBlocksActivationAndLoginAndKeepsHistory() throws Exception {
+        String registerBody = mockMvc.perform(post("/api/studies/{studyId}/candidates", studyId)
+                        .header(HttpHeaders.AUTHORIZATION, bearer(coordinatorToken))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "name", "Paula Pendente",
+                                "age", 41,
+                                "email", "paula.pendente@patients.test",
+                                "phone", "(83) 99999-3333"))))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        long candidateId = objectMapper.readTree(registerBody).path("id").asLong();
+        String activationCode = objectMapper.readTree(registerBody).path("activation").path("activationCode").asText();
+        Long userId = jdbc.queryForObject("SELECT user_id FROM candidates WHERE id = ?", Long.class, candidateId);
+        assertTrue(inviteRepository.existsById(userId));
+
+        mockMvc.perform(get(PATIENTS_URL)
+                        .param("status", "PENDING_ACTIVATION")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(coordinatorToken)))
+                .andExpect(jsonPath("$[*].userId").value(contains(userId.intValue())));
+
+        deactivate(userId, coordinatorToken)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.accountStatus").value("DEACTIVATED"))
+                .andExpect(jsonPath("$.activationExpiresAt").doesNotExist())
+                .andExpect(jsonPath("$.studies[0].candidateId").value(candidateId));
+
+        assertFalse(inviteRepository.existsById(userId));
+        mockMvc.perform(post("/api/auth/activation")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "email", "paula.pendente@patients.test",
+                                "activationCode", activationCode))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("ACTIVATION_INVALID"));
+        login("paula.pendente@patients.test", PASSWORD).andExpect(status().isUnauthorized());
+
+        archiveExpired(userId, coordinatorToken)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("PATIENT_NOT_EXPIRED"));
+
+        mockMvc.perform(get(PATIENTS_URL)
+                        .param("status", "DEACTIVATED")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(coordinatorToken)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].userId").value(userId))
+                .andExpect(jsonPath("$[0].studies", hasSize(1)))
+                .andExpect(jsonPath("$[0].studies[0].candidateId").value(candidateId))
+                .andExpect(jsonPath("$[0].studies[0].studyId").value(studyId));
+        assertEquals(1, jdbc.queryForObject(
+                "SELECT COUNT(*) FROM candidates WHERE id = ? AND user_id = ?", Integer.class, candidateId, userId));
+    }
+
+    @Test
+    void deactivateIsBlockedByActiveParticipationInAnyStudyWithoutChangingAccountOrHistory() throws Exception {
+        User ana = saveUser("Ana Dois Estudos", "ana.dois@patients.test", UserRole.PARTICIPANT);
+        Long secondStudyId = studyRepository.save(new Study("Estudo Encerrado", "Participação retirada",
+                researcher.getId(), LocalDate.of(2027, 2, 1), LocalDate.of(2027, 11, 30), 10)).getId();
+        jdbc.update("UPDATE studies SET status = 'EXECUTION' WHERE id = ?", secondStudyId);
+        Long withdrawnCand = insertCandidate(secondStudyId, ana, "ELIGIBLE", false);
+        insertConsent(withdrawnCand, "GRANTED", true);
+        Long withdrawnPart = insertParticipant(secondStudyId, withdrawnCand, "WITHDRAWN");
+        Long activeCand = insertCandidate(studyId, ana, "ELIGIBLE", false);
+        insertConsent(activeCand, "GRANTED", true);
+        Long activePart = insertParticipant(studyId, activeCand, "ACTIVE");
+
+        deactivate(ana.getId(), coordinatorToken)
+                .andExpect(status().isConflict())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.code").value("PATIENT_HAS_ACTIVE_PARTICIPATION"));
+
+        assertTrue(jdbc.queryForObject("SELECT active FROM users WHERE id = ?", Boolean.class, ana.getId()));
+        login(ana.getEmail(), PASSWORD).andExpect(status().isOk());
+        mockMvc.perform(get(PATIENTS_URL)
+                        .param("status", "ACTIVE")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(coordinatorToken)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].hasActiveParticipation").value(true))
+                .andExpect(jsonPath("$[0].studies", hasSize(2)))
+                .andExpect(jsonPath("$[*].studies[*].participantId").value(contains(
+                        activePart.intValue(), withdrawnPart.intValue())));
+        assertEquals(2, jdbc.queryForObject(
+                "SELECT COUNT(*) FROM participants WHERE id IN (?, ?)", Integer.class, activePart, withdrawnPart));
+        assertEquals(2, jdbc.queryForObject(
+                "SELECT COUNT(*) FROM simulated_consents WHERE candidate_id IN (?, ?)",
+                Integer.class, activeCand, withdrawnCand));
+    }
+
+    @Test
+    void archiveExpiredAcceptsOnlyNeverActivatedAccountsWhoseInviteExpiredOrIsMissing() throws Exception {
+        User activated = saveUser("Alice Ativada", "alice.ativada@patients.test", UserRole.PARTICIPANT);
+        User deactivatedAccount = saveUser("Beto Desativado", "beto.desativado@patients.test", UserRole.PARTICIPANT);
+        jdbc.update("UPDATE users SET active = false WHERE id = ?", deactivatedAccount.getId());
+        User validInvite = createInvitedUser("Caio Convite", "caio.convite@patients.test", NOW.plusSeconds(1));
+        User expiresNow = createInvitedUser("Dani Limite", "dani.limite@patients.test", NOW);
+        User withoutInvite = createInvitedUser("Enzo Sem Convite", "enzo.semconvite@patients.test", null);
+
+        for (User notExpired : List.of(activated, deactivatedAccount, validInvite)) {
+            archiveExpired(notExpired.getId(), coordinatorToken)
+                    .andExpect(status().isConflict())
+                    .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                    .andExpect(jsonPath("$.code").value("PATIENT_NOT_EXPIRED"));
+            assertNull(jdbc.queryForObject(
+                    "SELECT archived_at FROM users WHERE id = ?", Timestamp.class, notExpired.getId()));
+        }
+        assertTrue(inviteRepository.existsById(validInvite.getId()));
+        login(activated.getEmail(), PASSWORD).andExpect(status().isOk());
+
+        archiveExpired(expiresNow.getId(), coordinatorToken)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.accountStatus").value("ARCHIVED"))
+                .andExpect(jsonPath("$.archivedAt").value(NOW.toString()));
+        archiveExpired(withoutInvite.getId(), coordinatorToken)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.accountStatus").value("ARCHIVED"));
+        assertFalse(inviteRepository.existsById(expiresNow.getId()));
+
+        mockMvc.perform(get(PATIENTS_URL)
+                        .param("status", "ARCHIVED")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(coordinatorToken)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].userId").value(contains(
+                        expiresNow.getId().intValue(), withoutInvite.getId().intValue())));
+        mockMvc.perform(get(PATIENTS_URL)
+                        .param("status", "PENDING_ACTIVATION")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(coordinatorToken)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].userId").value(contains(validInvite.getId().intValue())));
+    }
+
+    @Test
+    void forbiddenRolesCannotListDeactivateOrArchiveAndLeaveAccountsUnchanged() throws Exception {
+        User active = saveUser("Fabio Ativo", "fabio.ativo@patients.test", UserRole.PARTICIPANT);
+        User expired = createInvitedUser("Gabi Expirada", "gabi.expirada@patients.test", NOW.minusSeconds(60));
+        String participantToken = tokenFor(active.getEmail());
+
+        for (String forbiddenToken : new String[] {adminToken, researcherToken, participantToken}) {
+            mockMvc.perform(get(PATIENTS_URL)
+                            .param("status", "ACTIVE")
+                            .header(HttpHeaders.AUTHORIZATION, bearer(forbiddenToken)))
+                    .andExpect(status().isForbidden());
+            deactivate(active.getId(), forbiddenToken).andExpect(status().isForbidden());
+            deactivate(expired.getId(), forbiddenToken).andExpect(status().isForbidden());
+            archiveExpired(expired.getId(), forbiddenToken).andExpect(status().isForbidden());
+        }
+
+        assertTrue(jdbc.queryForObject("SELECT active FROM users WHERE id = ?", Boolean.class, active.getId()));
+        assertNull(jdbc.queryForObject("SELECT archived_at FROM users WHERE id = ?", Timestamp.class, expired.getId()));
+        assertTrue(inviteRepository.existsById(expired.getId()));
+        mockMvc.perform(get(PATIENTS_URL).header(HttpHeaders.AUTHORIZATION, bearer(coordinatorToken)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].accountStatus").value(contains("ACTIVE", "EXPIRED")));
+    }
+
+    private Map<PatientAccountStatus, User> createOneAccountPerStatus() {
+        User active = saveUser("Ana Ativa", "ana.ativa@patients.test", UserRole.PARTICIPANT);
+        User pending = createInvitedUser("Bruno Pendente", "bruno.pendente@patients.test", NOW.plusSeconds(3600));
+        User expired = createInvitedUser("Carla Expirada", "carla.expirada@patients.test", NOW.minusSeconds(60));
+        User archived = createInvitedUser("Davi Arquivado", "davi.arquivado@patients.test", null);
+        jdbc.update("UPDATE users SET archived_at = ? WHERE id = ?", Timestamp.from(NOW.minusSeconds(300)),
+                archived.getId());
+        User deactivated = saveUser("Eva Desativada", "eva.desativada@patients.test", UserRole.PARTICIPANT);
+        jdbc.update("UPDATE users SET active = false WHERE id = ?", deactivated.getId());
+        Map<PatientAccountStatus, User> accounts = new EnumMap<>(PatientAccountStatus.class);
+        accounts.put(PatientAccountStatus.ACTIVE, active);
+        accounts.put(PatientAccountStatus.PENDING_ACTIVATION, pending);
+        accounts.put(PatientAccountStatus.EXPIRED, expired);
+        accounts.put(PatientAccountStatus.ARCHIVED, archived);
+        accounts.put(PatientAccountStatus.DEACTIVATED, deactivated);
+        return accounts;
+    }
+
+    private void assertSearchReturns(String search, User... expected) throws Exception {
+        ResultActions result = mockMvc.perform(get(PATIENTS_URL)
+                        .param("search", search)
+                        .header(HttpHeaders.AUTHORIZATION, bearer(coordinatorToken)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(expected.length)));
+        if (expected.length > 0) {
+            Integer[] expectedIds = Arrays.stream(expected).map(user -> user.getId().intValue())
+                    .toArray(Integer[]::new);
+            result.andExpect(jsonPath("$[*].userId").value(contains(expectedIds)));
+        }
+    }
+
     private ResultActions deactivate(Long userId, String token) throws Exception {
         return mockMvc.perform(post(DEACTIVATE_URL, userId)
                 .header(HttpHeaders.AUTHORIZATION, bearer(token)));
@@ -413,6 +661,17 @@ class PatientManagementIntegrationTest extends IntegrationTestSupport {
     }
 
     private Long insertParticipant(Long targetStudyId, Long candidateId, String status) {
+        if ("WITHDRAWN".equals(status)) {
+            // ck_participants_withdrawal_fields (V13) exige os dados da retirada do RF16.
+            return jdbc.queryForObject(
+                    "INSERT INTO participants (study_id, candidate_id, included_by, included_at, status, "
+                            + "withdrawal_reason, withdrawn_at, withdrawn_by_user_id, "
+                            + "withdrawal_cancelled_visit_count) "
+                            + "VALUES (?, ?, ?, ?, 'WITHDRAWN', ?, ?, ?, 0) RETURNING id",
+                    Long.class, targetStudyId, candidateId, coordinator.getId(),
+                    Timestamp.from(NOW.minusSeconds(500)), "Retirada voluntária",
+                    Timestamp.from(NOW.minusSeconds(100)), coordinator.getId());
+        }
         return jdbc.queryForObject(
                 "INSERT INTO participants (study_id, candidate_id, included_by, included_at, status) "
                         + "VALUES (?, ?, ?, ?, ?) RETURNING id",

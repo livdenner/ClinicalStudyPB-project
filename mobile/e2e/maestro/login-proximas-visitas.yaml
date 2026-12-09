@@ -46,7 +46,8 @@ env:
     timeout: 20000
 
 # Os textos do card usam regex porque o card também os repete no rótulo de acessibilidade.
-# Aba "Próximas": só a visita agendada (SCHEDULED) de 05/01/2027 no estudo de diabetes.
+# Aba "Próximas": visitas agendadas (SCHEDULED) do estudo de diabetes: a de 05/01/2027 e, com a
+# carga da Sprint 4 (seed_demo_sprint4.sql), a de 6 meses com presença já confirmada.
 - assertVisible: "Próximas"
 - assertVisible: "Estudo: Controle glicêmico no diabetes tipo 2"
 - assertNotVisible: ".*Avaliação inicial.*"
