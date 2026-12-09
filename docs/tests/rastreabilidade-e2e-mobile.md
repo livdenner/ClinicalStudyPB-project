@@ -52,6 +52,6 @@ Nas capturas, a visita agendada aparece como "05/01/2027 14:00" e a realizada co
 
 | Execução | Commit | Ambiente | Resultado |
 | --- | --- | --- | --- |
-| Ainda sem execução na CI | | | |
+| [48371745180](https://github.com/livdenner/ClinicalStudyPB-project/actions/runs/48371745180) | `31a8f6f` | CI, emulador Android API 34 (x86_64, `google_apis`, perfil `pixel_6`) | **Passou** na primeira execução. O job "E2E Mobile (Maestro, emulador Android)" levou 19 min 37 s: a stack com as cinco seeds subiu em 1 min 23 s, o APK de release compilou em 11 min 5 s e o passo "Rodar o fluxo no emulador", que executa a pasta `mobile/e2e/maestro` inteira, terminou com sucesso em 6 min 6 s. JUnit e capturas no artefato `maestro-report` (3,1 MB). |
 
 O Maestro ainda não entra no relatório automático de execução (`scripts/relatorio-testes`, histórico em `docs/test-ci`); o resultado fica neste documento e no artefato `maestro-report` de cada execução.
