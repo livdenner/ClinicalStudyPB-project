@@ -47,12 +47,12 @@ Os arquivos mantêm a notação UML, as cores e o modelo Draw.io preexistentes. 
 | RF19             | Participante confirma a presença prevista ou pede reagendamento no aplicativo; coordenador consulta a confirmação e decide o pedido na web.           | Backend, aplicativo e web integrados na Sprint 4.                    |
 | RF20             | Participante pede a retirada voluntária no aplicativo; coordenador efetiva a retirada (RF16) na web.                                                   | Backend, aplicativo e web integrados na Sprint 4.                    |
 | RF21             | Painel de acompanhamento (**Visão geral**) com candidatos, incluídos e visitas.                                                                        | Backend e web integrados na Sprint 4.                                |
-| RF22             | Relatório simplificado de recrutamento e acompanhamento por estudo, com exportação CSV.                                                                | Backend concluído na Sprint 4; tela web em integração (T31.2).       |
+| RF22             | Relatório simplificado de recrutamento e acompanhamento por estudo, com exportação CSV.                                                                | Backend e web integrados na Sprint 4.                                |
 | Pacientes        | Coordenador consulta contas de candidatos/participantes, desativa contas e arquiva convites expirados.                                                 | Backend e web concluídos na Sprint 4.                                |
 | Mobile           | Login, primeiro acesso com código e troca obrigatória de senha, só para participantes.                                                                 | Concluído na Sprint 3.                                               |
-| DevOps/Qualidade | Compose, Flyway V1–V18, quatro cargas fictícias, CI de backend, web, E2E e mobile e relatório por execução de testes.                                  | Ambiente e pipeline validados; relatórios nas releases.              |
+| DevOps/Qualidade | Compose, Flyway V1–V18, cinco cargas fictícias, CI de backend, web, E2E e mobile e relatório por execução de testes.                                  | Ambiente e pipeline validados; relatórios nas releases.              |
 
-O [quadro RF01–RF11 da Release 1](releases/release1/README.md#rastreabilidade-dos-requisitos) identifica implementação, testes e integração de cada tela; a [matriz da Release 2](releases/release2/README.md#rastreabilidade-dos-requisitos) faz o mesmo para RF12–RF22 e para o que mudou em RF02, RF03, RF08, RF10 e RF11. O painel (RF21) consulta a API real; a tela **Relatórios** (RF22) ainda usa protótipo até a integração da T31.2, e essa navegação não constitui evidência de persistência do relatório, que pode ser conferido pela API (`GET /api/studies/{studyId}/report` e `/report.csv`). A tela de visitas consulta a API real, conforme o fluxo da T19.3 abaixo.
+O [quadro RF01–RF11 da Release 1](releases/release1/README.md#rastreabilidade-dos-requisitos) identifica implementação, testes e integração de cada tela; a [matriz da Release 2](releases/release2/README.md#rastreabilidade-dos-requisitos) faz o mesmo para RF12–RF22 e para o que mudou em RF02, RF03, RF08, RF10 e RF11. O painel (RF21, `/dashboard`) e a tela **Relatórios** (RF22, `/relatorios`, com exportação CSV) consultam a API real (`GET /api/monitoring/dashboard`, `GET /api/studies/{studyId}/report` e `/report.csv`). A tela de visitas consulta a API real, conforme o fluxo da T19.3 abaixo.
 
 O [roteiro da Release 2](releases/release2/README.md#roteiro-de-demonstração) demonstra, com a carga fictícia, o primeiro acesso e a decisão do convite no aplicativo, as áreas de estudos e visitas do participante, a agenda, os desfechos, os resultados, a retirada e o histórico. O [roteiro da Release 1](releases/release1/README.md#roteiro-de-demonstração) continua válido para o cadastro de usuários, estudos, critérios e a inclusão; o consentimento, que ele registra na web, passou ao candidato no aplicativo.
 
@@ -247,7 +247,7 @@ No PowerShell, use `npm.cmd` se a política de execução impedir o uso de `npm.
 
 ### Aplicativo mobile
 
-Copie `mobile/.env.example` para `mobile/.env` e confirme `EXPO_PUBLIC_API_BASE_URL` (o padrão `http://10.0.2.2:8080/api` já atende o emulador Android; no telefone físico, use o IPv4 da máquina). Com o backend e as 4 seeds em execução, abra outro terminal na raiz do repositório:
+Copie `mobile/.env.example` para `mobile/.env` e confirme `EXPO_PUBLIC_API_BASE_URL` (o padrão `http://10.0.2.2:8080/api` já atende o emulador Android; no telefone físico, use o IPv4 da máquina). Com o backend em execução e as cinco seeds carregadas, abra outro terminal na raiz do repositório:
 
 ```bash
 cd mobile
