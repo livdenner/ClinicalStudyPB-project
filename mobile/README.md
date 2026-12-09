@@ -64,27 +64,29 @@ Partindo da **raiz do repositório** (`ClinicalStudyPB-project/`):
 
    *(Em macOS/Linux: `curl -f http://localhost:8080/v3/api-docs`.)*
 
-4. **Carregue os quatro scripts de seed na ordem abaixo** (obrigatório após o backend subir):
+4. **Carregue os cinco scripts de seed na ordem abaixo** (obrigatório após o backend subir):
 
    ```powershell
    docker compose cp backend/dev/. db:/tmp/seed
-   docker compose exec db psql -U clinicalstudypb -d clinicalstudypb -v ON_ERROR_STOP=1 -f /tmp/seed/seed_demo_users.sql -f /tmp/seed/seed_demo_studies.sql -f /tmp/seed/seed_demo_recruitment.sql -f /tmp/seed/seed_demo_followup.sql
+   docker compose exec db psql -U clinicalstudypb -d clinicalstudypb -v ON_ERROR_STOP=1 -f /tmp/seed/seed_demo_users.sql -f /tmp/seed/seed_demo_studies.sql -f /tmp/seed/seed_demo_recruitment.sql -f /tmp/seed/seed_demo_followup.sql -f /tmp/seed/seed_demo_sprint4.sql
    ```
 
    Se você alterou `DB_USER` no `.env`, substitua `clinicalstudypb` após `-U` pelo valor configurado.
 
-   > **Repetibilidade e validade do código:** os quatro scripts não duplicam registros se forem executados novamente. Reexecutar `seed_demo_followup.sql` renova a validade de **72 horas** do código `CONVITE-DEMO-2026` enquanto ele ainda não tiver sido utilizado. Para apagar o banco e recomeçar uma demonstração limpa, rode `docker compose down -v` e repita os passos 3 e 4.
+   > **Repetibilidade e validade do código:** os cinco scripts não duplicam registros se forem executados novamente. Reexecutar `seed_demo_followup.sql` renova a validade de **72 horas** do código `CONVITE-DEMO-2026` enquanto ele ainda não tiver sido utilizado. Para apagar o banco e recomeçar uma demonstração limpa, rode `docker compose down -v` e repita os passos 3 e 4.
 
 ---
 
 ## 2. Contas fictícias de participante da seed
 
-**Não utilize credenciais reais.** Todas as contas e códigos de ativação usados na demonstração vêm dos scripts `backend/dev/seed_demo_users.sql` e `backend/dev/seed_demo_followup.sql`:
+**Não utilize credenciais reais.** Todas as contas e códigos de ativação usados na demonstração vêm dos scripts `backend/dev/seed_demo_users.sql`, `backend/dev/seed_demo_followup.sql` e `backend/dev/seed_demo_sprint4.sql`:
 
 | Conta | E-mail | Credencial / código | O que existe na seed e para que usar no app |
 | --- | --- | --- | --- |
 | **Candidato com convite pendente** (`Rosa Helena Prates`) | `convite@clinicalstudypb.test` | Sem senha inicial; código **`CONVITE-DEMO-2026`** (uso único, válido por 72 h a partir da carga) | Criada por `seed_demo_followup.sql` ainda sem ativação. Possui convite elegível (`CONSENT_PENDING`) em **Vacina contra influenza em idosos**. Demonstra ativação por código, troca obrigatória de senha e decisão de consentimento (`RF02`, `RF03`, `RF10`). |
-| **Participante ativo** (`Participante Demo`) | `participante@clinicalstudypb.test` | Senha **`Demo@Clinical2026`** | Conta já ativa de `seed_demo_users.sql` vinculada por `seed_demo_followup.sql`. Participa de **Controle glicêmico no diabetes tipo 2** (`Em execução`) com 1 visita em **Próximas** (*Acompanhamento de 3 meses*, `05/01/2027`) e 1 visita em **Histórico** (*Avaliação inicial*, `05/10/2026`), além de 1 convite `CONSENT_PENDING` em **Vacina contra influenza em idosos**. Demonstra `RF10`, `RF17` e `RF18` diretamente. |
+| **Participante ativo** (`Participante Demo`) | `participante@clinicalstudypb.test` | Senha **`Demo@Clinical2026`** | Conta já ativa de `seed_demo_users.sql` vinculada por `seed_demo_followup.sql`. Participa de **Controle glicêmico no diabetes tipo 2** (`Em execução`) com 2 visitas em **Próximas** (*Acompanhamento de 3 meses*, `05/01/2027`, pronta para confirmar ou reagendar, e *Acompanhamento de 6 meses*, `05/04/2027`, com presença já confirmada) e 1 visita em **Histórico** (*Avaliação inicial*, `05/10/2026`), além de 1 convite `CONSENT_PENDING` em **Vacina contra influenza em idosos**. Demonstra `RF10`, `RF17`, `RF18` e `RF19` diretamente. |
+| **Participante com reagendamento pendente** (`Marta Ribeiro Lins`) | `reagendamento@clinicalstudypb.test` | Senha **`Demo@Clinical2026`** | Criada por `seed_demo_sprint4.sql`. Visita de `05/01/2027` com pedido de reagendamento pendente (sugestão `12/01/2027`). Demonstra o estado do pedido no app (`RF19`). |
+| **Participante com retirada pendente** (`Paulo Sérgio Nunes`) | `retirada@clinicalstudypb.test` | Senha **`Demo@Clinical2026`** | Criada por `seed_demo_sprint4.sql`. Solicitação de retirada voluntária pendente no estudo de diabetes (`RF20`). |
 | **Perfis da equipe** (uso apenas Web) | `coordenador@clinicalstudypb.test`, `pesquisador@clinicalstudypb.test`, `administrador@clinicalstudypb.test` | Senha **`Demo@Clinical2026`** | Criadas por `seed_demo_users.sql`. O aplicativo **recusa perfis não participantes** sem criar sessão (`RF03`); use `coordenador@clinicalstudypb.test` na Web (`http://localhost:5173`) apenas se quiser incluir o candidato após o aceite no app. |
 
 > **Nota:** os demais candidatos sintéticos da carga (`demo-candidate-…@clinicalstudypb.invalid`) não são contas ativas para login no aplicativo.

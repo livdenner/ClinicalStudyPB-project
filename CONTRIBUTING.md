@@ -21,7 +21,7 @@ npm run lint
 ```
 
 #### Testes E2E (Playwright)
-Ficam em [web/e2e](web/e2e) e rodam no navegador contra backend e PostgreSQL reais, numa stack descartável ([compose.e2e.yaml](compose.e2e.yaml)) separada do ambiente de desenvolvimento: outro projeto Docker, banco em memória recriado a cada `up` e backend na porta 18080. Os testes usam as contas de demonstração do seed e criam os próprios dados. A stack também carrega os estudos de demonstração com seus dados de recrutamento e de acompanhamento (`backend/dev/seed_demo_studies.sql`, `backend/dev/seed_demo_recruitment.sql` e `backend/dev/seed_demo_followup.sql`). Um teste pode lê-los, mas não deve alterá-los, porque o banco é compartilhado por todos os testes da execução. No CI, o job E2E roda em todos os PRs e pushes para a `development` e a `main`.
+Ficam em [web/e2e](web/e2e) e rodam no navegador contra backend e PostgreSQL reais, numa stack descartável ([compose.e2e.yaml](compose.e2e.yaml)) separada do ambiente de desenvolvimento: outro projeto Docker, banco em memória recriado a cada `up` e backend na porta 18080. Os testes usam as contas de demonstração do seed e criam os próprios dados. A stack também carrega os estudos de demonstração com seus dados de recrutamento e de acompanhamento (`backend/dev/seed_demo_studies.sql`, `backend/dev/seed_demo_recruitment.sql` e `backend/dev/seed_demo_followup.sql`). Um teste pode lê-los, mas não deve alterá-los, porque o banco é compartilhado por todos os testes da execução. No CI, o job E2E roda em todos os PRs e pushes para a `development` e a `main`, exceto quando só `docs/test-ci/` muda.
 
 ```bash
 cd web
@@ -43,6 +43,20 @@ Regras em [backend/checkstyle.xml](backend/checkstyle.xml), executadas na fase `
 cd backend
 ./mvnw checkstyle:check@checkstyle
 ./mvnw verify   # Checkstyle + testes + cobertura mínima de 80%
+```
+
+#### Contrato OpenAPI (`backend/openapi.yaml`)
+Toda mudança de rota passa por duas checagens, ambas no job **Backend** da CI (T27.6):
+
+- **Lint (Redocly CLI):** regras em [redocly.yaml](redocly.yaml). Erro de sintaxe ou de estrutura (referência quebrada, esquema inválido, parâmetro de caminho não declarado) falha a CI. Avisos só aparecem no log.
+- **Aderência ao Swagger** ([OpenApiContractIntegrationTest](backend/src/test/java/clinicalstudypb/support/OpenApiContractIntegrationTest.java), roda no `verify`): compara método HTTP e caminho de cada operação sob `/api` do `/v3/api-docs` com o `openapi.yaml`. Os nomes dos parâmetros de caminho não entram na comparação (`{id}` e `{studyId}` equivalem). O teste falha se a aplicação expõe uma rota fora do contrato ou se o contrato tem uma rota que a aplicação não expõe. Ao publicar o contrato de uma rota **antes** de implementá-la, inclua a operação em `PLANNED` nesse teste (ex.: `"POST /api/studies/{}/exemplo"`) e retire-a no PR que a implementa. O teste também falha se uma rota de `PLANNED` já estiver implementada.
+
+```bash
+# na raiz do repositório (Node 22)
+npx --yes @redocly/cli@2.88.0 lint backend/openapi.yaml
+
+cd backend
+./mvnw test -Dtest='OpenApi*Test'   # extração/divergência (sem Docker) + aderência (requer Docker)
 ```
 
 ### Relatório de execução dos testes
@@ -72,10 +86,10 @@ Para gerar localmente, rode as suítes e depois o gerador na raiz do repositóri
 npm run test:report                                 # gera docs/test-ci/local/<data>_<commit>.md e o índice
 ```
 
-Uma suíte que não rodou aparece no relatório como **não executada**; use `npm run test:report -- --exigir-todas` para que o comando falhe nesse caso. Outras opções em `npm run test:report -- --ajuda`. Na CI, o job **Relatório de execução dos testes** gera o arquivo em todo PR e push (artefato `relatorio-execucao-testes` e resumo da execução). O publicador grava relatórios de PRs internas na branch da PR e abre PRs próprias para os relatórios produzidos por integrações em `development` e `main`. Relatórios de PRs de forks ficam apenas como artefato. Por isso, quem tem um PR aberto precisa saber de três efeitos:
+Uma suíte que não rodou aparece no relatório como **não executada**; use `npm run test:report -- --exigir-todas` para que o comando falhe nesse caso. Outras opções em `npm run test:report -- --ajuda`. Na CI, o job **Relatório de execução dos testes** gera o arquivo em toda CI completa (artefato `relatorio-execucao-testes` e resumo da execução). O publicador grava relatórios de PRs internas na branch da PR e abre PRs próprias para os relatórios produzidos por integrações em `development` e `main`. Relatórios de PRs de forks ficam apenas como artefato. Por isso, quem tem um PR aberto precisa saber de três efeitos:
 
 - **Dê `git pull` antes do próximo push.** Depois de cada CI, o bot faz um commit em `docs/test-ci/pull-requests/<número>/` na branch do PR. Até você trazer esse commit, o próximo `git push` é recusado (*non-fast-forward*). Não use `--force`: isso apaga o relatório e obriga a CI a rodar de novo.
-- **A CI roda duas vezes por push.** O commit do bot também dispara a CI, porque as verificações obrigatórias precisam passar no commit mais recente do PR. O publicador não gera relatório para essa segunda execução, então não há ciclo.
+- **O commit do bot não repete a CI completa.** Se os commits novos só mexem em `docs/test-ci/` e a CI do commit anterior passou, a nova execução faz apenas o job **Decidir se a CI completa é necessária** ([decidir-execucao.mjs](scripts/ci/decidir-execucao.mjs)) e pula os demais. Se a CI anterior falhou, foi cancelada ou não existe, ou se qualquer outro arquivo mudou, tudo roda. PRs e pushes que só alteram `docs/test-ci/` não disparam a CI (`paths-ignore`).
 - **Aprovações e o commit do bot.** Se a proteção da branch descartar aprovações quando chega um commit novo (*dismiss stale approvals*), o commit do bot derruba a aprovação. Mantenha essa opção desligada na `development` e na `main`, ou peça a revisão de novo depois que o relatório entrar.
 
 A pasta `docs/test-ci/local` é ignorada pelo git e serve só para conferência. Não copie relatórios locais para as pastas das branches: elas são escritas apenas pela CI. As rodadas manuais de cada tarefa continuam em [docs/test-runs](docs/test-runs/README.md). O gerador remove tokens, credenciais, CPFs e e-mails que não sejam de domínios fictícios (`.test`, `example.com`) das mensagens de falha. Mesmo assim, os testes devem usar apenas dados fictícios.

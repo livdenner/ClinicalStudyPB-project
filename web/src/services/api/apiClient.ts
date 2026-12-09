@@ -127,3 +127,22 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
 
     return responseBody as T;
 }
+// função para requisições que retornam um arquivo blob (como CSV, PDF, etc.)
+export async function apiRequestBlob(path: string, options: ApiRequestOptions = {}): Promise<Blob> {
+    const { token, body: _body, headers: requestHeaders, ...requestOptions } = options;
+    const headers = new Headers(requestHeaders);
+    headers.set("Accept", "text/csv");
+    if (token) headers.set("Authorization", `Bearer ${token}`);
+    let response: Response;
+    try {
+        response = await fetch(buildApiUrl(path), { ...requestOptions, headers });
+    } catch (cause) {
+        if (cause instanceof Error && cause.name === "AbortError") throw cause;
+        throw new ApiClientError("Não foi possível conectar à API.");
+    }
+    if (!response.ok) {
+        const body = await readResponseBody(response);
+        throw toApiClientError(body, response.status);
+    }
+    return response.blob();
+}

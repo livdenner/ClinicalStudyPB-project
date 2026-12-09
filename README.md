@@ -88,7 +88,7 @@ git clone https://github.com/livdenner/ClinicalStudyPB-project.git
 cd ClinicalStudyPB-project
 ```
 
-No Windows, o Git costuma vir com `core.autocrlf=true` e converte os arquivos para CRLF; como o Prettier do projeto exige LF, `npm run format:check` falharia em todos os arquivos. Clone com `git clone -c core.autocrlf=false https://github.com/livdenner/ClinicalStudyPB-project.git` para manter os finais de linha do repositório. O `clone` traz a `main`, que contém a última versão publicada; para validar o desenvolvimento em curso, use `git checkout development`.
+O `.gitattributes` mantém os arquivos em LF, como o Prettier exige, mesmo com `core.autocrlf=true` no Windows. Enquanto a `main` não receber essa mudança, clone com `git clone -c core.autocrlf=false https://github.com/livdenner/ClinicalStudyPB-project.git`. Em um clone antigo com arquivos em CRLF e sem alterações pendentes, depois de atualizar a branch, rode `git rm -rq --cached .` e `git reset --hard`. O `clone` traz a `main`, que contém a última versão publicada; para validar o desenvolvimento em curso, use `git checkout development`.
 
 Execute os comandos na pasta indicada. Siga a ordem: banco/backend, carga fictícia, Swagger, web e mobile. O `npm test` da raiz não executa os testes das três aplicações. O `.env` é local; não copie bancos, `node_modules` ou `.env` de outra instalação para validar uma instalação limpa.
 
@@ -136,11 +136,11 @@ docker compose logs -f backend
 
 O backend só inicia depois que o banco estiver saudável, e o Flyway aplica as migrações na primeira inicialização. Espere o log informar a inicialização da aplicação e confirme o Swagger UI antes de carregar o seed. Use `Ctrl+C` para sair do acompanhamento dos logs; os contêineres continuam ativos.
 
-**4. (Opcional) Carregue os dados de demonstração** (contas, estudos, recrutamento e acompanhamento), depois que o backend tiver iniciado e aplicado as migrações. Os comandos funcionam no bash e no PowerShell:
+**4. (Opcional) Carregue os dados de demonstração** (contas, estudos, recrutamento, acompanhamento e cenários da Sprint 4), depois que o backend tiver iniciado e aplicado as migrações. Os comandos funcionam no bash e no PowerShell:
 
 ```bash
 docker compose cp backend/dev/. db:/tmp/seed
-docker compose exec db psql -U clinicalstudypb -d clinicalstudypb -v ON_ERROR_STOP=1 -f /tmp/seed/seed_demo_users.sql -f /tmp/seed/seed_demo_studies.sql -f /tmp/seed/seed_demo_recruitment.sql -f /tmp/seed/seed_demo_followup.sql
+docker compose exec db psql -U clinicalstudypb -d clinicalstudypb -v ON_ERROR_STOP=1 -f /tmp/seed/seed_demo_users.sql -f /tmp/seed/seed_demo_studies.sql -f /tmp/seed/seed_demo_recruitment.sql -f /tmp/seed/seed_demo_followup.sql -f /tmp/seed/seed_demo_sprint4.sql
 ```
 
 Se você alterou `DB_USER`, use o seu valor no lugar de `clinicalstudypb` após `-U`.
@@ -159,7 +159,7 @@ Para iniciar novamente sem reconstruir a imagem, use `docker compose up -d`. Dep
 
 ### Banco e usuários de demonstração
 
-As contas abaixo são criadas por `backend/dev/seed_demo_users.sql`, após as migrações. Execute os quatro scripts na ordem do comando anterior. O Flyway aplica V1–V15 e o Hibernate valida o esquema; o [guia do backend](backend/docs/eligibility-integration.md#migrações) descreve a persistência.
+As contas abaixo são criadas por `backend/dev/seed_demo_users.sql`, após as migrações. Execute os cinco scripts na ordem do comando anterior. O Flyway aplica V1–V18 e o Hibernate valida o esquema; o [guia do backend](backend/docs/eligibility-integration.md#migrações) descreve a persistência.
 
 | Perfil        | E-mail                               | Senha de demonstração |
 | ------------- | ------------------------------------ | --------------------- |
@@ -168,11 +168,15 @@ As contas abaixo são criadas por `backend/dev/seed_demo_users.sql`, após as mi
 | Administrador | `administrador@clinicalstudypb.test` | `Demo@Clinical2026`   |
 | Participante  | `participante@clinicalstudypb.test`  | `Demo@Clinical2026`   |
 | Candidato com convite pendente | `convite@clinicalstudypb.test` | Sem senha: primeiro acesso no aplicativo com o código `CONVITE-DEMO-2026` |
+| Participante com reagendamento pendente | `reagendamento@clinicalstudypb.test` | `Demo@Clinical2026` |
+| Participante com retirada pendente | `retirada@clinicalstudypb.test` | `Demo@Clinical2026` |
+| Candidato com convite expirado | `expirado@clinicalstudypb.test` | Sem senha: nunca ativou a conta e o convite venceu |
 
 Essas credenciais são apenas para demonstração e podem ser usadas para obter um token de acesso pelo endpoint de login.
 
 - **Participante:** criada por `seed_demo_users.sql`. `seed_demo_followup.sql` a vincula a uma participação ativa e a um convite aguardando decisão. Com ela é possível demonstrar o aplicativo sem passar pela ativação.
 - **Candidato com convite pendente:** conta criada por `seed_demo_followup.sql`, ainda não ativada. O código vale 72 horas a partir da execução do script. Rodar o script de novo renova o prazo enquanto o código não tiver sido usado.
+- **Contas da Sprint 4:** `reagendamento@…`, `retirada@…` e `expirado@…` são criadas por `seed_demo_sprint4.sql`. As duas primeiras entram no aplicativo; a do convite expirado não entra, e o coordenador pode arquivá-la na gestão de pacientes.
 - **Demais candidatos da carga:** usam e-mails `demo-candidate-…@clinicalstudypb.invalid` e não entram no aplicativo.
 
 A carga completa cria **seis estudos**, com visitas, critérios e cenários de recrutamento, incluindo **Higiene do sono em trabalhadores noturnos** e a disputa pela última vaga. Consulte a [tabela de estudos, candidatos e participantes/vagas](releases/release1/README.md#dados-e-seeds). Os scripts são repetíveis e também são verificados por `DemoSeedIntegrationTest` e pela stack E2E.
@@ -182,7 +186,8 @@ backend/dev/
 ├── seed_demo_users.sql
 ├── seed_demo_studies.sql
 ├── seed_demo_recruitment.sql
-└── seed_demo_followup.sql
+├── seed_demo_followup.sql
+└── seed_demo_sprint4.sql
 ```
 
 #### Cenários do acompanhamento e do fluxo do candidato
@@ -202,7 +207,20 @@ backend/dev/
 
 O [roteiro de demonstração da Release 2](releases/release2/README.md#roteiro-de-demonstração) percorre esses cenários na web e no aplicativo, com os endpoints equivalentes para o Swagger UI. As ações do roteiro não são desfeitas ao executar os scripts de novo; para repetir a demonstração, recrie o banco com `docker compose down -v`. O passo a passo no aplicativo também está no [README mobile](mobile/README.md#roteiro-de-demonstração).
 
-`DemoSeedIntegrationTest` executa os quatro scripts em PostgreSQL real e confere três pontos: a repetição sem duplicar dados, as regras da API (resultado só em visita realizada, retirada cancelando as visitas futuras e decisão com autoria do candidato) e a leitura pelos endpoints do coordenador e do aplicativo.
+#### Cenários da Sprint 4 (RF19 a RF22 e gestão de pacientes)
+
+`seed_demo_sprint4.sql` (T34.1) roda depois dos outros quatro e acrescenta os cenários abaixo, todos no estudo **Controle glicêmico no diabetes tipo 2** (`EXECUTION`), exceto o convite expirado. Rodar de novo não duplica nada e não reabre pedidos já decididos nem retiradas já efetivadas.
+
+| Cenário | Onde | Requisito |
+| --- | --- | --- |
+| Visita futura pronta para confirmar ou reagendar | `participante@…`: acompanhamento de 3 meses em 05/01/2027, sem confirmação nem pedido. | RF19 no aplicativo |
+| Visita com presença já confirmada | `participante@…`: acompanhamento de 6 meses em 05/04/2027, confirmada em 01/12/2026. | RF19 no aplicativo |
+| Pedido de reagendamento pendente | Marta Ribeiro Lins (`reagendamento@…`): visita de 05/01/2027 às 15h, motivo "Viagem a trabalho na semana da visita.", sugestão 12/01/2027 às 15h. Aparece no app e em **Pedidos de reagendamento** da agenda na web, para aceitar ou recusar. | RF19 na web e no app |
+| Retirada voluntária pendente | Paulo Sérgio Nunes (`retirada@…`): solicitação de 03/12/2026 e uma visita agendada em 05/01/2027. Na web, **Efetivar retirada** conclui a solicitação e cancela a visita futura. | RF20 na web e no app |
+| Conta nunca ativada com convite expirado | Sebastião Correia Dantas (`expirado@…`), elegível na vacina; convite vencido em 21/11/2026. Aparece como `EXPIRED` na gestão de pacientes e pode ser arquivado. | Backlog 2.2 a 2.4 |
+| Painel e relatório | O painel (`/dashboard`) e o relatório com CSV (`/relatorios`) do estudo de diabetes refletem os cenários acima junto com o acompanhamento: realizadas, ausente, canceladas, pendente vencida, retirada e solicitações pendentes. | RF21 e RF22 |
+
+`DemoSeedIntegrationTest` executa os quatro scripts em PostgreSQL real e confere três pontos: a repetição sem duplicar dados, as regras da API (resultado só em visita realizada, retirada cancelando as visitas futuras e decisão com autoria do candidato) e a leitura pelos endpoints do coordenador e do aplicativo. `DemoSeedSprint4IntegrationTest` faz o mesmo com os cinco scripts: repetição sem duplicar, cenários lidos pela API do aplicativo, da agenda, das solicitações, da gestão de pacientes e do painel, ações da aplicação sobre esse estado e falha sem gravar nada quando falta a carga de acompanhamento.
 
 ### Variáveis das aplicações cliente
 
@@ -432,6 +450,8 @@ No PowerShell, ambos devem responder `200`:
 ```
 
 Em bash, use `curl -f http://localhost:8080/v3/api-docs`. Se a conexão falhar, consulte `docker compose ps` e `docker compose logs backend`.
+
+O contrato estático é validado na CI pelo lint do Redocly e por um teste que o compara com o `/v3/api-docs`. Para rodar localmente, na raiz do repositório: `npx --yes @redocly/cli@2.88.0 lint backend/openapi.yaml`. O teste de aderência é `cd backend && ./mvnw test -Dtest='OpenApi*Test'` e requer Docker. Detalhes em [CONTRIBUTING](CONTRIBUTING.md#contrato-openapi-backendopenapiyaml).
 
 Autentique com as credenciais fictícias em `POST /api/auth/login` e use **Authorize** com o JWT retornado. As rotas usam `/api`. Consulte operações, permissões, controle de versão e regras de negócio no [resumo da API](backend/docs/release1-api.md), incluindo `GET/POST /api/studies/{studyId}/criteria` e a inclusão de participantes.
 
