@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
-<mxfile host="Electron" agent="ClinicalStudyPB" version="32.6.10">
-  <diagram name="Arquitetura da Release 2" id="arquitetura-release1">
-    <mxGraphModel dx="1960" dy="1440" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1960" pageHeight="1440" math="0" shadow="0" background="#ffffff">
+<mxfile host="Electron" agent="ClinicalStudyPB" version="30.0.2">
+  <diagram name="Arquitetura da Release 2" id="arquitetura-release2">
+    <mxGraphModel dx="1960" dy="1620" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1960" pageHeight="1620" math="0" shadow="0" background="#ffffff">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
@@ -17,110 +17,127 @@
         <mxCell id="coordinator" value="Coordenador" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fontSize=16;" vertex="1" parent="1">
           <mxGeometry x="105" y="560" width="40" height="65" as="geometry" />
         </mxCell>
-        <mxCell id="web" value="&lt;b&gt;Aplicação Web&lt;/b&gt;&lt;br/&gt;React + TypeScript + Vite&lt;br/&gt;Perfis administrativos e equipe do estudo" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;fontSize=16;" vertex="1" parent="1">
-          <mxGeometry x="275" y="330" width="245" height="160" as="geometry" />
+        <mxCell id="web" value="&lt;b&gt;Aplicação Web&lt;/b&gt;&lt;br/&gt;React + TypeScript + Vite&lt;br/&gt;Perfis administrativos, equipe do estudo, painel, relatórios e pacientes" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry x="275" y="325" width="250" height="175" as="geometry" />
         </mxCell>
         <mxCell id="api" value="&lt;b&gt;API REST - monólito modular&lt;/b&gt;&lt;br/&gt;Java 21 / Spring Boot / Spring Security JWT" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;fontSize=16;verticalAlign=top;spacingTop=12;" vertex="1" parent="1">
-          <mxGeometry x="610" y="50" width="1280" height="1030" as="geometry" />
+          <mxGeometry x="610" y="50" width="1280" height="1195" as="geometry" />
         </mxCell>
+
         <mxCell id="auth" value="&lt;b&gt;auth&lt;/b&gt;&lt;hr/&gt;api → application&lt;br/&gt;domain / infrastructure" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;fontSize=16;" vertex="1" parent="1">
-          <mxGeometry x="660" y="150" width="250" height="125" as="geometry" />
+          <mxGeometry x="660" y="145" width="250" height="120" as="geometry" />
         </mxCell>
         <mxCell id="users-module" value="&lt;b&gt;users&lt;/b&gt;&lt;hr/&gt;api → application&lt;br/&gt;domain / infrastructure" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;fontSize=16;" vertex="1" parent="1">
-          <mxGeometry x="960" y="150" width="250" height="125" as="geometry" />
+          <mxGeometry x="960" y="145" width="250" height="120" as="geometry" />
         </mxCell>
         <mxCell id="studies" value="&lt;b&gt;studies&lt;/b&gt;&lt;hr/&gt;api → application&lt;br/&gt;domain / infrastructure" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;fontSize=16;" vertex="1" parent="1">
-          <mxGeometry x="1260" y="150" width="250" height="125" as="geometry" />
+          <mxGeometry x="1260" y="145" width="250" height="120" as="geometry" />
         </mxCell>
         <mxCell id="visits" value="&lt;b&gt;visits&lt;/b&gt;&lt;hr/&gt;api → application&lt;br/&gt;domain / infrastructure" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;fontSize=16;" vertex="1" parent="1">
-          <mxGeometry x="1560" y="150" width="250" height="125" as="geometry" />
+          <mxGeometry x="1560" y="145" width="250" height="120" as="geometry" />
         </mxCell>
+
         <mxCell id="candidates" value="&lt;b&gt;candidates&lt;/b&gt;&lt;hr/&gt;api → application&lt;br/&gt;domain / infrastructure" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;fontSize=16;" vertex="1" parent="1">
-          <mxGeometry x="660" y="390" width="250" height="125" as="geometry" />
+          <mxGeometry x="660" y="345" width="250" height="120" as="geometry" />
         </mxCell>
         <mxCell id="criteria" value="&lt;b&gt;criteria&lt;/b&gt;&lt;hr/&gt;api → application&lt;br/&gt;domain / infrastructure" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;fontSize=16;" vertex="1" parent="1">
-          <mxGeometry x="960" y="390" width="250" height="125" as="geometry" />
+          <mxGeometry x="960" y="345" width="250" height="120" as="geometry" />
         </mxCell>
         <mxCell id="consent" value="&lt;b&gt;consent&lt;/b&gt;&lt;hr/&gt;api → application&lt;br/&gt;domain / infrastructure" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;fontSize=16;" vertex="1" parent="1">
-          <mxGeometry x="1260" y="390" width="250" height="125" as="geometry" />
+          <mxGeometry x="1260" y="345" width="250" height="120" as="geometry" />
         </mxCell>
         <mxCell id="participants" value="&lt;b&gt;participants&lt;/b&gt;&lt;hr/&gt;api → application&lt;br/&gt;domain / infrastructure" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;fontSize=16;" vertex="1" parent="1">
-          <mxGeometry x="1560" y="390" width="250" height="125" as="geometry" />
+          <mxGeometry x="1560" y="345" width="250" height="120" as="geometry" />
         </mxCell>
+
         <mxCell id="scheduling" value="&lt;b&gt;scheduling&lt;/b&gt;&lt;hr/&gt;api → application&lt;br/&gt;domain / infrastructure" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;fontSize=16;" vertex="1" parent="1">
-          <mxGeometry x="660" y="630" width="250" height="125" as="geometry" />
+          <mxGeometry x="660" y="555" width="250" height="120" as="geometry" />
         </mxCell>
         <mxCell id="results" value="&lt;b&gt;results&lt;/b&gt;&lt;hr/&gt;api → application&lt;br/&gt;domain / infrastructure" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;fontSize=16;" vertex="1" parent="1">
-          <mxGeometry x="960" y="630" width="250" height="125" as="geometry" />
+          <mxGeometry x="960" y="555" width="250" height="120" as="geometry" />
         </mxCell>
-        <mxCell id="history" value="&lt;b&gt;history&lt;/b&gt;&lt;hr/&gt;api → application&lt;br/&gt;(consulta, sem tabela própria)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;fontSize=16;" vertex="1" parent="1">
-          <mxGeometry x="1260" y="630" width="250" height="125" as="geometry" />
+        <mxCell id="history" value="&lt;b&gt;history&lt;/b&gt;&lt;hr/&gt;api → application&lt;br/&gt;(consulta, sem tabela própria)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry x="1260" y="555" width="250" height="120" as="geometry" />
         </mxCell>
-        <mxCell id="me" value="&lt;b&gt;me&lt;/b&gt;&lt;hr/&gt;api → application&lt;br/&gt;(consulta, sem tabela própria)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;fontSize=16;" vertex="1" parent="1">
-          <mxGeometry x="1560" y="630" width="250" height="125" as="geometry" />
+        <mxCell id="me" value="&lt;b&gt;me&lt;/b&gt;&lt;hr/&gt;api → application&lt;br/&gt;(autoatendimento RF17–RF20)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry x="1560" y="555" width="250" height="120" as="geometry" />
         </mxCell>
-        <mxCell id="edge-1" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;strokeColor=#000000;fontColor=#000000;fontSize=15;labelBackgroundColor=#FFFFFF;endArrow=open;" edge="1" parent="1" source="auth" target="users-module">
+
+        <mxCell id="monitoring" value="&lt;b&gt;monitoring&lt;/b&gt;&lt;hr/&gt;api → application / domain / infra&lt;br/&gt;(consulta RF21–RF22, sem tabela)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="660" y="775" width="275" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="patients" value="&lt;b&gt;patients&lt;/b&gt;&lt;hr/&gt;api → application / domain / infra&lt;br/&gt;(gestão sobre contas e vínculos)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="965" y="775" width="275" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="dependency-note-sprint4" value="&lt;b&gt;Módulos da Sprint 4 (sem tabelas próprias)&lt;/b&gt;&lt;br/&gt;monitoring → studies, candidates, participants e scheduling: painel (RF21), relatório e CSV (RF22).&lt;br/&gt;patients → users, candidates, consent e participants: consulta, desativação e arquivamento de expiradas." style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontColor=#000000;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="1265" y="775" width="545" height="130" as="geometry" />
+        </mxCell>
+
+        <mxCell id="edge-1" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;strokeColor=#000000;fontColor=#000000;fontSize=15;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="auth" target="users-module">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="edge-2" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;strokeColor=#000000;fontColor=#000000;fontSize=15;labelBackgroundColor=#FFFFFF;endArrow=open;" edge="1" parent="1" source="studies" target="users-module">
+        <mxCell id="edge-2" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;strokeColor=#000000;fontColor=#000000;fontSize=15;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="studies" target="users-module">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="edge-3" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;strokeColor=#000000;fontColor=#000000;fontSize=15;labelBackgroundColor=#FFFFFF;endArrow=open;" edge="1" parent="1" source="visits" target="studies">
+        <mxCell id="edge-3" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;strokeColor=#000000;fontColor=#000000;fontSize=15;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="visits" target="studies">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="dependency-note" value="auth → users: consulta da conta · studies → users: responsável · visits → studies: bloqueio do protocolo" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontColor=#000000;fontSize=15;" vertex="1" parent="1">
-          <mxGeometry x="660" y="295" width="1150" height="40" as="geometry" />
+
+        <mxCell id="dependency-note" value="auth → users: consulta da conta · studies → users: responsável · visits → studies: bloqueio do protocolo" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontColor=#000000;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="660" y="280" width="1150" height="40" as="geometry" />
         </mxCell>
-        <mxCell id="dependency-note-recruitment" value="candidates → criteria e users: respostas e conta do candidato · consent → candidates: decisão do próprio candidato · participants → candidates e consent: inclusão" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontColor=#000000;fontSize=15;" vertex="1" parent="1">
-          <mxGeometry x="660" y="530" width="1150" height="40" as="geometry" />
+        <mxCell id="dependency-note-recruitment" value="candidates → criteria e users: respostas e conta · consent → candidates: decisão do candidato · participants → candidates e consent: inclusão, retirada e pedidos (RF11, RF16, RF20)" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontColor=#000000;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="660" y="480" width="1150" height="50" as="geometry" />
         </mxCell>
-        <mxCell id="dependency-note-followup" value="scheduling → participants, visits e studies: agenda e desfecho · results → scheduling e visits: visita realizada · history → participants, scheduling e results · me → participants, scheduling e visits: consultas" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontColor=#000000;fontSize=15;" vertex="1" parent="1">
-          <mxGeometry x="660" y="770" width="1150" height="40" as="geometry" />
+        <mxCell id="dependency-note-followup" value="scheduling → participants, visits e studies: agenda, desfecho e reagendamento (RF12–RF13, RF19) · results → scheduling e visits: visita realizada&lt;br/&gt;history → participants, scheduling e results: histórico (RF15) · me → participants, scheduling, visits e studies: área do participante (RF17–RF20)" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontColor=#000000;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="660" y="690" width="1150" height="60" as="geometry" />
         </mxCell>
-        <mxCell id="interfaces" value="&lt;b&gt;Integração entre módulos por serviços e interfaces públicas&lt;/b&gt;&lt;br/&gt;StudyReadiness · StudySchedulingLifecycle · ParticipantLookup · ParticipantSchedulingLookup · ParticipantWithdrawalVisits&lt;br/&gt;PlannedVisitLookup · EligibilityResponseLookup · ActivityResultLookup&lt;br/&gt;CandidateService e SimulatedConsentService coordenam recrutamento e inclusão; ScheduledVisitService concentra agenda e desfecho." style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontColor=#000000;fontSize=15;" vertex="1" parent="1">
-          <mxGeometry x="660" y="840" width="1150" height="105" as="geometry" />
+        <mxCell id="interfaces" value="&lt;b&gt;Integração entre módulos por serviços e interfaces públicas&lt;/b&gt;&lt;br/&gt;StudyReadiness · StudySchedulingLifecycle · ParticipantLookup · ParticipantSchedulingLookup · ParticipantWithdrawalVisits · ParticipantWithdrawalRequestStudyLifecycle&lt;br/&gt;PlannedVisitLookup · EligibilityResponseLookup · ActivityResultLookup · CandidateService · SimulatedConsentService&lt;br/&gt;ScheduledVisitService e VisitRescheduleService concentram agenda, desfecho, presença e reagendamento; WithdrawalRequestService coordena retirada solicitada; MonitoringService e StudyReportCsvExporter atendem painel e relatório/CSV; PatientService atende gestão de pacientes." style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontColor=#000000;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="660" y="930" width="1150" height="190" as="geometry" />
         </mxCell>
-        <mxCell id="shared" value="&lt;b&gt;shared&lt;/b&gt;: CurrentActor, erros HTTP e componentes técnicos compartilhados" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;fontSize=16;" vertex="1" parent="1">
-          <mxGeometry x="660" y="1005" width="1150" height="45" as="geometry" />
+        <mxCell id="shared" value="&lt;b&gt;shared&lt;/b&gt;: CurrentActor, erros HTTP (ProblemDetail) e componentes técnicos compartilhados" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;fontSize=16;" vertex="1" parent="1">
+          <mxGeometry x="660" y="1145" width="1150" height="50" as="geometry" />
         </mxCell>
-        <mxCell id="db" value="&lt;b&gt;PostgreSQL 18&lt;/b&gt;&lt;br/&gt;Persistência + migrações Flyway (V1–V15)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;fontSize=16;shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=18;" vertex="1" parent="1">
-          <mxGeometry x="1050" y="1180" width="420" height="120" as="geometry" />
+
+        <mxCell id="db" value="&lt;b&gt;PostgreSQL 18&lt;/b&gt;&lt;br/&gt;Persistência + migrações Flyway (V1–V18)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;fontSize=16;shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=18;" vertex="1" parent="1">
+          <mxGeometry x="1040" y="1350" width="440" height="125" as="geometry" />
         </mxCell>
-        <mxCell id="edge-4" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;strokeColor=#000000;fontColor=#000000;fontSize=15;labelBackgroundColor=#FFFFFF;endArrow=open;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.398;entryDx=0;entryDy=0;" edge="1" parent="1" source="web" target="api">
+        <mxCell id="edge-4" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;strokeColor=#000000;fontColor=#000000;fontSize=15;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.303;entryDx=0;entryDy=0;" edge="1" parent="1" source="web" target="api">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="http-note" value="HTTP/JSON REST&lt;br/&gt;Authorization: Bearer JWT" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontColor=#000000;fontSize=15;align=center;" vertex="1" parent="1">
-          <mxGeometry x="275" y="240" width="245" height="65" as="geometry" />
+        <mxCell id="http-note" value="HTTP/JSON REST + CSV&lt;br/&gt;Authorization: Bearer JWT" style="text;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;fontColor=#000000;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry x="275" y="245" width="250" height="60" as="geometry" />
         </mxCell>
-        <mxCell id="edge-5" value="JPA/Hibernate e JdbcTemplate → JDBC/SQL" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;strokeColor=#000000;fontColor=#000000;fontSize=15;labelBackgroundColor=#FFFFFF;endArrow=open;" edge="1" parent="1" source="api" target="db">
+        <mxCell id="edge-5" value="JPA/Hibernate e JdbcTemplate → JDBC/SQL" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;strokeColor=#000000;fontColor=#000000;fontSize=15;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="api" target="db">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="edge-6" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;strokeColor=#000000;fontColor=#000000;fontSize=15;labelBackgroundColor=#FFFFFF;endArrow=open;" edge="1" parent="1" source="admin" target="web">
+        <mxCell id="edge-6" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;strokeColor=#000000;fontColor=#000000;fontSize=15;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.2;entryDx=0;entryDy=0;" edge="1" parent="1" source="admin" target="web">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="edge-7" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;strokeColor=#000000;fontColor=#000000;fontSize=15;labelBackgroundColor=#FFFFFF;endArrow=open;" edge="1" parent="1" source="researcher" target="web">
+        <mxCell id="edge-7" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;strokeColor=#000000;fontColor=#000000;fontSize=15;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="researcher" target="web">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="edge-8" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;strokeColor=#000000;fontColor=#000000;fontSize=15;labelBackgroundColor=#FFFFFF;endArrow=open;" edge="1" parent="1" source="coordinator" target="web">
+        <mxCell id="edge-8" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;strokeColor=#000000;fontColor=#000000;fontSize=15;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.8;entryDx=0;entryDy=0;" edge="1" parent="1" source="coordinator" target="web">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
+
         <mxCell id="participant" value="Participante&lt;br/&gt;(candidato)" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fontSize=16;" vertex="1" parent="1">
-          <mxGeometry x="105" y="890" width="40" height="65" as="geometry" />
+          <mxGeometry x="105" y="960" width="40" height="65" as="geometry" />
         </mxCell>
-        <mxCell id="mobile" value="&lt;b&gt;Aplicativo Mobile&lt;/b&gt;&lt;br/&gt;React Native / Expo Router&lt;br/&gt;Login, ativação, convites e área do participante" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;fontSize=16;" vertex="1" parent="1">
-          <mxGeometry x="275" y="850" width="245" height="145" as="geometry" />
+        <mxCell id="mobile" value="&lt;b&gt;Aplicativo Mobile&lt;/b&gt;&lt;br/&gt;React Native / Expo Router&lt;br/&gt;Login, ativação, convites e área do participante (RF17–RF20)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry x="275" y="910" width="250" height="165" as="geometry" />
         </mxCell>
-        <mxCell id="edge-9" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;strokeColor=#000000;fontColor=#000000;fontSize=15;labelBackgroundColor=#FFFFFF;endArrow=open;" edge="1" parent="1" source="participant" target="mobile">
+        <mxCell id="edge-9" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;strokeColor=#000000;fontColor=#000000;fontSize=15;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="participant" target="mobile">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="edge-10" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;strokeColor=#000000;fontColor=#000000;fontSize=15;labelBackgroundColor=#FFFFFF;endArrow=open;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.893;entryDx=0;entryDy=0;" edge="1" parent="1" source="mobile" target="api">
+        <mxCell id="edge-10" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;strokeColor=#000000;fontColor=#000000;fontSize=15;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.788;entryDx=0;entryDy=0;" edge="1" parent="1" source="mobile" target="api">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="mobile-api-note" value="HTTP/JSON REST + JWT&lt;br/&gt;/api/auth e /api/me" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontColor=#000000;fontSize=15;align=center;" vertex="1" parent="1">
-          <mxGeometry x="275" y="1010" width="245" height="50" as="geometry" />
+        <mxCell id="mobile-api-note" value="HTTP/JSON REST + JWT&lt;br/&gt;/api/auth e /api/me" style="text;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;fontColor=#000000;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry x="275" y="1090" width="250" height="50" as="geometry" />
         </mxCell>
-        <mxCell id="deploy" value="Docker Compose executa banco e backend. Web e mobile possuem seus próprios processos de desenvolvimento; nenhum cliente acessa o banco diretamente.&lt;br/&gt;O backend é uma única aplicação implantável; os módulos não são microsserviços." style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontColor=#000000;fontSize=15;" vertex="1" parent="1">
-          <mxGeometry x="610" y="1330" width="1280" height="65" as="geometry" />
+        <mxCell id="deploy" value="Docker Compose executa banco e backend. Web e mobile possuem seus próprios processos de desenvolvimento; nenhum cliente acessa o banco diretamente.&lt;br/&gt;O backend é uma única aplicação implantável (14 módulos de negócio + shared); os módulos não são microsserviços." style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontColor=#000000;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry x="610" y="1505" width="1280" height="65" as="geometry" />
         </mxCell>
       </root>
     </mxGraphModel>
