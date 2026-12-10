@@ -2,31 +2,31 @@
 
 ## 1. Projeto, escopo e equipe
 
-ClinicalStudyPB é um sistema acadêmico de gestão de estudos clínicos. A Release 1 reuniu administração de usuários, autenticação, estudos, protocolo e recrutamento (RF01–RF11), com backend Java, aplicação web e estrutura inicial mobile. A Release 2, em andamento, acrescenta o acompanhamento dos participantes na web (RF12–RF16) e o aplicativo do participante (login, RF17 e RF18); a Sprint 4 completa RF19–RF22. O consentimento usa exclusivamente dados fictícios e não possui assinatura ou validade clínica/jurídica.
+ClinicalStudyPB é um sistema acadêmico de gestão de estudos clínicos. A Release 1 reuniu administração de usuários, autenticação, estudos, protocolo e recrutamento (RF01–RF11), com backend Java, aplicação web e estrutura inicial mobile. A Release 2 (Sprints 3 e 4) conclui o acompanhamento dos participantes na web (RF12–RF16, RF19–RF22), o aplicativo do participante (login, ativação, RF10 e RF17–RF20) e a gestão de contas de pacientes pelo coordenador. O consentimento usa exclusivamente dados fictícios e não possui assinatura ou validade clínica/jurídica.
 
-| Integrante | Sprint 1  | Sprint 2  | Sprint 3  |
-| ---------- | --------- | --------- | --------- |
-| Lívia      | Gerência  | Backend   | Web 2     |
-| Lucas      | Backend   | Gerência  | Backend   |
-| Raffael    | Web 1     | Web 1     | Web 1     |
-| Allan      | Web 2     | Web 2     | Gerência  |
-| Júlio      | Mobile    | Mobile    | Mobile    |
-| Júlia      | QA/DevOps | QA/DevOps | QA/DevOps |
+| Integrante | Sprint 1  | Sprint 2  | Sprint 3  | Sprint 4  |
+| ---------- | --------- | --------- | --------- | --------- |
+| Lívia      | Gerência  | Backend   | Web 2     | Web 2     |
+| Lucas      | Backend   | Gerência  | Backend   | Backend   |
+| Raffael    | Web 1     | Web 1     | Web 1     | Web 1     |
+| Allan      | Web 2     | Web 2     | Gerência  | Mobile    |
+| Júlio      | Mobile    | Mobile    | Mobile    | Gerência  |
+| Júlia      | QA/DevOps | QA/DevOps | QA/DevOps | QA/DevOps |
 
 Consulte as [entregas, evidências e pendências da Release 1](releases/release1/README.md) e o [registro da Release 2](releases/release2/README.md), o processo das [Sprints 1 e 2](releases/release1/processo/README.md) e da [Sprint 3](releases/release2/processo/README.md), o [índice de releases](releases/README.md) e as [convenções de contribuição](CONTRIBUTING.md). O planejamento e acompanhamento da equipe ficam no [Azure DevOps TEAM5](https://dev.azure.com/engsw2/TEAM5).
 
 ## 2. Arquitetura e diagramas
 
-O backend é um **monólito modular em camadas**, executado como uma aplicação Spring Boot. Os módulos `auth`, `users`, `studies`, `criteria`, `visits`, `candidates`, `consent`, `participants`, `scheduling`, `results`, `monitoring` e `patients` separam `api`, `application`, `domain` e `infrastructure`; `history` e `me` são módulos de consulta, só com `api` e `application`. `shared` reúne autenticação HTTP, configurações e tratamento de erros comuns. Integrações entre módulos usam os serviços públicos; cada módulo mantém sua persistência interna.
+O backend é um **monólito modular em camadas**, executado como uma aplicação Spring Boot. Os módulos `auth`, `users`, `studies`, `criteria`, `visits`, `candidates`, `consent`, `participants`, `scheduling`, `results`, `monitoring` e `patients` separam `api`, `application`, `domain` e `infrastructure`; `history` e `me` são módulos de consulta, só com `api` e `application`. `monitoring` e `patients` operam sobre as tabelas existentes (V1–V18), sem criar novas tabelas de domínio. `shared` reúne autenticação HTTP, configurações e tratamento de erros comuns. Integrações entre módulos usam os serviços públicos; cada módulo mantém sua persistência interna.
 
 A web e o aplicativo mobile chamam a API REST com JWT; somente o backend acessa o PostgreSQL. O Flyway versiona o esquema (V1–V18) e o Hibernate valida seu mapeamento. O mobile integra login, ativação por código, troca obrigatória de senha, convites com decisão de consentimento, estudos e visitas do participante, confirmação de presença e pedido de reagendamento (RF19) e pedido de retirada voluntária (RF20) pelas rotas `/api/auth` e `/api/me`.
 
-| Diagrama        | Visualização no GitHub                                                                                                                                               | Fonte editável                               | PDF                                                  |
-| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- | ---------------------------------------------------- |
-| Casos de uso    | [RF01–RF18](docs/diagrams/casos-de-uso.png)                                                                                                                          | [Draw.io](docs/diagrams/casos-de-uso.drawio) | [PDF](docs/diagrams/casos-de-uso.drawio.pdf)         |
-| Classes/domínio | [Estudos e protocolo](docs/diagrams/classes.png), [recrutamento](docs/diagrams/classes-recrutamento.png), [acompanhamento](docs/diagrams/classes-acompanhamento.png) | [Draw.io](docs/diagrams/classes.drawio)      | [PDF, 3 páginas](docs/diagrams/classes.drawio.pdf)   |
-| Sequência       | [Protocolo e estados](docs/diagrams/sequencia.png), [galeria dos sete fluxos](docs/diagrams/README.md#sequências)                                                    | [Draw.io](docs/diagrams/sequencia.drawio)    | [PDF, 7 páginas](docs/diagrams/sequencia.drawio.pdf) |
-| Arquitetura     | [Aplicações, módulos e banco](docs/diagrams/arquitetura.png)                                                                                                         | [Draw.io](docs/diagrams/arquitetura.drawio)  | [PDF](docs/diagrams/arquitetura.drawio.pdf)          |
+| Diagrama        | Visualização no GitHub                                                                                                                                                                                                    | Fonte editável                               | PDF                                                  |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- | ---------------------------------------------------- |
+| Casos de uso    | [RF01–RF22 e gestão de pacientes](docs/diagrams/casos-de-uso.png)                                                                                                                                                         | [Draw.io](docs/diagrams/casos-de-uso.drawio) | [PDF](docs/diagrams/casos-de-uso.drawio.pdf)         |
+| Classes/domínio | [Estudos e protocolo](docs/diagrams/classes.png), [recrutamento](docs/diagrams/classes-recrutamento.png), [acompanhamento](docs/diagrams/classes-acompanhamento.png), [monitoramento e pacientes](docs/diagrams/classes-monitoramento-pacientes.png) | [Draw.io](docs/diagrams/classes.drawio)      | [PDF, 4 páginas](docs/diagrams/classes.drawio.pdf)   |
+| Sequência       | [Protocolo e estados](docs/diagrams/sequencia.png), [galeria dos nove fluxos](docs/diagrams/README.md#sequências)                                                                                                         | [Draw.io](docs/diagrams/sequencia.drawio)    | [PDF, 9 páginas](docs/diagrams/sequencia.drawio.pdf) |
+| Arquitetura     | [Aplicações, módulos e banco](docs/diagrams/arquitetura.png)                                                                                                                                                              | [Draw.io](docs/diagrams/arquitetura.drawio)  | [PDF](docs/diagrams/arquitetura.drawio.pdf)          |
 
 ![Arquitetura do ClinicalStudyPB](docs/diagrams/arquitetura.png)
 
@@ -49,12 +49,12 @@ Os arquivos mantêm a notação UML, as cores e o modelo Draw.io preexistentes. 
 | RF21             | Painel de acompanhamento (**Visão geral**) com candidatos, incluídos e visitas.                                                                        | Backend e web integrados na Sprint 4.                                |
 | RF22             | Relatório simplificado de recrutamento e acompanhamento por estudo, com exportação CSV.                                                                | Backend e web integrados na Sprint 4.                                |
 | Pacientes        | Coordenador consulta contas de candidatos/participantes, desativa contas e arquiva convites expirados.                                                 | Backend e web concluídos na Sprint 4.                                |
-| Mobile           | Login, primeiro acesso com código e troca obrigatória de senha, só para participantes.                                                                 | Concluído na Sprint 3.                                               |
+| Mobile           | Login, primeiro acesso com código, troca obrigatória de senha, convite (RF10), estudos/visitas (RF17–RF18), presença/reagendamento (RF19) e retirada voluntária (RF20). | Concluído na Release 2. |
 | DevOps/Qualidade | Compose, Flyway V1–V18, cinco cargas fictícias, CI de backend, web, E2E e mobile e relatório por execução de testes.                                  | Ambiente e pipeline validados; relatórios nas releases.              |
 
 O [quadro RF01–RF11 da Release 1](releases/release1/README.md#rastreabilidade-dos-requisitos) identifica implementação, testes e integração de cada tela; a [matriz da Release 2](releases/release2/README.md#rastreabilidade-dos-requisitos) faz o mesmo para RF12–RF22 e para o que mudou em RF02, RF03, RF08, RF10 e RF11. O painel (RF21, `/dashboard`) e a tela **Relatórios** (RF22, `/relatorios`, com exportação CSV) consultam a API real (`GET /api/monitoring/dashboard`, `GET /api/studies/{studyId}/report` e `/report.csv`). A tela de visitas consulta a API real, conforme o fluxo da T19.3 abaixo.
 
-O [roteiro da Release 2](releases/release2/README.md#roteiro-de-demonstração) demonstra, com a carga fictícia, o primeiro acesso e a decisão do convite no aplicativo, as áreas de estudos e visitas do participante, a agenda, os desfechos, os resultados, a retirada e o histórico. O [roteiro da Release 1](releases/release1/README.md#roteiro-de-demonstração) continua válido para o cadastro de usuários, estudos, critérios e a inclusão; o consentimento, que ele registra na web, passou ao candidato no aplicativo.
+O [roteiro da Release 2](releases/release2/README.md#roteiro-de-demonstração) demonstra, com a carga fictícia, o primeiro acesso e a decisão do convite no aplicativo, as áreas de estudos e visitas do participante (RF17–RF20), a agenda, os desfechos, os resultados, os reagendamentos, a retirada voluntária e direta, o histórico, o painel, os relatórios CSV e a gestão de pacientes na web já sem protótipos. O [roteiro da Release 1](releases/release1/README.md#roteiro-de-demonstração) continua válido para o cadastro de usuários, estudos, critérios e a inclusão; o consentimento, que ele registra na web, passou ao candidato no aplicativo.
 
 ![Critérios e recrutamento pela API real](releases/release1/images/05-criterios-sucesso.jpg)
 
@@ -69,17 +69,17 @@ As galerias de capturas da [Release 1](releases/release1/images/README.md) e da 
 | Java / Spring Boot  | Java 21 (validação: JDK 21.0.7) / 3.5.16                          |
 | Maven Wrapper       | 3.9.9                                                             |
 | PostgreSQL          | Imagem `postgres:18` (validação: servidor 18.6)                   |
-| Springdoc / OpenAPI | 2.8.17 / contrato em `backend/openapi.yaml`                       |
+| Springdoc / OpenAPI | 2.8.17 / contrato em `backend/openapi.yaml` (lint com `@redocly/cli@2.88.0`) |
 | Web                 | React 19.3.1, TypeScript 6.0.3, Vite 8.3.5                        |
 | Interface web       | HeroUI 3.2.6, Tailwind CSS 4.3.3, Lucide React 1.61.0             |
 | Mobile              | Expo 58.0.26, React Native 0.88.1, React 19.3.0, TypeScript 6.0.3 |
 | Testes              | JaCoCo 0.8.13, Vitest 5.0.5, Playwright 1.64.1, Jest 30.5.2, Maestro |
-| Node.js / npm       | Node 22 no CI; validação com 22.23.4 / npm 10.9.9                 |
+| Node.js / npm       | Node 22 no CI (recomendado `>= 22.22.2`); validação com 22.23.4 / npm 10.9.9 |
 | Docker / Compose    | Validação com 29.9.2 / 5.6.1                                      |
 
 As versões Java vêm do `backend/pom.xml` e do Wrapper; as dependências Java transitivas são gerenciadas pelo Spring Boot. As versões JavaScript instaladas são fixadas nos respectivos `package-lock.json`; use `npm ci`. A tag Docker `postgres:18` acompanha correções da série 18, portanto não fixa um patch ou digest.
 
-Instale Git, Docker com Compose e Node.js 22 com npm. Para testes ou execução do backend fora do Docker, instale JDK 21 e configure `JAVA_HOME`. Os testes de integração precisam do Docker ativo para o Testcontainers. Para mobile, tenha um Android com Expo Go compatível com SDK 58, ou Android Studio com SDK/emulador configurados. O Maven é fornecido pelo repositório.
+Instale Git, Docker com Compose e Node.js 22 (recomendado `>= 22.22.2`) com npm. Para testes ou execução do backend fora do Docker, instale JDK 21 e configure `JAVA_HOME`. Os testes de integração precisam do Docker ativo para o Testcontainers. Para mobile, tenha um Android com Expo Go compatível com SDK 58, ou Android Studio com SDK/emulador configurados. O Maven é fornecido pelo repositório.
 
 ## 5. Instalação e execução
 
@@ -220,7 +220,7 @@ O [roteiro de demonstração da Release 2](releases/release2/README.md#roteiro-d
 | Conta nunca ativada com convite expirado | Sebastião Correia Dantas (`expirado@…`), elegível na vacina; convite vencido em 21/11/2026. Aparece como `EXPIRED` na gestão de pacientes e pode ser arquivado. | Backlog 2.2 a 2.4 |
 | Painel e relatório | O painel (`/dashboard`) e o relatório com CSV (`/relatorios`) do estudo de diabetes refletem os cenários acima junto com o acompanhamento: realizadas, ausente, canceladas, pendente vencida, retirada e solicitações pendentes. | RF21 e RF22 |
 
-`DemoSeedIntegrationTest` executa os quatro scripts em PostgreSQL real e confere três pontos: a repetição sem duplicar dados, as regras da API (resultado só em visita realizada, retirada cancelando as visitas futuras e decisão com autoria do candidato) e a leitura pelos endpoints do coordenador e do aplicativo. `DemoSeedSprint4IntegrationTest` faz o mesmo com os cinco scripts: repetição sem duplicar, cenários lidos pela API do aplicativo, da agenda, das solicitações, da gestão de pacientes e do painel, ações da aplicação sobre esse estado e falha sem gravar nada quando falta a carga de acompanhamento.
+`DemoSeedIntegrationTest` executa os quatro scripts de base em PostgreSQL real e confere três pontos: a repetição sem duplicar dados, as regras da API (resultado só em visita realizada, retirada cancelando as visitas futuras e decisão com autoria do candidato) e a leitura pelos endpoints do coordenador e do aplicativo. `DemoSeedSprint4IntegrationTest` complementa com as cinco cargas da Release 2: repetição sem duplicar, cenários da Sprint 4 lidos e decididos via API (confirmação de presença, reagendamento pendente, retirada voluntária pendente, arquivamento de conta expirada e reflexo no monitoramento) e falha atômica quando falta a carga de acompanhamento.
 
 ### Variáveis das aplicações cliente
 
@@ -273,9 +273,7 @@ A confirmação distingue **Vinculado a conta existente** de **Convite emitido**
 
 O código de ativação é um **recurso de demonstração**, apresentado somente ao coordenador na confirmação do cadastro, com opção de copiar e horário de validade. Ele fica apenas na confirmação aberta, não é salvo em armazenamento do navegador nem mantido na listagem, e é descartado ao fechar. O candidato usa o e-mail e o código no primeiro acesso; o backend só consome o código quando a definição da senha é concluída. A validade é de 72 horas, conforme o OpenAPI. Não há envio por e-mail nesta etapa.
 
-O formulário usa o modal acessível já adotado no Web, com foco inicial, navegação por teclado, erros associados aos campos e apresentação responsiva. Os novos cenários automatizados do cadastro e do convite pertencem à T17.8; o andamento posterior do convite e da decisão pertence à T17.7. A validação completa no aplicativo depende da integração mobile da T17.9.
-
-**Critério de aceite pendente — aplicativo (T17.9):** usar o e-mail e o código exibido no cadastro para definir a senha pelo aplicativo; em seguida, tentar reutilizar o mesmo código e confirmar sua rejeição. A validação direta pela API não substitui essa verificação pela interface mobile.
+O formulário usa o modal acessível já adotado no Web, com foco inicial, navegação por teclado, erros associados aos campos e apresentação responsiva. Os cenários automatizados do cadastro e do convite pertencem à T17.8; o andamento posterior do convite e da decisão pertence à T17.7. A ativação por código, a definição de senha inicial e a rejeição de código já utilizado no aplicativo estão integradas e documentadas no [README mobile](mobile/README.md#roteiro-de-demonstração).
 
 ### Acompanhamento dos candidatos na Sprint 3 (T17.7)
 
@@ -285,7 +283,7 @@ Na Sprint 3, o coordenador não registra nem reverte consentimento: a decisão �
 
 A ação **Incluir participante** aparece somente com `status=GRANTED`, `consentStatus=GRANTED` e `eligibilityStatus=ELIGIBLE`. Ela permanece desabilitada fora de `RECRUITMENT`, sem vagas ou enquanto a consulta de vagas não estiver disponível. Candidatos que recusaram, foram cancelados ou já foram incluídos não recebem essa ação; o backend mantém suas validações transacionais e rejeita inclusão sem aceite com HTTP 409.
 
-O botão **Atualizar lista** consulta novamente candidatos e participantes do estudo selecionado. Recarregar a página também consulta os dados atuais, incluindo a decisão registrada no app. Após avaliação, a lista é buscada novamente; após inclusão, candidatos e painel de vagas são recarregados pela API. Participantes retirados continuam na contagem de vagas, conforme o contrato. Não há notificações nesta sprint.
+O botão **Atualizar lista** consulta novamente candidatos e participantes do estudo selecionado. Recarregar a página também consulta os dados atuais, incluindo a decisão registrada no app. Após avaliação, a lista é buscada novamente; após inclusão, candidatos e painel de vagas são recarregados pela API. Participantes retirados continuam na contagem de vagas, conforme o contrato. Não há atualização automática por notificações nesta release.
 
 O coordenador também pode **Cancelar candidatura**, somente em estudo `RECRUITMENT` e antes de `INCLUDED` ou `CANCELLED`. A confirmação exige motivo de 1 a 500 caracteres, desconsiderando espaços nas extremidades, e envia `POST /api/studies/{studyId}/candidates/{candidateId}/cancellation` com `{ "reason": "..." }`. Enquanto o envio está em andamento, o formulário impede nova confirmação e fechamento. O cancelamento preserva o histórico; a saída de quem já foi incluído pertence ao fluxo de retirada do participante.
 
@@ -295,7 +293,7 @@ Os erros da operação de cancelamento são exibidos com o texto recebido da API
 
 O serviço `obterConsentimentoSimulado` e o tipo `ConsentimentoSimuladoApi`, sem uso no fluxo atual, foram removidos. `StatusConsentimentoApi` continua necessário para conferir o aceite retornado na candidatura.
 
-Os testes existentes afetados pelo novo fluxo foram adaptados; os testes do formulário descontinuado foram removidos junto com o componente. Os novos cenários específicos pertencem à T17.8, incluindo validação do motivo, controle de acesso, bloqueios por situação, HTTP 409, atualização das listas e manutenção do filtro de cancelados. Os testes de componente devem simular HTTP, sem chamar a API real. A validação ponta a ponta pelo aplicativo depende da T17.9.
+Os testes existentes afetados pelo novo fluxo foram adaptados; os testes do formulário descontinuado foram removidos junto com o componente. Os novos cenários específicos pertencem à T17.8, incluindo validação do motivo, controle de acesso, bloqueios por situação, HTTP 409, atualização das listas e manutenção do filtro de cancelados. Os testes de componente devem simular HTTP, sem chamar a API real. O fluxo integrado no aplicativo está documentado no [README mobile](mobile/README.md#roteiro-de-demonstração).
 
 ### Agendamento de visitas do participante (T18.4)
 
@@ -383,6 +381,32 @@ Os testes da **T32.5** complementam a suíte com todos os filtros de situação,
 buscas por nome/e-mail, ações permitidas por estado e atualização após desativar
 ou arquivar. Usam HTTP simulado e dispensam banco e backend para executar.
 
+### Retirada de participantes na web (T22.3)
+
+O coordenador pode registrar a retirada no painel de participantes do recrutamento ou na aba Participantes do estudo. A ação aparece apenas para participantes ativos de estudos que não estejam encerrados ou cancelados. O modal pede um motivo de 1 a 500 caracteres e a confirmação. Em caso de falha, o erro da API fica no próprio modal.
+
+Ao confirmar, a resposta da API atualiza o participante na tela, o selo passa para Retirado (neutro) e a ação desaparece. A retirada é definitiva: a vaga continua ocupada, o candidato não pode ser reincluído e o backend cancela as visitas futuras agendadas.
+
+No painel de recrutamento, as ações **Ver visitas**, **Agendar** e **Registrar retirada** compartilham a mesma área do card. **Agendar** aparece apenas para participantes ativos, para o coordenador e em estudos em recrutamento ou execução. Após a retirada, **Agendar** e **Registrar retirada** desaparecem imediatamente, enquanto **Ver visitas** continua disponível para consultar o histórico. A regra é aplicada também na agenda do participante, que impede iniciar novos agendamentos para quem está retirado. Se a retirada ocorrer em outra sessão enquanto o formulário estiver aberto, o erro `PARTICIPANT_WITHDRAWN` da API é exibido sem cadastrar uma nova visita.
+
+### Solicitações voluntárias de retirada na web (T29.6 / RF20)
+
+A aba **Participantes** e o painel de participantes do **Recrutamento** consultam `GET /api/studies/{studyId}/withdrawal-requests`. Pedidos `PENDING` aparecem com o selo amarelo **Retirada solicitada**, data/hora em Fortaleza e motivo informado pelo participante. O pesquisador pode consultar essas informações; somente o coordenador pode efetivar a retirada. Não existe ação de recusar a solicitação.
+
+Para um participante ativo com pedido pendente, **Efetivar retirada** abre o mesmo modal do RF16, com o motivo preenchido e editável. Como o motivo da solicitação é opcional na API, um pedido sem motivo exige que o coordenador informe a justificativa obrigatória de 1 a 500 caracteres. O texto original da solicitação permanece preservado.
+
+A confirmação envia apenas o `POST /api/studies/{studyId}/participants/{participantId}/withdrawal` já existente. O backend realiza a retirada, cancela as visitas futuras e conclui a solicitação na mesma transação. A Web atualiza o participante com a resposta do POST e consulta novamente os pedidos, mostrando **Solicitação concluída** somente quando a API retornar `COMPLETED`. A vaga permanece ocupada. Pedidos `CANCELLED` também são identificados, conforme o estado retornado pelo servidor.
+
+**Atualizar participantes**, **Atualizar lista** e **Atualizar solicitações** permitem consultar mudanças vindas do aplicativo. Não há atualização automática por notificações. Erros da consulta e da efetivação preservam as mensagens da API e permitem nova tentativa. Esta entrega altera apenas a Web, sem mudanças no banco, no backend ou no OpenAPI. A rastreabilidade está em [RF20 na Web](docs/tests/rastreabilidade-retirada-voluntaria-web.md).
+
+### Presença e reagendamento na web (T28.6 / RF19)
+
+Em `/visitas`, a listagem separa visitas em **Todas**, **Pendentes** e **Concluídas**, destaca o selo **Presença confirmada** com data/hora em Fortaleza quando o participante confirmou pelo aplicativo e exibe o painel **Pedidos de reagendamento** (`GET /api/studies/{studyId}/reschedule-requests`). O pesquisador apenas consulta; somente o coordenador pode **Aceitar** (escolhendo a nova data futura em `America/Fortaleza` e mantendo opcionalmente a sugestão do participante) ou **Recusar** (com justificativa obrigatória), enviando `POST /api/studies/{studyId}/reschedule-requests/{requestId}/decision` com `If-Match`.
+
+### Painel de acompanhamento e relatório CSV (T30.4 e T31.2 / RF21 e RF22)
+
+Acessíveis a `RESEARCHER` e `COORDINATOR` e bloqueados para `ADMINISTRATOR` e `PARTICIPANT`, o painel **Visão geral** (`/dashboard`) consulta `GET /api/monitoring/dashboard` com indicadores consolidados, filtro por estudo, pendências operacionais e atalhos contextuais; já **Relatórios** (`/relatorios`) consulta `GET /api/studies/{studyId}/report` com filtro opcional de datas (`startDate`/`endDate`) e exporta o resumo agregado sem dados pessoais via `GET /api/studies/{studyId}/report.csv`.
+
 ## 6. Testes, cobertura e qualidade
 
 ### Backend
@@ -413,7 +437,7 @@ Nos componentes `ModalRegistrarRetirada` e `AcaoRegistrarRetirada`, a T22.4 exig
 
 A integração em `web/src/pages/recrutamento/recrutamento.test.tsx` verifica que registrar a retirada remove a ação **Agendar**, mantém as consultas disponíveis e não libera a vaga. Esse cenário já está implementado e não depende de outra task.
 
-Para os E2E existentes, ainda na pasta `web/`, mantenha as portas 18080 e 4173 livres:
+Para os E2E (35 testes cobrindo RF01–RF22, incluindo o fluxo de RF19–RF22), ainda na pasta `web/`, mantenha as portas 18080 e 4173 livres:
 
 ```bash
 npx playwright install chromium
@@ -434,9 +458,9 @@ npx tsc --noEmit
 npx expo install --check
 ```
 
-Os testes Jest simulam HTTP sem chamadas reais de rede e exigem cobertura global mínima de **80% de linhas** (`coverageThreshold` em `mobile/package.json`). O relatório JSON e a cobertura ficam em `mobile/test-reports/` e `mobile/coverage/`. Os testes E2E mobile no emulador Android usam **Maestro** contra `compose.e2e.yaml` e estão documentados em [`mobile/README.md`](mobile/README.md#testes-e2e-maestro) e [`docs/tests/rastreabilidade-e2e-mobile.md`](docs/tests/rastreabilidade-e2e-mobile.md). Confira também a abertura real no emulador ou dispositivo; alterações de dependências do Expo devem ser registradas em [`mobile/README.md`](mobile/README.md#configuração-do-expo-e-mudanças-registradas) (histórico inicial no [relatório da T16.13](releases/release1/tests/t16-13/README.md)).
+Os testes Jest simulam HTTP sem chamadas reais de rede e exigem cobertura global mínima de **80% de linhas** (`coverageThreshold` em `mobile/package.json`). O relatório JSON e a cobertura ficam em `mobile/test-reports/` e `mobile/coverage/`. Os cinco fluxos E2E mobile no emulador Android usam **Maestro** contra `compose.e2e.yaml` (cobrindo RF02, RF17–RF20) e estão documentados em [`mobile/README.md`](mobile/README.md#testes-e2e-maestro) e [`docs/tests/rastreabilidade-e2e-mobile.md`](docs/tests/rastreabilidade-e2e-mobile.md). Confira também a abertura real no emulador ou dispositivo; alterações de dependências do Expo devem ser registradas em [`mobile/README.md`](mobile/README.md#configuração-do-expo-e-mudanças-registradas) (histórico inicial no [relatório da T16.13](releases/release1/tests/t16-13/README.md)).
 
-A [CI](.github/workflows/ci.yml) executa backend, web, E2E web e mobile Jest em PRs e pushes para `development` e `main`, publicando artefatos JaCoCo, JUnit, Vitest, Jest e Playwright; o workflow [E2E Mobile](.github/workflows/mobile-e2e.yml) executa o fluxo Maestro no emulador Android e publica `maestro-report`. O JaCoCo exige **80% de linhas no backend** (com as exclusões técnicas declaradas no POM) e o Jest exige **80% de linhas no mobile**; na web, o Vitest verifica a cobertura mínima configurada por componente. Os [resultados versionados da Release 1](releases/release1/tests/README.md) identificam comandos, versão, contagens e evidências da entrega anterior.
+A [CI](.github/workflows/ci.yml) executa backend, web, E2E web e mobile Jest em PRs e pushes para `development` e `main`, publicando artefatos JaCoCo, JUnit, Vitest, Jest e Playwright; o workflow [E2E Mobile](.github/workflows/mobile-e2e.yml) executa os fluxos Maestro no emulador Android e publica `maestro-report`. O JaCoCo exige **80% de linhas no backend** (com as exclusões técnicas declaradas no POM) e o Jest exige **80% de linhas no mobile**; na web, o Vitest verifica a cobertura mínima configurada por componente. Consulte os [resultados versionados da Release 1](releases/release1/tests/README.md), os [resultados e regressão da Release 2](releases/release2/tests/README.md) e o [histórico automático de execuções da CI](docs/test-ci/README.md).
 
 ## 7. Swagger UI e contrato da API
 
@@ -455,20 +479,8 @@ O contrato estático é validado na CI pelo lint do Redocly e por um teste que o
 
 Autentique com as credenciais fictícias em `POST /api/auth/login` e use **Authorize** com o JWT retornado. As rotas usam `/api`. Consulte operações, permissões, controle de versão e regras de negócio no [resumo da API](backend/docs/release1-api.md), incluindo `GET/POST /api/studies/{studyId}/criteria` e a inclusão de participantes.
 
-## Retirada de participantes na web (T22.3)
+### Documentação das releases
 
-O coordenador pode registrar a retirada no painel de participantes do recrutamento ou na aba Participantes do estudo. A ação aparece apenas para participantes ativos de estudos que não estejam encerrados ou cancelados. O modal pede um motivo de 1 a 500 caracteres e a confirmação. Em caso de falha, o erro da API fica no próprio modal.
-
-Ao confirmar, a resposta da API atualiza o participante na tela, o selo passa para Retirado (neutro) e a ação desaparece. A retirada é definitiva: a vaga continua ocupada, o candidato não pode ser reincluído e o backend cancela as visitas futuras agendadas.
-
-No painel de recrutamento, as ações **Ver visitas**, **Agendar** e **Registrar retirada** compartilham a mesma área do card. **Agendar** aparece apenas para participantes ativos, para o coordenador e em estudos em recrutamento ou execução. Após a retirada, **Agendar** e **Registrar retirada** desaparecem imediatamente, enquanto **Ver visitas** continua disponível para consultar o histórico. A regra é aplicada também na agenda do participante, que impede iniciar novos agendamentos para quem está retirado. Se a retirada ocorrer em outra sessão enquanto o formulário estiver aberto, o erro `PARTICIPANT_WITHDRAWN` da API é exibido sem cadastrar uma nova visita.
-
-## Solicitações voluntárias de retirada na web (T29.6 / RF20)
-
-A aba **Participantes** e o painel de participantes do **Recrutamento** consultam `GET /api/studies/{studyId}/withdrawal-requests`. Pedidos `PENDING` aparecem com o selo amarelo **Retirada solicitada**, data/hora em Fortaleza e motivo informado pelo participante. O pesquisador pode consultar essas informações; somente o coordenador pode efetivar a retirada. Não existe ação de recusar a solicitação.
-
-Para um participante ativo com pedido pendente, **Efetivar retirada** abre o mesmo modal do RF16, com o motivo preenchido e editável. Como o motivo da solicitação é opcional na API, um pedido sem motivo exige que o coordenador informe a justificativa obrigatória de 1 a 500 caracteres. O texto original da solicitação permanece preservado.
-
-A confirmação envia apenas o `POST /api/studies/{studyId}/participants/{participantId}/withdrawal` já existente. O backend realiza a retirada, cancela as visitas futuras e conclui a solicitação na mesma transação. A Web atualiza o participante com a resposta do POST e consulta novamente os pedidos, mostrando **Solicitação concluída** somente quando a API retornar `COMPLETED`. A vaga permanece ocupada. Pedidos `CANCELLED` também são identificados, conforme o estado retornado pelo servidor.
-
-**Atualizar participantes**, **Atualizar lista** e **Atualizar solicitações** permitem consultar mudanças vindas do aplicativo. Não há atualização automática por notificações. Erros da consulta e da efetivação preservam as mensagens da API e permitem nova tentativa. Esta entrega altera apenas a Web, sem mudanças no banco, no backend ou no OpenAPI. A rastreabilidade está em [RF20 na Web](docs/tests/rastreabilidade-retirada-voluntaria-web.md).
+- [Release 1 (Sprints 1 e 2)](releases/release1/README.md): RF01–RF11, evidências, testes, processo e referência da tag `release1`.
+- [Release 2 (Sprints 3 e 4)](releases/release2/README.md): RF12–RF22, gestão de pacientes, capturas, regressão e processo.
+- [Release 3 (índice geral de releases)](releases/README.md): escopo previsto (Sprints 5 e 6); a documentação dedicada será publicada no fechamento da Release 3.
