@@ -2,6 +2,8 @@ import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import {
     ArrowRight,
+    CalendarDays,
+    CheckCircle2,
     ClipboardList,
     TriangleAlert,
     UserCheck,
@@ -21,9 +23,18 @@ const cores = {
     error: "text-[var(--color-error)]",
 };
 
-function Atalho({ destino, children }: { destino: string; children: ReactNode }) {
+function Atalho({
+    destino,
+    children,
+    icone: Icone,
+}: {
+    destino: string;
+    children: ReactNode;
+    icone?: LucideIcon;
+}) {
     return (
         <Link className="monitoramento__atalho" to={destino}>
+            {Icone && <Icone size={16} aria-hidden="true" />}
             {children} <ArrowRight size={15} aria-hidden="true" />
         </Link>
     );
@@ -68,40 +79,20 @@ export function IndicadoresMonitoramento({
 }) {
     return (
         <>
-            {estudo && (
-                <section
-                    className="monitoramento__contexto-estudo"
-                    aria-labelledby="estudo-selecionado-heading"
-                >
-                    <header>
-                        <h2 id="estudo-selecionado-heading">{estudo.studyTitle}</h2>
-                        <SeloEstadoEstudo estado={estudo.studyStatus} />
-                    </header>
-                    <dl className="monitoramento__dados-estudo">
-                        <div>
-                            <dt>Período do estudo</dt>
-                            <dd>{formatarPeriodo(estudo.startDate, estudo.endDate)}</dd>
-                        </div>
-                        <div>
-                            <dt>Limite de participantes</dt>
-                            <dd>{numero.format(estudo.participantLimit)}</dd>
-                        </div>
-                    </dl>
-                </section>
-            )}
-            <section
-                className={`monitoramento__resumo${estudo ? " monitoramento__resumo--estudo" : ""}`}
-                aria-labelledby="indicadores-heading"
-            >
+            <section className="monitoramento__resumo" aria-labelledby="indicadores-heading">
                 <header className="monitoramento__cabecalho">
                     <h2 id="indicadores-heading">
                         {estudo ? "Resumo do estudo" : "Resumo operacional"}
                     </h2>
-                    <nav aria-label="Atalhos operacionais" className="flex flex-wrap gap-3">
-                        <Atalho destino={estudo ? `/estudos/${estudo.studyId}` : "/estudos"}>
+                    <nav aria-label="Atalhos operacionais" className="monitoramento__atalhos">
+                        <Atalho
+                            icone={ClipboardList}
+                            destino={estudo ? `/estudos/${estudo.studyId}` : "/estudos"}
+                        >
                             Estudos
                         </Atalho>
                         <Atalho
+                            icone={Users}
                             destino={
                                 estudo ? `/recrutamento?studyId=${estudo.studyId}` : "/recrutamento"
                             }
@@ -109,12 +100,34 @@ export function IndicadoresMonitoramento({
                             Recrutamento
                         </Atalho>
                         <Atalho
+                            icone={CalendarDays}
                             destino={estudo ? `/visitas?studyId=${estudo.studyId}` : "/visitas"}
                         >
                             Visitas
                         </Atalho>
                     </nav>
                 </header>
+                {estudo && (
+                    <details className="monitoramento__detalhes-estudo">
+                        <summary>Detalhes do estudo selecionado</summary>
+                        <dl>
+                            <div>
+                                <dt>Estado</dt>
+                                <dd>
+                                    <SeloEstadoEstudo estado={estudo.studyStatus} />
+                                </dd>
+                            </div>
+                            <div>
+                                <dt>Período</dt>
+                                <dd>{formatarPeriodo(estudo.startDate, estudo.endDate)}</dd>
+                            </div>
+                            <div>
+                                <dt>Limite de participantes</dt>
+                                <dd>{numero.format(estudo.participantLimit)}</dd>
+                            </div>
+                        </dl>
+                    </details>
+                )}
                 <GradeCards rotulo="Indicadores principais">
                     <CardIndicador
                         titulo="Estudos ativos"
@@ -170,11 +183,14 @@ export function PendenciasMonitoramento({
 }) {
     const pendencias = [
         {
-            titulo: "Visitas vencidas",
-            quantidade: resumo.visits.overduePending,
-            descricao: "Aguardando registro ou justificativa.",
+            titulo: "Visitas pendentes",
+            quantidade: resumo.visits.pending,
+            descricao:
+                resumo.visits.overduePending > 0
+                    ? `${numero.format(resumo.visits.overduePending)} vencidas; aguardando regularização.`
+                    : "Aguardando execução e registro de desfecho.",
             destino: estudoId ? `/visitas?studyId=${estudoId}` : "/visitas",
-            tom: "error",
+            tom: resumo.visits.overduePending > 0 ? "error" : "info",
         },
         {
             titulo: "Avaliações pendentes",
@@ -183,47 +199,51 @@ export function PendenciasMonitoramento({
             destino: estudoId ? `/recrutamento?studyId=${estudoId}` : "/recrutamento",
             tom: "warning",
         },
-        {
-            titulo: "Visitas agendadas",
-            quantidade: resumo.visits.pending,
-            descricao: "Aguardando execução e registro de desfecho.",
-            destino: estudoId ? `/visitas?studyId=${estudoId}` : "/visitas",
-            tom: "info",
-        },
     ].filter(({ quantidade }) => quantidade > 0);
+    if (pendencias.length === 0) {
+        return (
+            <p role="status" className="monitoramento__sem-pendencias">
+                <CheckCircle2 size={18} aria-hidden="true" />
+                Nenhuma pendência encontrada
+            </p>
+        );
+    }
+
+    const totalPendencias = pendencias.reduce((total, item) => total + item.quantidade, 0);
+
     return (
-        <section className="monitoramento__pendencias" aria-labelledby="pendencias-heading">
+        <section
+            className="monitoramento__pendencias monitoramento__pendencias--ativas"
+            aria-labelledby="pendencias-heading"
+        >
             <header className="monitoramento__cabecalho">
                 <div>
-                    <h2 id="pendencias-heading">Pendências que exigem atenção</h2>
-                    <p className="monitoramento__subtitulo">
-                        Itens operacionais que demandam ação da equipe.
-                    </p>
+                    <h2 id="pendencias-heading">
+                        <TriangleAlert size={18} aria-hidden="true" />
+                        Pendências que exigem atenção
+                    </h2>
                 </div>
+                <span className="monitoramento__total-pendencias">
+                    {numero.format(totalPendencias)} itens
+                </span>
             </header>
-            {pendencias.length ? (
-                <ul className="monitoramento__lista-pendencias">
-                    {pendencias.map((item) => (
-                        <li
-                            key={item.titulo}
-                            className={`monitoramento__pendencia monitoramento__pendencia--${item.tom}`}
-                        >
-                            <div>
-                                <strong>{item.titulo}</strong>
-                                <span>{item.descricao}</span>
-                            </div>
-                            <span className="monitoramento__pendencia-quantidade">
-                                {numero.format(item.quantidade)}
-                            </span>
-                            <Atalho destino={item.destino}>Resolver</Atalho>
-                        </li>
-                    ))}
-                </ul>
-            ) : (
-                <p className="monitoramento__sem-pendencias">
-                    Nenhuma pendência requer atenção no momento.
-                </p>
-            )}
+            <ul className="monitoramento__lista-pendencias">
+                {pendencias.map((item) => (
+                    <li
+                        key={item.titulo}
+                        className={`monitoramento__pendencia monitoramento__pendencia--${item.tom}`}
+                    >
+                        <div>
+                            <strong>{item.titulo}</strong>
+                            <span>{item.descricao}</span>
+                        </div>
+                        <span className="monitoramento__pendencia-quantidade">
+                            {numero.format(item.quantidade)}
+                        </span>
+                        <Atalho destino={item.destino}>Resolver</Atalho>
+                    </li>
+                ))}
+            </ul>
         </section>
     );
 }

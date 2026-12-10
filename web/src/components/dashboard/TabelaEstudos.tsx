@@ -1,35 +1,16 @@
-import { ArrowRight } from "lucide-react";
-import { Link } from "react-router-dom";
 import type { MetricasEstudoApi } from "../../types/monitoramento";
 import { SeloEstadoEstudo } from "../estudos/SeloEstadoEstudo";
 
 const numero = new Intl.NumberFormat("pt-BR");
 
-export function TabelaEstudos({
-    estudos,
-    estudoId,
-}: {
-    estudos: MetricasEstudoApi[];
-    estudoId?: number;
-}) {
-    const linhas =
-        estudoId === undefined ? estudos : estudos.filter((item) => item.studyId === estudoId);
-
+export function TabelaEstudos({ estudos }: { estudos: MetricasEstudoApi[] }) {
     return (
         <section
             className="monitoramento__tabela-estudos"
             aria-labelledby="estudos-monitorados-heading"
         >
             <header className="monitoramento__cabecalho">
-                <div>
-                    <h2 id="estudos-monitorados-heading">Acompanhamento por estudo</h2>
-                    <p className="monitoramento__subtitulo">
-                        Indicadores resumidos dos estudos em andamento.
-                    </p>
-                </div>
-                <Link className="monitoramento__atalho" to="/estudos">
-                    Gerenciar estudos <ArrowRight size={15} aria-hidden="true" />
-                </Link>
+                <h2 id="estudos-monitorados-heading">Acompanhamento por estudo</h2>
             </header>
             <div className="overflow-x-auto rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)]">
                 <table className="w-full min-w-[640px] text-left text-sm">
@@ -43,7 +24,7 @@ export function TabelaEstudos({
                         </tr>
                     </thead>
                     <tbody className="divide-y divide-[var(--color-border)]">
-                        {linhas.map((item) => (
+                        {estudos.map((item) => (
                             <tr key={item.studyId}>
                                 <th
                                     scope="row"
