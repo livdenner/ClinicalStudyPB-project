@@ -1,6 +1,6 @@
 # Aplicativo mobile
 
-Aplicativo do participante do **ClinicalStudyPB**, desenvolvido em React Native com Expo e TypeScript usando Expo Router. Esta entrega cobre login do participante, ativação de primeiro acesso por código, definição/troca de senha com bloqueio pré-troca, sessão protegida no `expo-secure-store`, consulta e decisão única de convites (consentimento simulado), estudos em que a conta participa e próximas visitas/histórico de comparecimento.
+Aplicativo do participante do **ClinicalStudyPB**, desenvolvido em React Native com Expo e TypeScript usando Expo Router. Esta entrega cobre login do participante, ativação de primeiro acesso por código, definição/troca de senha com bloqueio pré-troca, sessão protegida no `expo-secure-store`, consulta e decisão única de convites (consentimento simulado), estudos em que a conta participa e próximas visitas/histórico de comparecimento. Na Sprint 4, o participante passou a confirmar a presença prevista e pedir o reagendamento de uma visita futura (`RF19`) e a solicitar a retirada voluntária de um estudo (`RF20`); a decisão sobre esses pedidos é da coordenação, na Web.
 
 O projeto usa **exclusivamente dados fictícios** e consentimento estritamente simulado, sem assinatura ou validade clínica/jurídica. Consulte também o [README principal](../README.md) e o [contrato OpenAPI](../backend/openapi.yaml).
 
@@ -84,12 +84,12 @@ Partindo da **raiz do repositório** (`ClinicalStudyPB-project/`):
 | Conta | E-mail | Credencial / código | O que existe na seed e para que usar no app |
 | --- | --- | --- | --- |
 | **Candidato com convite pendente** (`Rosa Helena Prates`) | `convite@clinicalstudypb.test` | Sem senha inicial; código **`CONVITE-DEMO-2026`** (uso único, válido por 72 h a partir da carga) | Criada por `seed_demo_followup.sql` ainda sem ativação. Possui convite elegível (`CONSENT_PENDING`) em **Vacina contra influenza em idosos**. Demonstra ativação por código, troca obrigatória de senha e decisão de consentimento (`RF02`, `RF03`, `RF10`). |
-| **Participante ativo** (`Participante Demo`) | `participante@clinicalstudypb.test` | Senha **`Demo@Clinical2026`** | Conta já ativa de `seed_demo_users.sql` vinculada por `seed_demo_followup.sql`. Participa de **Controle glicêmico no diabetes tipo 2** (`Em execução`) com 2 visitas em **Próximas** (*Acompanhamento de 3 meses*, `05/01/2027`, pronta para confirmar ou reagendar, e *Acompanhamento de 6 meses*, `05/04/2027`, com presença já confirmada) e 1 visita em **Histórico** (*Avaliação inicial*, `05/10/2026`), além de 1 convite `CONSENT_PENDING` em **Vacina contra influenza em idosos**. Demonstra `RF10`, `RF17`, `RF18` e `RF19` diretamente. |
-| **Participante com reagendamento pendente** (`Marta Ribeiro Lins`) | `reagendamento@clinicalstudypb.test` | Senha **`Demo@Clinical2026`** | Criada por `seed_demo_sprint4.sql`. Visita de `05/01/2027` com pedido de reagendamento pendente (sugestão `12/01/2027`). Demonstra o estado do pedido no app (`RF19`). |
-| **Participante com retirada pendente** (`Paulo Sérgio Nunes`) | `retirada@clinicalstudypb.test` | Senha **`Demo@Clinical2026`** | Criada por `seed_demo_sprint4.sql`. Solicitação de retirada voluntária pendente no estudo de diabetes (`RF20`). |
+| **Participante ativo** (`Participante Demo`) | `participante@clinicalstudypb.test` | Senha **`Demo@Clinical2026`** | Conta já ativa de `seed_demo_users.sql` vinculada por `seed_demo_followup.sql`. Participa de **Controle glicêmico no diabetes tipo 2** (`Em execução`) com 2 visitas em **Próximas** (*Acompanhamento de 3 meses*, `05/01/2027`, pronta para confirmar ou reagendar, e *Acompanhamento de 6 meses*, `05/04/2027`, com presença já confirmada) e 1 visita em **Histórico** (*Avaliação inicial*, `05/10/2026`), além de 1 convite `CONSENT_PENDING` em **Vacina contra influenza em idosos**. Demonstra `RF10`, `RF17` e `RF18` e, como não tem pedidos abertos, as ações de `RF19` e `RF20` ([Fluxos C e D](#fluxo-c--confirmar-presença-e-pedir-reagendamento-rf19)). |
+| **Participante com reagendamento pendente** (`Marta Ribeiro Lins`) | `reagendamento@clinicalstudypb.test` | Senha **`Demo@Clinical2026`** | Criada por `seed_demo_sprint4.sql`. Visita *Acompanhamento de 3 meses* de `05/01/2027` com pedido de reagendamento pendente, motivo "Viagem a trabalho na semana da visita." e sugestão de `12/01/2027`. Demonstra no app o pedido em análise (`RF19`) e, na Web, a decisão da coordenação. |
+| **Participante com retirada pendente** (`Paulo Sérgio Nunes`) | `retirada@clinicalstudypb.test` | Senha **`Demo@Clinical2026`** | Criada por `seed_demo_sprint4.sql`. Solicitação de retirada voluntária pendente desde `03/12/2026` no estudo de diabetes, com uma visita agendada em `05/01/2027`. Demonstra no app a solicitação em andamento (`RF20`) e, na Web, a efetivação pela coordenação. |
 | **Perfis da equipe** (uso apenas Web) | `coordenador@clinicalstudypb.test`, `pesquisador@clinicalstudypb.test`, `administrador@clinicalstudypb.test` | Senha **`Demo@Clinical2026`** | Criadas por `seed_demo_users.sql`. O aplicativo **recusa perfis não participantes** sem criar sessão (`RF03`); use `coordenador@clinicalstudypb.test` na Web (`http://localhost:5173`) apenas se quiser incluir o candidato após o aceite no app. |
 
-> **Nota:** os demais candidatos sintéticos da carga (`demo-candidate-…@clinicalstudypb.invalid`) não são contas ativas para login no aplicativo.
+> **Nota:** `seed_demo_sprint4.sql` também cria `expirado@clinicalstudypb.test` (Sebastião Correia Dantas), conta nunca ativada com convite vencido. Ela não entra no aplicativo e serve à gestão de pacientes na Web. Os demais candidatos sintéticos da carga (`demo-candidate-…@clinicalstudypb.invalid`) também não são contas ativas para login no aplicativo.
 
 ---
 
@@ -133,7 +133,7 @@ npm.cmd run android
 
 A variável do processo tem precedência sobre o `.env`. Sempre reinicie o Expo (`Ctrl+C` e `npm.cmd start -- --clear`) após mudar `EXPO_PUBLIC_API_BASE_URL`. Nunca armazene senhas, códigos de ativação ou tokens em variáveis `EXPO_PUBLIC_*`.
 
-Os caminhos relativos consumidos pela base `/api` são: `auth/login`, `auth/activation`, `auth/password`, `auth/logout`, `me/invitations`, `me/invitations/{candidateId}`, `me/invitations/{candidateId}/decision`, `me/studies` e `me/visits`.
+Os caminhos relativos consumidos pela base `/api` são: `auth/login`, `auth/activation`, `auth/password`, `auth/logout`, `me/invitations`, `me/invitations/{candidateId}`, `me/invitations/{candidateId}/decision`, `me/studies`, `me/studies/{participantId}/withdrawal-request` (`RF20`), `me/visits`, `me/visits/{visitId}/confirmation` e `me/visits/{visitId}/reschedule-request` (`RF19`).
 
 ### Emulador Android
 
@@ -158,7 +158,7 @@ Se o emulador já tiver uma sessão salva de execução anterior no `expo-secure
 
 ## Roteiro de demonstração
 
-Este roteiro percorre todo o fluxo do participante no emulador usando **exclusivamente a seed padrão** (passo 1).
+Este roteiro percorre todo o fluxo do participante no emulador usando **exclusivamente a seed padrão** (passo 1). Os fluxos A e B cobrem `RF02`, `RF03`, `RF10`, `RF17` e `RF18`; os fluxos C e D cobrem `RF19` e `RF20`. As ações dos fluxos A, C e D ficam gravadas no banco: para repeti-las, veja [Como repetir a demonstração do zero](#como-repetir-a-demonstração-do-zero).
 
 ### Fluxo A — Ativação por código, troca obrigatória de senha e decisão de convite (`convite@clinicalstudypb.test`)
 
@@ -191,9 +191,42 @@ Este roteiro percorre todo o fluxo do participante no emulador usando **exclusiv
    - Volte à lista e alterne para a aba **Histórico**: confira **Avaliação inicial** (`Realizada`, `05/10/2026`) e abra o detalhe para ver **Desfecho registrado em**, **Atividades previstas** (*Hemoglobina glicada* e *Orientação nutricional*) e o aviso de registro finalizado.
 5. *(Opcional)* Volte ao início e confira **Ver convites** (convite `Aguardando sua decisão` em **Vacina contra influenza em idosos**), valide **Trocar senha** (modo de conta ativa exige senha atual) ou teste a recusa de perfil não participante tentando entrar com `coordenador@clinicalstudypb.test` / `Demo@Clinical2026`.
 
+### Fluxo C — Confirmar presença e pedir reagendamento (`RF19`)
+
+**Com `participante@clinicalstudypb.test`** (visita sem confirmação e sem pedido):
+
+1. Entre como no Fluxo B, toque em **Ver visitas** e abra **Acompanhamento de 3 meses** (`05/01/2027`) na aba **Próximas**. Em **Detalhes da visita**, desça até a seção **Presença e reagendamento**.
+2. Toque em **Confirmar presença**. A confirmação é enviada na hora, sem diálogo: aparece o aviso **Presença confirmada em …** com a data e a hora do registro, e o botão some. A confirmação indica a intenção de comparecer e não substitui o registro de comparecimento feito pela equipe.
+3. Toque em **Solicitar reagendamento**. O formulário avisa que o agendamento atual continua válido até a resposta da coordenação:
+   - Toque em **Continuar** com o motivo vazio e confira **Informe o motivo do reagendamento.** Nada é enviado.
+   - Preencha **Motivo do reagendamento** (obrigatório, até 500 caracteres). Ao tocar em **Data e hora desejadas (opcional)**, o Android abre o seletor nativo de data e depois o de hora; no iOS, o seletor aparece na própria tela e a escolha é confirmada em **Usar esta data**. A sugestão precisa ser futura e dentro do período do estudo (`03/08/2026 a 30/07/2027`), senão o app ou a API pedem outra data.
+   - Toque em **Continuar**, confira o diálogo **Confirmar o pedido de reagendamento?** (em **Voltar**, nada é enviado) e toque em **Enviar pedido**.
+4. Confira o quadro **Pedido de reagendamento** com o selo **Pendente**, o aviso **Pedido de reagendamento em análise. O agendamento atual continua válido até a resposta da coordenação.**, a data do pedido, o motivo e a data sugerida (se houver). Os botões **Confirmar presença** e **Solicitar reagendamento** não aparecem mais.
+5. Volte à lista: o cartão da visita mostra os destaques **Presença confirmada** e **Reagendamento em análise**.
+6. *(Opcional na Web)* Entre com `coordenador@clinicalstudypb.test` / `Demo@Clinical2026`, abra **Visitas**, escolha **Controle glicêmico no diabetes tipo 2** e, em **Pedidos de reagendamento**, use **Aceitar reagendamento** (com nova data e hora) ou **Recusar reagendamento** (com justificativa). No app, volte à lista de visitas para atualizar os dados:
+   - **Aceito:** a nova visita aparece em **Próximas**, e a original passa para **Histórico** como cancelada. No detalhe da original, o quadro mostra **Aceito**, a **Nova data** e o botão **Ver nova visita**.
+   - **Recusado:** a visita continua em **Próximas**; no detalhe, o quadro mostra **Recusado** e a **Justificativa da coordenação**, e o agendamento original continua valendo.
+
+**Com `reagendamento@clinicalstudypb.test`** (pedido já pendente na seed): entre, confira **Olá, Marta!**, toque em **Ver visitas** e confira o cartão **Acompanhamento de 3 meses** com **Reagendamento em análise**. No detalhe, o quadro **Pedido de reagendamento** mostra **Pendente**, o motivo "Viagem a trabalho na semana da visita." e a data sugerida `12/01/2027`, sem os botões de ação. Esse pedido também pode ser decidido na Web, como no passo 6.
+
+### Fluxo D — Solicitar a retirada voluntária (`RF20`)
+
+**Com `participante@clinicalstudypb.test`** (participação ativa, sem pedido):
+
+1. Toque em **Ver estudos** e abra **Controle glicêmico no diabetes tipo 2** (selo **Participação ativa**). No fim do detalhe, a seção **Retirada do estudo** explica que a coordenação efetiva a saída e cancela as visitas futuras.
+2. Toque em **Solicitar retirada do estudo**, preencha **Motivo da retirada (opcional)** (até 500 caracteres) e toque em **Continuar**.
+3. Confira o diálogo **Confirmar a solicitação de retirada?** (em **Voltar**, nada é enviado) e toque em **Solicitar retirada**.
+4. Confira, no topo do detalhe, o aviso **Solicitação de retirada em andamento. A coordenação vai efetivar a sua saída do estudo; até lá, a sua participação continua ativa.**, com **Solicitada em** e **Motivo informado**. O selo continua **Participação ativa** e o botão **Solicitar retirada do estudo** não aparece mais.
+5. Volte à lista: o cartão do estudo mostra **Solicitação de retirada em andamento**.
+6. *(Opcional na Web)* Entre como coordenador, abra **Recrutamento** com o estudo de diabetes e use **Efetivar retirada** no participante, confirmando o motivo. No app, o estudo passa a **Participação retirada**, com o aviso de que os dados ficam só para consulta, e as visitas futuras aparecem canceladas em **Histórico**.
+
+A solicitação pendente não bloqueia o `RF19`: os fluxos C e D podem ser feitos em qualquer ordem com a mesma conta. Só a retirada efetivada (passo 6) encerra as ações nas visitas.
+
+**Com `retirada@clinicalstudypb.test`** (solicitação já pendente na seed): entre, confira **Olá, Paulo!**, toque em **Ver estudos** e confira o cartão com **Solicitação de retirada em andamento**. No detalhe, confira o aviso, **Solicitada em** `03/12/2026` e **Motivo informado** "Não consigo mais conciliar as visitas com o novo horário de trabalho.", com a participação ainda ativa e sem o botão de solicitar.
+
 ### Como repetir a demonstração do zero
 
-Como o consumo do código `CONVITE-DEMO-2026`, a nova senha de `convite@clinicalstudypb.test` e a decisão do convite persistem no PostgreSQL, execute na raiz do repositório para zerar o banco e recarregar os dados originais:
+Como o consumo do código `CONVITE-DEMO-2026`, a nova senha de `convite@clinicalstudypb.test`, a decisão do convite, a confirmação de presença e os pedidos de reagendamento e de retirada persistem no PostgreSQL (repetir um pedido aberto é recusado pela API), execute na raiz do repositório para zerar o banco e recarregar os dados originais:
 
 ```powershell
 docker compose down -v
@@ -217,11 +250,11 @@ npx.cmd expo install --check
 
 *(Em macOS/Linux: substitua `npm.cmd` por `npm` e `npx.cmd` por `npx`.)*
 
-- **`npm test`:** executa as 23 suítes Jest com o preset `jest-expo` (atualmente **260 testes** cobrindo login, ativação por código, troca obrigatória de senha e bloqueio pré-troca, sessão/SecureStore/expiração, convites, estudos, visitas e histórico, cartão compartilhado de visitas previstas, navegação protegida e cliente HTTP).
+- **`npm test`:** executa as 26 suítes Jest com o preset `jest-expo` (**354 testes** na execução de 10/12/2026, cobrindo login, ativação por código, troca obrigatória de senha e bloqueio pré-troca, sessão/SecureStore/expiração, convites, estudos, visitas e histórico, cartão compartilhado de visitas previstas, navegação protegida e cliente HTTP). Os testes da Sprint 4 ficam em `visitPresenceReschedule.test.tsx` e `suggestedDateTimeField.test.tsx` (confirmação de presença, pedido de reagendamento e seletor de data, `RF19`) e em `studyWithdrawal.test.tsx` (solicitação de retirada, `RF20`), além de casos novos em `visitApi`, `visitPresentation`, `studyApi` e `studyPresentation`.
 - **`npm run test:report -- --runInBand --coverage`:** cria `test-reports/`, gera `test-reports/jest.json` e aplica a meta mínima global de **80% de linhas** (`coverageThreshold` em [`package.json`](package.json)). As pastas `test-reports/` e `coverage/` são ignoradas pelo Git.
 - **`npx tsc --noEmit`:** verifica a tipagem TypeScript de todo o aplicativo e dos testes.
-- **`npx expo install --check`:** compara as dependências com o catálogo do Expo SDK 58 (não há script de lint separado nesta base). Não atualize o lockfile automaticamente sem validar testes e Android.
-- **CI e rastreabilidade:** no GitHub Actions, o workflow [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) instala via `npm ci` e executa `npm run test:report -- --coverage`, publicando `mobile-coverage` e `resultados-mobile`. A matriz por RF está em [`../releases/release2/README.md`](../releases/release2/README.md#rastreabilidade-e-testes-do-aplicativo-mobile-t234) e o último registro completo está em [`../docs/test-runs/2026-11-21_22-15_T23-4_mobile-jest.md`](../docs/test-runs/2026-11-21_22-15_T23-4_mobile-jest.md).
+- **`npx expo install --check`:** compara as dependências com o catálogo do Expo SDK 58 (não há script de lint separado nesta base). Não atualize o lockfile automaticamente sem validar testes e Android. Em 10/12/2026, o comando listou atualizações de patch dentro do SDK 58 (por exemplo, `expo ~58.1.2`, `expo-router ~58.0.35` e `react-native 0.88.2`), ainda não aplicadas; as versões de referência acima são as validadas pela CI.
+- **CI e rastreabilidade:** no GitHub Actions, o workflow [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) instala via `npm ci` e executa `npm run test:report -- --coverage`, publicando `mobile-coverage` e `resultados-mobile`. A matriz por RF da Sprint 3 está em [`../releases/release2/README.md`](../releases/release2/README.md#rastreabilidade-e-testes-do-aplicativo-mobile-t234). O último registro completo, com os 354 testes e 93,8% de linhas, está em [`../docs/test-runs/2026-12-10_15-10_T35-2_mobile-jest.md`](../docs/test-runs/2026-12-10_15-10_T35-2_mobile-jest.md).
 
 ### Auditoria de dependências
 
@@ -233,7 +266,17 @@ Os avisos são [GHSA-86w9-cpqp-85rv](https://github.com/advisories/GHSA-86w9-cpq
 
 ## Testes E2E (Maestro)
 
-O fluxo [`e2e/maestro/login-proximas-visitas.yaml`](e2e/maestro/login-proximas-visitas.yaml) (`E2E-MOB-01`, RF02 e RF18) executa o APK de release no emulador Android contra o backend e o PostgreSQL reais da stack isolada [`../compose.e2e.yaml`](../compose.e2e.yaml) (porta `18080`, banco descartável em memória com a seed padrão). O teste entra com `participante@clinicalstudypb.test`, confere a saudação inicial, abre **Ver visitas** e valida **Acompanhamento de 3 meses** em **Próximas** e **Avaliação inicial** em **Histórico**, salvando capturas de cada aba. A T34.3 acrescentou na mesma pasta os fluxos de RF19 e RF20 (`E2E-MOB-02` a `E2E-MOB-05`): confirmação de presença, pedido de reagendamento e solicitação de retirada, com as contas da seed da Sprint 4. Cenários, contas e resultados: [`docs/tests/rastreabilidade-e2e-mobile.md`](../docs/tests/rastreabilidade-e2e-mobile.md).
+Os fluxos de [`e2e/maestro/`](e2e/maestro/) executam o APK de release no emulador Android contra o backend e o PostgreSQL reais da stack isolada [`../compose.e2e.yaml`](../compose.e2e.yaml) (porta `18080`, banco descartável em memória com as cinco cargas fictícias), sem HTTP simulado. Cada fluxo abre o app sem sessão e entra pelo subfluxo [`subflows/login.yaml`](e2e/maestro/subflows/login.yaml), que repete a abertura (`retry`) quando o emulador não mostra a tela de login a tempo:
+
+| Identificador | Fluxo | Conta | O que confere | Requisitos |
+| --- | --- | --- | --- | --- |
+| `E2E-MOB-01` (T23.5) | [`login-proximas-visitas.yaml`](e2e/maestro/login-proximas-visitas.yaml) | `participante@` | Login, saudação, **Acompanhamento de 3 meses** em **Próximas** e **Avaliação inicial** em **Histórico**. | RF02, RF18 |
+| `E2E-MOB-02` (T34.3) | [`rf19-confirmar-presenca-reagendar.yaml`](e2e/maestro/rf19-confirmar-presenca-reagendar.yaml) | `participante@` | Confirma a presença, pede o reagendamento sem data sugerida e confere o pedido **Pendente** e os destaques do cartão. | RF19 |
+| `E2E-MOB-03` (T34.3) | [`rf19-reagendamento-pendente.yaml`](e2e/maestro/rf19-reagendamento-pendente.yaml) | `reagendamento@` | Pedido pendente da seed na lista e no detalhe, com motivo e data sugerida, sem os botões de ação. | RF19 |
+| `E2E-MOB-04` (T34.3) | [`rf20-solicitar-retirada.yaml`](e2e/maestro/rf20-solicitar-retirada.yaml) | `participante@` | Abre **Ver estudos**, solicita a retirada com motivo e confere o aviso de solicitação em andamento e o cartão da lista. | RF17, RF20 |
+| `E2E-MOB-05` (T34.3) | [`rf20-retirada-pendente.yaml`](e2e/maestro/rf20-retirada-pendente.yaml) | `retirada@` | Solicitação pendente da seed na lista e no detalhe, com data e motivo, sem o botão de solicitar. | RF17, RF20 |
+
+Os fluxos guardam capturas das telas principais (`proximas-visitas`, `historico-visitas`, `rf19-…` e `rf20-…`). Etapas detalhadas, dados usados e resultados das execuções: [`docs/tests/rastreabilidade-e2e-mobile.md`](../docs/tests/rastreabilidade-e2e-mobile.md).
 
 ### Decisão de ferramenta: Maestro
 
@@ -246,13 +289,13 @@ Avaliamos o Maestro e o Detox com o projeto atual (Expo SDK 58, React Native 0.8
 | Rodar no Windows | CLI nativo no Windows (zip + Java 17), sem WSL. | Foco em macOS e Linux; no Windows há relatos de problemas e pouco suporte oficial. |
 | CI | Um `curl` instala o CLI; o fluxo roda num emulador comum do GitHub Actions e gera JUnit (`--format=JUNIT`). | Também roda em CI, mas com o build de teste e a configuração do Detox mantidos junto com cada atualização do SDK. |
 
-O Detox ganha quando o time precisa de sincronização fina com o React Native ou de testes em JavaScript, o que não é o caso de um fluxo de login e listagem. Com o Maestro, a manutenção fica no YAML e não no build nativo, e o mesmo comando roda na máquina de quem testa e na CI.
+O Detox ganha quando o time precisa de sincronização fina com o React Native ou de testes em JavaScript, o que não é o caso de fluxos de login, listagem e formulários curtos. Com o Maestro, a manutenção fica no YAML e não no build nativo, e o mesmo comando roda na máquina de quem testa e na CI.
 
 ### Rodar localmente
 
 Pré-requisitos: Android Studio com um emulador (API 34, `x86_64`), JDK 17, Docker e o [Maestro CLI](https://docs.maestro.dev/maestro-cli/how-to-install-maestro-cli). No Windows, baixe o `maestro.zip` da [última versão](https://github.com/mobile-dev-inc/maestro/releases/latest), extraia e adicione a pasta `bin` ao `PATH`; no macOS e no Linux, use `curl -fsSL "https://get.maestro.mobile.dev" | bash`. Confira com `maestro --version`.
 
-1. Na **raiz do repositório**, suba a stack descartável de E2E (porta `18080`, isolada da stack comum) com a seed padrão:
+1. Na **raiz do repositório**, suba a stack descartável de E2E (porta `18080`, isolada da stack comum) e carregue as cinco cargas fictícias (o serviço `seed` roda os mesmos scripts de `backend/dev/`):
 
    ```powershell
    docker compose -f compose.e2e.yaml up -d --build --wait db backend
@@ -287,6 +330,8 @@ Pré-requisitos: Android Studio com um emulador (API 34, `x86_64`), JDK 17, Dock
 
    *(Em bash/macOS/Linux: `mkdir -p test-reports e2e/artefatos && maestro test --format=JUNIT --output=test-reports/maestro.xml --test-output-dir=e2e/artefatos e2e/maestro`. As pastas `e2e/artefatos/` e `test-reports/` são ignoradas pelo Git.)*
 
+   Para rodar um fluxo só, passe o arquivo: `maestro test e2e/maestro/rf19-reagendamento-pendente.yaml`. O Maestro roda como teste só os arquivos da raiz de `e2e/maestro/`; o subfluxo de login não é executado sozinho.
+
 4. Ao final, derrube a stack de teste (na raiz do repositório):
 
    ```powershell
@@ -297,7 +342,7 @@ Pré-requisitos: Android Studio com um emulador (API 34, `x86_64`), JDK 17, Dock
 
 ### Na CI
 
-O workflow [`mobile-e2e.yml`](../.github/workflows/mobile-e2e.yml) repete os mesmos passos num emulador Android (API 34, `x86_64`) do GitHub Actions: sobe `compose.e2e.yaml`, executa a seed, compila o APK de release para `x86_64` com `CLINICALSTUDYPB_E2E=1`, instala o Maestro e executa a suíte, publicando `maestro.xml` e as capturas no artefato `maestro-report`. Fica separado do `ci.yml` pelo tempo maior do build nativo e do emulador (~15–20 min); roda em PRs e pushes para `development` e `main` que alterem `mobile/`, `backend/` ou `compose.e2e.yaml` (e pode ser acionado manualmente via `workflow_dispatch`).
+O workflow [`mobile-e2e.yml`](../.github/workflows/mobile-e2e.yml) repete os mesmos passos num emulador Android (API 34, `x86_64`) do GitHub Actions: sobe `compose.e2e.yaml`, executa a seed, compila o APK de release para `x86_64` com `CLINICALSTUDYPB_E2E=1`, instala o Maestro e executa os cinco fluxos da pasta, publicando `maestro.xml` e as capturas no artefato `maestro-report`. Fica separado do `ci.yml` pelo tempo maior do build nativo e do emulador (~20 min); roda em PRs e pushes para `development` e `main` que alterem `mobile/`, `backend/`, `compose.e2e.yaml` ou o próprio workflow (e pode ser acionado manualmente via `workflow_dispatch`). Num PR, o filtro de pastas considera o diff inteiro do PR, então cada novo push nele roda o E2E de novo.
 
 ---
 
@@ -310,7 +355,7 @@ Alterações de configuração e empacotamento realizadas no projeto Expo após 
 | [`app.json`](app.json) | Define `"scheme": "clinicalstudypb"`, `"android.package": "dev.clinicalstudypb.mobile"` (identificador exigido pelo `expo prebuild` e pelo `appId` do Maestro), `"predictiveBackGestureEnabled": false`, plugins (`expo-router`, `expo-splash-screen`, `expo-image`, `expo-status-bar`, `expo-web-browser`, `expo-secure-store`) e `"experiments": { "typedRoutes": true, "reactCompiler": true }`. |
 | [`app.config.js`](app.config.js) | Estende dinamicamente o `app.json` durante build/prebuild. Apenas quando `CLINICALSTUDYPB_E2E === '1'` aplica `withE2eCleartextTraffic`; fora desse contexto devolve o `config` do `app.json` sem alterações. |
 | [`plugins/withE2eCleartextTraffic.js`](plugins/withE2eCleartextTraffic.js) | Config plugin (`withAndroidManifest` de `expo/config-plugins`) usado somente no build de E2E para definir `android:usesCleartextTraffic="true"` no `AndroidManifest.xml`, permitindo que o APK de release alcance `http://10.0.2.2:18080/api` no emulador. |
-| [`package.json`](package.json) | Patches compatíveis dentro do **Expo SDK 58** aplicados para alinhar catálogo e testes (`@expo/ui ~58.0.29`, `expo ~58.0.26`, `expo-router ~58.0.32`, `expo-web-browser ~58.1.0`, `jest-expo ~58.0.15`, `react-native 0.88.1`), script `test:e2e` e `jest.coverageThreshold.global.lines: 80`. |
+| [`package.json`](package.json) | Patches compatíveis dentro do **Expo SDK 58** aplicados para alinhar catálogo e testes (`@expo/ui ~58.0.29`, `expo ~58.0.26`, `expo-router ~58.0.32`, `expo-web-browser ~58.1.0`, `jest-expo ~58.0.15`, `react-native 0.88.1`), script `test:e2e` e `jest.coverageThreshold.global.lines: 80`. Na Sprint 4, a T28.4 acrescentou `@react-native-community/datetimepicker 9.2.1`, o seletor nativo da data sugerida no pedido de reagendamento (`RF19`); ele não exige plugin no `app.json`. |
 | [`.gitignore`](.gitignore) e [`../.gitignore`](../.gitignore) | Mantêm fora do controle de versão as pastas nativas geradas (`/android`, `/ios`), `.expo/`, `e2e/artefatos/`, `test-reports/`, `coverage/` e o `.env` local. |
 
 ---
@@ -327,6 +372,8 @@ Alterações de configuração e empacotamento realizadas no projeto Expo após 
 - `src/app/invitations/` (`index.tsx` e `[candidateId].tsx`) lista os convites da própria conta e exibe detalhe com protocolo, datas civis (`YYYY-MM-DD` sem deslocamento de fuso), termo simulado e decisão única (`GRANTED` ou `DECLINED`) via confirmação.
 - `src/app/studies/` (`index.tsx` e `[participantId].tsx`) lista os estudos incluídos via `GET /api/me/studies`, mantendo rótulos e selos independentes para `studyStatus` e `participationStatus` (`src/theme/colors.ts`), e exibe detalhe com período civil e visitas previstas (`PlannedVisitCard`); em participação ativa de estudo não encerrado, permite solicitar a retirada voluntária (RF20), com motivo opcional e confirmação.
 - `src/app/visits/` (`index.tsx` e `[visitId].tsx`) lista **Próximas** (`SCHEDULED`) e **Histórico** (`DONE`, `ABSENT`, `CANCELLED` com motivo) a partir de `GET /api/me/visits`, e exibe detalhe com atividades previstas do protocolo, desfecho registrado e, em visita `SCHEDULED` futura, as ações do RF19: confirmar a presença prevista e solicitar reagendamento, com a situação do pedido mais recente.
+- `src/components/visits/RescheduleRequestSummary.tsx` mostra o quadro do pedido de reagendamento (pendente, aceito, recusado ou cancelado, com motivo, data sugerida e decisão), e `src/components/visits/SuggestedDateTimeField.tsx` escolhe a data sugerida com o seletor nativo (data e hora em sequência no Android; seletor na tela no iOS).
+- `src/services/visits/visitApi.ts` e `src/services/studies/studyApi.ts` chamam os endpoints de `RF19` (`confirmation` e `reschedule-request`) e de `RF20` (`withdrawal-request`) e validam as respostas antes de exibi-las.
 - `src/auth/AuthProvider.tsx` mantém a sessão em memória, restaura do armazenamento, centraliza `runAuthenticated` e aplica expiração por tempo/primeiro plano e tratamento único de `401` e `403 PASSWORD_CHANGE_REQUIRED`.
 - `src/auth/secureSessionStorage.ts` grava apenas token, validade absoluta e dados públicos mínimos do usuário na chave versionada `clinicalstudypb.session.v1` do `expo-secure-store` (senhas e códigos nunca são armazenados; gravação falha mantém sessão apenas em memória com aviso; web sem SecureStore segue ao login).
 - `src/services/api/apiClient.ts` executa `apiRequest<T>(path, options)` adicionando `Accept: application/json`, serializando JSON e convertendo respostas fora de 2xx (inclusive corpos vazios ou texto) em `ApiError`.
