@@ -1,13 +1,14 @@
 import { ParticipantesEstudo } from "../../components/estudos/ParticipantesEstudo";
 import { useState } from "react";
 import { Button, Card, Link, Spinner, Tabs, Surface } from "@heroui/react";
-import { ArrowLeft, Info } from "lucide-react";
+import { Info } from "lucide-react";
 import { Link as RouterLink, Navigate, useParams } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { ModalEditarEstudo } from "../../components/estudos/ModalEditarEstudo";
 import { ModalTransicaoEstudo } from "../../components/estudos/ModalTransicaoEstudo";
 import { CabecalhoEstudo } from "../../components/estudos/CabecalhoEstudo";
 import { ResumoEstudo } from "../../components/estudos/ResumoEstudo";
+import { NavegacaoFluxoEstudo } from "../../components/estudos/NavegacaoFluxoEstudo";
 import { ehEstadoEstudo, ESTADOS_ESTUDO } from "../../config/estados-estudo";
 import { ErrorMessage } from "../../components/ui/ErrorMessage";
 import type { AuthenticatedUser } from "../../types/auth";
@@ -44,19 +45,6 @@ export function VisualizarEstudoPage() {
     );
     return (
         <div className="flex flex-col gap-4">
-            <Link
-                href="/estudos"
-                render={(props) =>
-                    "href" in props ? (
-                        <RouterLink {...props} to={props.href} />
-                    ) : (
-                        <span {...props} />
-                    )
-                }
-                className="inline-flex min-h-11 items-center gap-2 self-start rounded-lg px-3 text-sm font-medium text-[var(--color-primary)] hover:bg-[var(--color-primary-soft)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)]"
-            >
-                <ArrowLeft size={18} aria-hidden="true" /> Voltar para estudos
-            </Link>
             {idValido ? (
                 <DetalhesEstudo
                     key={`${id}:${session.accessToken}`}
@@ -198,6 +186,7 @@ function DetalhesEstudo({
                 onEditar={() => setEditando(true)}
                 onTransicionar={setTransicao}
             />
+            <NavegacaoFluxoEstudo studyId={estudo.id} studyTitle={estudo.title} etapa="estudo" />
             {estudo.status === "CANCELLED" &&
                 podeAlterarEstadoEstudo(estudo, pesquisador) &&
                 (carregandoHistorico || erroHistorico) && (

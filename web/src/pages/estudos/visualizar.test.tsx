@@ -121,7 +121,8 @@ describe("visualização de estudos", () => {
             expect(screen.getByText("Estudo #3")).toBeInTheDocument();
             expect(screen.getByText(estudo.objective)).toBeInTheDocument();
             const resumo = screen.getByLabelText("Resumo do estudo");
-            expect(within(resumo).getByText("Pesquisador #11")).toBeInTheDocument();
+            fireEvent.click(screen.getByText("Detalhes complementares"));
+            expect(screen.getByText("Pesquisador #11")).toBeInTheDocument();
             expect(screen.queryByRole("button", { name: "Editar estudo" })).not.toBeInTheDocument();
             expect(
                 screen.queryByRole("button", { name: "Abrir recrutamento" })
@@ -450,9 +451,11 @@ describe("visualização de estudos", () => {
         );
         fireEvent.click(screen.getByRole("button", { name: "Tentar novamente" }));
         await screen.findByRole("heading", { name: estudo.title });
-        expect(
-            within(screen.getByLabelText("Resumo do estudo")).getByText("Ana Silva")
-        ).toBeInTheDocument();
+        const resumo = screen.getByText("Detalhes complementares");
+        const detalhes = resumo.closest("details");
+        if (!detalhes) throw new Error("Seção de detalhes complementares não encontrada.");
+        fireEvent.click(resumo);
+        expect(within(detalhes).getByText("Ana Silva")).toBeInTheDocument();
         expect(fetchMock).toHaveBeenCalledTimes(2);
     });
 
