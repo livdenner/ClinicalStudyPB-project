@@ -55,6 +55,19 @@ describe("Rotas protegidas e menu por perfil (T5.2)", () => {
             "href",
             "/pacientes"
         );
+        const nav = screen.getByRole("navigation", { name: /navegação principal/i });
+        for (const label of [
+            "Visão geral",
+            "Estudos clínicos",
+            "Recrutamento",
+            "Visitas",
+            "Relatórios",
+        ]) {
+            expect(within(nav).getByRole("link", { name: label })).toBeInTheDocument();
+        }
+        expect(
+            within(nav).queryByRole("link", { name: "Usuários e acessos" })
+        ).not.toBeInTheDocument();
         await screen.findByText("Nenhum paciente encontrado para os filtros selecionados.");
     });
 
@@ -90,8 +103,11 @@ describe("Rotas protegidas e menu por perfil (T5.2)", () => {
         });
 
         expect(within(nav).getByRole("link", { name: /estudos clínicos/i })).toBeInTheDocument();
-
         expect(within(nav).getByRole("link", { name: /visão geral/i })).toBeInTheDocument();
+        for (const label of ["Recrutamento", "Visitas", "Relatórios"]) {
+            expect(within(nav).getByRole("link", { name: label })).toBeInTheDocument();
+        }
+        expect(within(nav).queryByRole("link", { name: "Pacientes" })).not.toBeInTheDocument();
 
         expect(
             within(nav).queryByRole("link", { name: /usuários e acessos/i })
@@ -115,20 +131,31 @@ describe("Rotas protegidas e menu por perfil (T5.2)", () => {
         expect(
             within(nav).queryByRole("link", { name: /estudos clínicos/i })
         ).not.toBeInTheDocument();
+        for (const label of ["Visão geral", "Relatórios", "Pacientes"]) {
+            expect(within(nav).queryByRole("link", { name: label })).not.toBeInTheDocument();
+        }
     });
 
-    it("bloqueia /dashboard e oculta o atalho para ADMINISTRATOR sem consultar a API", async () => {
-        const http = vi
-            .spyOn(globalThis, "fetch")
-            .mockRejectedValue(new Error("HTTP não esperado"));
-        seedSession("ADMINISTRATOR");
-        renderApp("/dashboard");
+    it.each(["/dashboard", "/relatorios"])(
+        "bloqueia %s para ADMINISTRATOR e oculta os atalhos sem consultar a API",
+        async (path) => {
+            const http = vi
+                .spyOn(globalThis, "fetch")
+                .mockRejectedValue(new Error("HTTP não esperado"));
+            seedSession("ADMINISTRATOR");
+            renderApp(path);
 
-        expect(await screen.findByRole("heading", { name: /acesso negado/i })).toBeInTheDocument();
-        const nav = screen.getByRole("navigation", { name: /navegação principal/i });
-        expect(within(nav).queryByRole("link", { name: /visão geral/i })).not.toBeInTheDocument();
-        expect(http).not.toHaveBeenCalled();
-    });
+            expect(
+                await screen.findByRole("heading", { name: /acesso negado/i })
+            ).toBeInTheDocument();
+            const nav = screen.getByRole("navigation", { name: /navegação principal/i });
+            expect(
+                within(nav).queryByRole("link", { name: "Visão geral" })
+            ).not.toBeInTheDocument();
+            expect(within(nav).queryByRole("link", { name: "Relatórios" })).not.toBeInTheDocument();
+            expect(http).not.toHaveBeenCalled();
+        }
+    );
 
     it("bloqueia acesso direto de ADMINISTRATOR a /relatorios sem consultar a API", async () => {
         const fetchSpy = vi.spyOn(globalThis, "fetch");

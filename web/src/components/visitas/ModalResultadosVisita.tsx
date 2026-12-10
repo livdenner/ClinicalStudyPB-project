@@ -265,7 +265,7 @@ export function ModalResultadosVisita({
                                     <>
                                         {podeEditar ? (
                                             <p className="text-sm text-[var(--color-muted)]">
-                                                Resultados fictícios em texto livre. Salve cada
+                                                Registre os resultados em texto livre. Salve cada
                                                 atividade separadamente; fechar descarta os campos
                                                 não salvos.
                                             </p>
