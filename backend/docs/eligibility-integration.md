@@ -19,8 +19,16 @@ como previsto no contrato; o identificador do autor fica persistido internamente
 - V8: consentimento simulado.
 - V9: autor e instante da última avaliação. O resultado continua em `candidates.eligibility_status`.
 - V10: vínculos de participantes usados pela elegibilidade e pela inclusão já implementada.
+- V11: contas, convites com código de ativação e cancelamento das candidaturas.
+- V12: situação do participante e visitas agendadas.
+- V13: dados da retirada do participante (RF16).
+- V14: autoria da decisão de consentimento.
+- V15: resultados fictícios das atividades da visita (RF14).
+- V16: confirmação de presença prevista e pedidos de reagendamento (RF19).
+- V17: solicitações de retirada voluntária (RF20).
+- V18: arquivamento de contas de pacientes com convite expirado (gestão de pacientes).
 
-O Flyway aplica a sequência V1 a V10 em banco novo e somente as versões pendentes em bancos
+O Flyway aplica a sequência V1 a V18 em banco novo e somente as versões pendentes em bancos
 atualizados pela sequência anterior. As migrações existentes mantêm sua numeração e conteúdo.
 
 ## Protocolo transacional da inclusão
