@@ -46,7 +46,7 @@ describe("Rotas protegidas e menu por perfil (T5.2)", () => {
         }
     );
 
-    it("T32.4: coordenador acessa /pacientes e vê o menu dedicado", async () => {
+    it("T33.3: coordenador acessa /pacientes e vê todos os itens permitidos no menu", async () => {
         vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("[]", { status: 200 }));
         seedSession("COORDINATOR");
         renderApp("/pacientes");
@@ -65,6 +65,7 @@ describe("Rotas protegidas e menu por perfil (T5.2)", () => {
         ]) {
             expect(within(nav).getByRole("link", { name: label })).toBeInTheDocument();
         }
+        expect(within(nav).getByRole("link", { name: "Pacientes" })).toBeInTheDocument();
         expect(
             within(nav).queryByRole("link", { name: "Usuários e acessos" })
         ).not.toBeInTheDocument();
@@ -90,7 +91,7 @@ describe("Rotas protegidas e menu por perfil (T5.2)", () => {
         ).toBeInTheDocument();
     });
 
-    it("exibe apenas os itens de menu permitidos para o perfil RESEARCHER", async () => {
+    it("T33.3: pesquisador vê todos os itens permitidos e não vê Usuários ou Pacientes", async () => {
         seedSession("RESEARCHER", "Pesquisador Demo");
         renderApp("/estudos");
 
@@ -114,7 +115,7 @@ describe("Rotas protegidas e menu por perfil (T5.2)", () => {
         ).not.toBeInTheDocument();
     });
 
-    it("exibe apenas os itens de menu permitidos para o perfil ADMINISTRATOR e bloqueia /estudos com 403", async () => {
+    it("T33.3: administrador vê Usuários e não vê rotas de pesquisador ou coordenador", async () => {
         seedSession("ADMINISTRATOR", "Administrador Demo");
         renderApp("/estudos");
 
