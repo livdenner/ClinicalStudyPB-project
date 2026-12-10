@@ -226,6 +226,33 @@ describe("RF13 — desfechos e atualização da lista (T19.4)", () => {
         expect(http.mock.calls.filter(([url]) => url === "/api/studies/10/visits")).toHaveLength(2);
     });
 
+    it("separa visitas pendentes das concluídas sem alterar a consulta da API", async () => {
+        const visitaConcluida = {
+            ...visitaAgendada,
+            id: 81,
+            plannedVisitName: "Retorno concluído",
+            status: "DONE" as const,
+        };
+        const http = simularHttp({
+            ...rotas(),
+            "GET /api/studies/10/visits": respostaHttp([visitaAgendada, visitaConcluida]),
+        });
+        renderFluxo(<VisitasPage />);
+
+        const tabela = await lista();
+        expect(within(tabela).getByText(visitaAgendada.plannedVisitName)).toBeVisible();
+        expect(within(tabela).getByText("Retorno concluído")).toBeVisible();
+
+        fireEvent.click(screen.getByRole("button", { name: /^Concluídas/ }));
+        expect(within(await lista()).getByText("Retorno concluído")).toBeVisible();
+        expect(within(tabela).queryByText(visitaAgendada.plannedVisitName)).toBeNull();
+
+        fireEvent.click(screen.getByRole("button", { name: /^Pendentes/ }));
+        expect(within(await lista()).getByText(visitaAgendada.plannedVisitName)).toBeVisible();
+        expect(within(tabela).queryByText("Retorno concluído")).toBeNull();
+        expect(http.mock.calls.filter(([url]) => url === "/api/studies/10/visits")).toHaveLength(1);
+    });
+
     it.each([
         ["RESEARCHER", "Registrar resultados"],
         ["COORDINATOR", "Ver resultados"],

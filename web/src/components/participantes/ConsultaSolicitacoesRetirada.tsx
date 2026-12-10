@@ -9,9 +9,15 @@ type Props = {
 
 /** Compartilha carregamento, pendências e recuperação sem esconder os participantes. @author Lívia */
 export function ConsultaSolicitacoesRetirada({ carregando, erro, pendentes, onAtualizar }: Props) {
+    const destacarEstado = carregando || pendentes > 0 || Boolean(erro);
+
     return (
         <div
-            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3"
+            className={`flex flex-wrap items-center justify-between gap-3 ${
+                destacarEstado
+                    ? "rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3"
+                    : "px-1 py-0.5"
+            }`}
             aria-label="Consulta de solicitações de retirada"
             aria-busy={carregando}
         >

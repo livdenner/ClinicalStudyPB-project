@@ -85,7 +85,7 @@ function PainelMonitoramento({ token }: { token: string }) {
     }, [token, studyId, tentativa]);
 
     return (
-        <section className="monitoramento flex flex-col gap-5" aria-labelledby="dashboard-heading">
+        <section className="monitoramento flex flex-col gap-6" aria-labelledby="dashboard-heading">
             <header className="flex items-start justify-between gap-4">
                 <div>
                     <h1
@@ -255,11 +255,11 @@ function PainelMonitoramento({ token }: { token: string }) {
                             estudo={
                                 studyId === undefined
                                     ? undefined
-                                    : dados.studies.find((estudo) => estudo.studyId === studyId)
+                                    : dados.studies.find((item) => item.studyId === studyId)
                             }
                         />
                         <PendenciasMonitoramento resumo={dados.summary} estudoId={studyId} />
-                        <TabelaEstudos estudos={dados.studies} estudoId={studyId} />
+                        {studyId === undefined && <TabelaEstudos estudos={dados.studies} />}
                     </>
                 )
             ) : null}
