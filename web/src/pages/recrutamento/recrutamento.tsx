@@ -526,7 +526,7 @@ function GestaoCandidatos({
                     studyId={estudoSelecionado.id}
                     studyTitle={estudoSelecionado.title}
                     etapa="recrutamento"
-                    mostrarParticipantes
+                    mostrarParticipantes={!carregandoEstudos && !erroEstudos}
                 />
             )}
 

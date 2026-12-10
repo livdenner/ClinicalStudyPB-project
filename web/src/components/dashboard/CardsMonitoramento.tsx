@@ -224,7 +224,7 @@ export function PendenciasMonitoramento({
                     </h2>
                 </div>
                 <span className="monitoramento__total-pendencias">
-                    {numero.format(totalPendencias)} itens
+                    {numero.format(totalPendencias)} {totalPendencias === 1 ? "item" : "itens"}
                 </span>
             </header>
             <ul className="monitoramento__lista-pendencias">

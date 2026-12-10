@@ -125,7 +125,7 @@ export function NavegacaoFluxoEstudo({
                             className="transition-transform group-open:rotate-180"
                         />
                     </summary>
-                    <div className="absolute right-0 z-20 mt-1 flex min-w-48 flex-col rounded-lg border border-[var(--color-border)] bg-white p-1 shadow-lg">
+                    <div className="absolute left-0 z-20 mt-1 flex min-w-48 flex-col rounded-lg border border-[var(--color-border)] bg-white p-1 shadow-lg sm:right-0 sm:left-auto">
                         <Link to="/dashboard" className="monitoramento__atalho">
                             <ChartNoAxesCombined size={16} aria-hidden="true" /> Painel
                         </Link>

@@ -94,10 +94,12 @@ test.describe("RF21: painel de acompanhamento", () => {
             .getByRole("button", { name: scenario.studyTitle, exact: true })
             .click();
 
-        await expect(
-            page.getByRole("heading", { level: 2, name: scenario.studyTitle })
-        ).toBeVisible();
         await expect(page.getByRole("heading", { name: "Resumo do estudo" })).toBeVisible();
+        await expect(scope).toHaveValue(scenario.studyTitle);
+        const detalhesEstudo = page.locator(".monitoramento__detalhes-estudo");
+        await detalhesEstudo.locator("summary").click();
+        await expect(detalhesEstudo).toHaveAttribute("open", "");
+        await expect(detalhesEstudo).toContainText("Período");
         await expect(
             page
                 .getByRole("navigation", { name: "Atalhos operacionais" })
@@ -111,13 +113,10 @@ test.describe("RF21: painel de acompanhamento", () => {
             indicator(page, "Visitas realizadas").getByText("0", { exact: true })
         ).toBeVisible();
 
-        // A tabela de acompanhamento mostra só o estudo filtrado, com os mesmos números.
-        const studyRows = page
-            .getByRole("region", { name: "Acompanhamento por estudo" })
-            .getByRole("row")
-            .filter({ hasText: scenario.studyTitle });
-        await expect(studyRows).toHaveCount(1);
-        await expect(studyRows).toContainText("1 ativos / 0 retirados");
+        // O filtro específico mantém os indicadores e recolhe a tabela redundante de uma linha.
+        await expect(page.getByRole("region", { name: "Acompanhamento por estudo" })).toHaveCount(
+            0
+        );
     });
 
     test("o Administrador é bloqueado no /dashboard da web", async ({ page }) => {

@@ -240,8 +240,8 @@ describe("RF13 — desfechos e atualização da lista (T19.4)", () => {
         renderFluxo(<VisitasPage />);
 
         const tabela = await lista();
-        expect(within(tabela).getByText(visitaAgendada.plannedVisitName)).toBeVisible();
-        expect(within(tabela).getByText("Retorno concluído")).toBeVisible();
+        expect(await within(tabela).findByText(visitaAgendada.plannedVisitName)).toBeVisible();
+        expect(await within(tabela).findByText("Retorno concluído")).toBeVisible();
 
         fireEvent.click(screen.getByRole("button", { name: /^Concluídas/ }));
         expect(within(await lista()).getByText("Retorno concluído")).toBeVisible();
