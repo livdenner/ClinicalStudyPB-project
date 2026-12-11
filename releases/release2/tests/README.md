@@ -6,7 +6,7 @@ As evidências ficam separadas por execução, como na [Release 1](../../release
 
 | Execução | Commit | O que registra |
 | --- | --- | --- |
-| [CI do commit de integração da Sprint 4 (T35.3)](ci-1c02f8c/README.md) | `development` **1c02f8c** (08/12/2026) | Logs dos quatro jobs da CI, cobertura JaCoCo por módulo, suítes JUnit, relatório teste a teste e E2E mobile no emulador Android. Resumo, matriz RF01–RF22 e capturas pendentes em [evidências da Sprint 4](../evidencias/sprint4/README.md). |
+| [CI do commit de fechamento da Sprint 4 (T35.3)](ci-29238f9/README.md) | `development` **29238f9** (10/12/2026) | Logs dos quatro jobs da CI, cobertura JaCoCo por módulo, suítes JUnit, relatório teste a teste e os cinco fluxos do E2E mobile no emulador Android. Resumo, matriz RF01–RF22 e capturas em [evidências da Sprint 4](../evidencias/sprint4/README.md). |
 | [CI do commit final da Sprint 3](ci-e975d92/README.md) | `development` **e975d92** (23/11/2026) | Logs dos quatro jobs da CI, cobertura JaCoCo do backend, suítes JUnit, relatório teste a teste (T25.1) e E2E mobile no emulador Android. |
 | [Regressão RF01–RF11 e instalação limpa (T26.5)](t26-5/README.md) | `development` **e975d92** (24/11/2026) | Instalação do zero pelo README, cargas executadas duas vezes sem duplicar, suítes de backend, web, E2E e mobile e conferência manual de RF01–RF07. |
 | [Regressão RF01–RF22 e instalação limpa (T34.4)](t34-4/README.md) | `development` **ae61d98** (09/12/2026) | Instalação do zero pelo README com Docker, cinco cargas executadas duas vezes sem duplicar, `mvnw verify` com JaCoCo, web, Playwright com RF19–RF22, mobile, matriz de acesso pela API e achados do README. |
@@ -25,14 +25,15 @@ As evidências ficam separadas por execução, como na [Release 1](../../release
 
 A meta de 80% vale para as linhas do backend e é verificada pela própria CI. O histórico automático de cada execução da CI fica em [docs/test-ci](../../../docs/test-ci/README.md).
 
-## Resumo parcial da Sprint 4 (`1c02f8c`)
+## Resumo da Sprint 4 (`29238f9`)
 
-Números da [CI 48152520384](https://github.com/livdenner/ClinicalStudyPB-project/actions/runs/48152520384) e do [E2E mobile 48099987593](https://github.com/livdenner/ClinicalStudyPB-project/actions/runs/48099987593), de 08/12/2026. Ainda não é o commit da tag `release2`: os PRs #154, #155 e #156 estavam abertos.
+Números da [CI 48624557248](https://github.com/livdenner/ClinicalStudyPB-project/actions/runs/48624557248) e do [E2E mobile 48566533079](https://github.com/livdenner/ClinicalStudyPB-project/actions/runs/48566533079), de 10/12/2026, sobre o commit de fechamento da Sprint 4. Detalhes em [ci-29238f9](ci-29238f9/README.md).
 
 | Camada | Testes | Cobertura |
 | --- | --- | --- |
-| Backend: Checkstyle, JUnit, integração PostgreSQL e JaCoCo | **1099 aprovados** | **98,53% das linhas (3208/3256)**; meta de 80% atendida |
-| Web: Vitest | **621 aprovados** em 57 arquivos | 90,53% das linhas |
-| E2E web: navegador, API e PostgreSQL | **24 aprovados** | Não se aplica |
+| Backend: Checkstyle, JUnit, integração PostgreSQL e JaCoCo | **1137 aprovados** em 70 classes | **98,59% das linhas (3210/3256)**; meta de 80% atendida |
+| Web: Vitest | **631 aprovados** em 59 arquivos | 91,72% das linhas |
+| E2E web: navegador, API e PostgreSQL | **35 aprovados**, incluindo RF19–RF22 | Não se aplica |
 | Mobile: Jest | **354 aprovados** em 26 suítes | 93,77% das linhas |
-| E2E mobile: Maestro no emulador Android | **1 fluxo aprovado** (RF02 e RF18) | Não se aplica |
+| E2E mobile: Maestro no emulador Android | **5 fluxos aprovados** (RF02, RF17–RF20) | Não se aplica |
+| **Total da CI** | **2157 aprovados**, 0 falhas, 0 ignorados, 0 instáveis | — |

@@ -36,8 +36,10 @@ clinicalstudypb.participants.ParticipantWithdrawalIntegrationTest,21,0,0,0
 clinicalstudypb.participants.WithdrawalRequestControllerTest,4,0,0,0
 clinicalstudypb.participants.WithdrawalRequestIntegrationTest,14,0,0,0
 clinicalstudypb.participants.WithdrawalRequestServiceTest,24,0,0,0
-clinicalstudypb.patients.PatientManagementIntegrationTest,4,0,0,0
-clinicalstudypb.patients.PatientServiceTest,4,0,0,0
+clinicalstudypb.patients.PatientControllerTest,6,0,0,0
+clinicalstudypb.patients.PatientManagementIntegrationTest,14,0,0,0
+clinicalstudypb.patients.PatientQueryRepositoryTest,2,0,0,0
+clinicalstudypb.patients.PatientServiceTest,10,0,0,0
 clinicalstudypb.results.ActivityResultControllerTest,12,0,0,0
 clinicalstudypb.results.ActivityResultIntegrationTest,17,0,0,0
 clinicalstudypb.results.ActivityResultServiceTest,19,0,0,0
@@ -60,6 +62,9 @@ clinicalstudypb.studies.StudyProtocolFlowIntegrationTest,15,0,0,0
 clinicalstudypb.studies.StudyServiceTest,37,0,0,0
 clinicalstudypb.studies.StudyStatusIntegrationTest,15,0,0,0
 clinicalstudypb.support.DemoSeedIntegrationTest,22,0,0,0
+clinicalstudypb.support.DemoSeedSprint4IntegrationTest,7,0,0,0
+clinicalstudypb.support.OpenApiContractIntegrationTest,3,0,0,0
+clinicalstudypb.support.OpenApiOperationsTest,4,0,0,0
 clinicalstudypb.users.UserControllerTest,9,0,0,0
 clinicalstudypb.users.UserIntegrationTest,23,0,0,0
 clinicalstudypb.users.UserServiceTest,15,0,0,0

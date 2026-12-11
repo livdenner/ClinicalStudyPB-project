@@ -1,0 +1,356 @@
+﻿2026-12-10T19:08:38.9040367Z Current runner version: '2.338.2'
+2026-12-10T19:08:38.9065587Z ##[group]Runner Image Provisioner
+2026-12-10T19:08:38.9066592Z Hosted Compute Agent
+2026-12-10T19:08:38.9067201Z Version: 20261111.635
+2026-12-10T19:08:38.9067867Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-10T19:08:38.9068622Z Build Date: 2026-11-11T01:49:01Z
+2026-12-10T19:08:38.9069533Z Worker ID: {0851b568-bd15-4410-81f6-675848625e5b}
+2026-12-10T19:08:38.9070309Z Region: westus2
+2026-12-10T19:08:38.9070850Z Cloud: Azure
+2026-12-10T19:08:38.9071729Z ##[endgroup]
+2026-12-10T19:08:38.9073339Z ##[group]Operating System
+2026-12-10T19:08:38.9074024Z Ubuntu
+2026-12-10T19:08:38.9074654Z 26.04.1
+2026-12-10T19:08:38.9075166Z LTS
+2026-12-10T19:08:38.9075652Z ##[endgroup]
+2026-12-10T19:08:38.9076266Z ##[group]Runner Image
+2026-12-10T19:08:38.9076898Z Image: ubuntu-26.04
+2026-12-10T19:08:38.9077474Z Version: 20261129.15.1
+2026-12-10T19:08:38.9078741Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261129.15/images/ubuntu/Ubuntu2604-Readme.md
+2026-12-10T19:08:38.9080496Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261129.15
+2026-12-10T19:08:38.9081501Z ##[endgroup]
+2026-12-10T19:08:38.9082644Z ##[group]GITHUB_TOKEN Permissions
+2026-12-10T19:08:38.9084505Z Contents: read
+2026-12-10T19:08:38.9085185Z Metadata: read
+2026-12-10T19:08:38.9085807Z ##[endgroup]
+2026-12-10T19:08:38.9087899Z Secret source: Actions
+2026-12-10T19:08:38.9088956Z Cache mode: write
+2026-12-10T19:08:38.9089879Z Prepare workflow directory
+2026-12-10T19:08:38.9546315Z Prepare all required actions
+2026-12-10T19:08:38.9616717Z Getting action download info
+2026-12-10T19:08:39.4001444Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-10T19:08:39.4888211Z Download action repository 'actions/setup-node@v4' (SHA:49933ea5288caeca8642d1e84afbd3f7d6820020)
+2026-12-10T19:08:39.5585688Z Download action repository 'actions/upload-artifact@v4' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+2026-12-10T19:08:39.7517827Z Complete job name: Mobile (Jest)
+2026-12-10T19:08:39.8444652Z ##[group]Run actions/checkout@v4
+2026-12-10T19:08:39.8445623Z with:
+2026-12-10T19:08:39.8446181Z   repository: livdenner/ClinicalStudyPB-project
+2026-12-10T19:08:39.8450570Z   token: ***
+2026-12-10T19:08:39.8451060Z   ssh-strict: true
+2026-12-10T19:08:39.8451558Z   ssh-user: git
+2026-12-10T19:08:39.8452042Z   persist-credentials: true
+2026-12-10T19:08:39.8452580Z   clean: true
+2026-12-10T19:08:39.8453069Z   sparse-checkout-cone-mode: true
+2026-12-10T19:08:39.8453637Z   fetch-depth: 1
+2026-12-10T19:08:39.8454114Z   fetch-tags: false
+2026-12-10T19:08:39.8454604Z   show-progress: true
+2026-12-10T19:08:39.8455085Z   lfs: false
+2026-12-10T19:08:39.8455533Z   submodules: false
+2026-12-10T19:08:39.8456030Z   set-safe-directory: true
+2026-12-10T19:08:39.8456578Z   allow-unsafe-pr-checkout: false
+2026-12-10T19:08:39.8457419Z ##[endgroup]
+2026-12-10T19:08:40.1047259Z Syncing repository: livdenner/ClinicalStudyPB-project
+2026-12-10T19:08:40.1049873Z ##[group]Getting Git version info
+2026-12-10T19:08:40.1051037Z Working directory is '/home/runner/work/ClinicalStudyPB-project/ClinicalStudyPB-project'
+2026-12-10T19:08:40.1053258Z [command]/usr/bin/git version
+2026-12-10T19:08:40.1078131Z git version 2.56.1
+2026-12-10T19:08:40.1104610Z ##[endgroup]
+2026-12-10T19:08:40.1120641Z Temporarily overriding HOME='/home/runner/work/_temp/aca8ea62-96d8-41e6-bd6c-57431ca89a91' before making global git config changes
+2026-12-10T19:08:40.1123206Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-10T19:08:40.1127172Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/ClinicalStudyPB-project/ClinicalStudyPB-project
+2026-12-10T19:08:40.1196447Z Deleting the contents of '/home/runner/work/ClinicalStudyPB-project/ClinicalStudyPB-project'
+2026-12-10T19:08:40.1202097Z ##[group]Initializing the repository
+2026-12-10T19:08:40.1209291Z [command]/usr/bin/git init /home/runner/work/ClinicalStudyPB-project/ClinicalStudyPB-project
+2026-12-10T19:08:40.1310222Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-10T19:08:40.1312495Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-10T19:08:40.1314401Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-10T19:08:40.1315800Z hint: call:
+2026-12-10T19:08:40.1316503Z hint:
+2026-12-10T19:08:40.1317391Z hint: 	git config --global init.defaultBranch <name>
+2026-12-10T19:08:40.1318471Z hint:
+2026-12-10T19:08:40.1319650Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-10T19:08:40.1321334Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-10T19:08:40.1322659Z hint:
+2026-12-10T19:08:40.1323394Z hint: 	git branch -m <name>
+2026-12-10T19:08:40.1324230Z hint:
+2026-12-10T19:08:40.1325323Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-10T19:08:40.1338674Z Initialized empty Git repository in /home/runner/work/ClinicalStudyPB-project/ClinicalStudyPB-project/.git/
+2026-12-10T19:08:40.1352899Z [command]/usr/bin/git remote add origin https://github.com/livdenner/ClinicalStudyPB-project
+2026-12-10T19:08:40.1415061Z ##[endgroup]
+2026-12-10T19:08:40.1416816Z ##[group]Disabling automatic garbage collection
+2026-12-10T19:08:40.1418312Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-10T19:08:40.1452516Z ##[endgroup]
+2026-12-10T19:08:40.1454426Z ##[group]Setting up auth
+2026-12-10T19:08:40.1462994Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-10T19:08:40.1507214Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-10T19:08:40.2048451Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-10T19:08:40.2102264Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-10T19:08:40.2393957Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-10T19:08:40.2431187Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-10T19:08:40.2704856Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-10T19:08:40.2745065Z ##[endgroup]
+2026-12-10T19:08:40.2754426Z ##[group]Fetching the repository
+2026-12-10T19:08:40.2756549Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +29238f9b13bfe6cebb20dc9f26607cc04b0c2893:refs/remotes/origin/development
+2026-12-10T19:08:42.2941810Z From https://github.com/livdenner/ClinicalStudyPB-project
+2026-12-10T19:08:42.2944236Z  * [new ref]         29238f9b13bfe6cebb20dc9f26607cc04b0c2893 -> origin/development
+2026-12-10T19:08:42.2949699Z ##[endgroup]
+2026-12-10T19:08:42.2950587Z ##[group]Determining the checkout info
+2026-12-10T19:08:42.2951579Z ##[endgroup]
+2026-12-10T19:08:42.2957161Z [command]/usr/bin/git sparse-checkout disable
+2026-12-10T19:08:42.3010979Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-10T19:08:42.3041478Z ##[group]Checking out the ref
+2026-12-10T19:08:42.3046190Z [command]/usr/bin/git checkout --progress --force -B development refs/remotes/origin/development
+2026-12-10T19:08:42.5372420Z Switched to a new branch 'development'
+2026-12-10T19:08:42.5376083Z branch 'development' set up to track 'origin/development'.
+2026-12-10T19:08:42.5400922Z ##[endgroup]
+2026-12-10T19:08:42.5449324Z [command]/usr/bin/git log -1 --format=%H
+2026-12-10T19:08:42.5476051Z 29238f9b13bfe6cebb20dc9f26607cc04b0c2893
+2026-12-10T19:08:42.5705015Z ##[group]Run if [ -f package.json ]; then echo "exists=true" >> "$GITHUB_OUTPUT"; else echo "exists=false" >> "$GITHUB_OUTPUT"; echo "mobile/package.json ainda não existe; etapa ignorada."; fi
+2026-12-10T19:08:42.5706735Z if [ -f package.json ]; then echo "exists=true" >> "$GITHUB_OUTPUT"; else echo "exists=false" >> "$GITHUB_OUTPUT"; echo "mobile/package.json ainda não existe; etapa ignorada."; fi
+2026-12-10T19:08:42.5745465Z shell: /usr/bin/bash -e {0}
+2026-12-10T19:08:42.5818755Z ##[endgroup]
+2026-12-10T19:08:42.6031907Z ##[group]Run actions/setup-node@v4
+2026-12-10T19:08:42.6032289Z with:
+2026-12-10T19:08:42.6032597Z   node-version: 22
+2026-12-10T19:08:42.6032912Z   cache: npm
+2026-12-10T19:08:42.6033225Z   cache-dependency-path: mobile/package-lock.json
+2026-12-10T19:08:42.6033609Z   always-auth: false
+2026-12-10T19:08:42.6033895Z   check-latest: false
+2026-12-10T19:08:42.6036687Z   token: ***
+2026-12-10T19:08:42.6036961Z ##[endgroup]
+2026-12-10T19:08:42.7522636Z Found in cache @ /opt/hostedtoolcache/node/22.23.5/x64
+2026-12-10T19:08:42.7527257Z (node:2950) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-10T19:08:42.7528855Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-10T19:08:42.7531006Z ##[group]Environment details
+2026-12-10T19:08:43.1375932Z node: v22.23.5
+2026-12-10T19:08:43.1376447Z npm: 10.9.9
+2026-12-10T19:08:43.1376704Z yarn: 1.22.22
+2026-12-10T19:08:43.1377269Z ##[endgroup]
+2026-12-10T19:08:43.1406814Z [command]/opt/hostedtoolcache/node/22.23.5/x64/bin/npm config get cache
+2026-12-10T19:08:43.3364644Z /home/runner/.npm
+2026-12-10T19:08:43.6057399Z Cache hit for: node-cache-Linux-x64-npm-84351dbe2df8c03e7eef70ce4b5b11363cc0fee20ab538d664a0468eb4b903f6
+2026-12-10T19:08:43.6184827Z (node:2950) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-10T19:08:44.9055137Z Received 12582912 of 243706604 (5.2%), 12.0 MBs/sec
+2026-12-10T19:08:45.9061063Z Received 134217728 of 243706604 (55.1%), 64.0 MBs/sec
+2026-12-10T19:08:46.4677827Z Received 243706604 of 243706604 (100.0%), 90.7 MBs/sec
+2026-12-10T19:08:46.4679425Z Cache Size: ~232 MB (243706604 B)
+2026-12-10T19:08:46.4716383Z [command]/usr/bin/tar -xf /home/runner/work/_temp/522d1201-c570-4ae4-b697-bfaab1510a03/cache.tzst -P -C /home/runner/work/ClinicalStudyPB-project/ClinicalStudyPB-project --use-compress-program unzstd
+2026-12-10T19:08:47.0821580Z Cache restored successfully
+2026-12-10T19:08:47.0935703Z Cache restored from key: node-cache-Linux-x64-npm-84351dbe2df8c03e7eef70ce4b5b11363cc0fee20ab538d664a0468eb4b903f6
+2026-12-10T19:08:47.1351585Z ##[group]Run npm ci
+2026-12-10T19:08:47.1351864Z npm ci
+2026-12-10T19:08:47.1393581Z shell: /usr/bin/bash -e {0}
+2026-12-10T19:08:47.1393886Z ##[endgroup]
+2026-12-10T19:08:52.7081132Z npm warn deprecated inflight@1.0.6: This module is not supported, and leaks memory. Do not use it. Check out lru-cache if you want a good and tested way to coalesce async requests by a key value, which is much more comprehensive and powerful.
+2026-12-10T19:08:53.1034704Z npm warn deprecated whatwg-encoding@3.1.1: Use @exodus/bytes instead for a more spec-conformant and faster implementation
+2026-12-10T19:08:53.1106219Z npm warn deprecated glob@7.2.3: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
+2026-12-10T19:08:58.0231707Z npm warn deprecated glob@10.5.0: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
+2026-12-10T19:08:58.0236087Z npm warn deprecated glob@10.5.0: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
+2026-12-10T19:08:58.0240868Z npm warn deprecated glob@10.5.0: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
+2026-12-10T19:08:58.0244966Z npm warn deprecated glob@10.5.0: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
+2026-12-10T19:08:58.0249054Z npm warn deprecated glob@10.5.0: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
+2026-12-10T19:08:58.0253504Z npm warn deprecated glob@10.5.0: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
+2026-12-10T19:08:58.0257569Z npm warn deprecated glob@10.5.0: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
+2026-12-10T19:09:13.4843233Z 
+2026-12-10T19:09:13.4844220Z added 1095 packages, and audited 1096 packages in 26s
+2026-12-10T19:09:13.4844739Z 
+2026-12-10T19:09:13.4845038Z 90 packages are looking for funding
+2026-12-10T19:09:13.4845572Z   run `npm fund` for details
+2026-12-10T19:09:13.5331825Z 
+2026-12-10T19:09:13.5332753Z 26 vulnerabilities (1 low, 23 moderate, 1 high, 1 critical)
+2026-12-10T19:09:13.5333559Z 
+2026-12-10T19:09:13.5334253Z To address issues that do not require attention, run:
+2026-12-10T19:09:13.5335227Z   npm audit fix
+2026-12-10T19:09:13.5335602Z 
+2026-12-10T19:09:13.5336190Z To address all issues (including breaking changes), run:
+2026-12-10T19:09:13.5337003Z   npm audit fix --force
+2026-12-10T19:09:13.5337340Z 
+2026-12-10T19:09:13.5337547Z Run `npm audit` for details.
+2026-12-10T19:09:13.6678501Z ##[group]Run npm run test:report -- --coverage
+2026-12-10T19:09:13.6678915Z npm run test:report -- --coverage
+2026-12-10T19:09:13.6713461Z shell: /usr/bin/bash -e {0}
+2026-12-10T19:09:13.6713747Z ##[endgroup]
+2026-12-10T19:09:13.7955236Z 
+2026-12-10T19:09:13.7955923Z > clinicalstudypb-mobile@1.0.0 test:report
+2026-12-10T19:09:13.7957115Z > node -e "require('fs').mkdirSync('test-reports',{recursive:true})" && jest --ci --json --outputFile=test-reports/jest.json --coverage
+2026-12-10T19:09:13.7957885Z 
+2026-12-10T19:09:19.4781296Z PASS src/__tests__/authProvider.test.tsx
+2026-12-10T19:09:44.7136546Z PASS src/__tests__/visits.test.tsx (25.124 s)
+2026-12-10T19:09:45.6550794Z PASS src/__tests__/invitations.test.tsx (30.56 s)
+2026-12-10T19:09:46.8623622Z PASS src/__tests__/visitPresenceReschedule.test.tsx (31.747 s)
+2026-12-10T19:09:48.4838849Z PASS src/__tests__/studies.test.tsx
+2026-12-10T19:09:48.6590360Z PASS src/__tests__/visitPresentation.test.ts
+2026-12-10T19:09:49.2651876Z PASS src/__tests__/studyWithdrawal.test.tsx
+2026-12-10T19:09:49.5680509Z PASS src/__tests__/visitApi.test.ts
+2026-12-10T19:09:49.7230502Z PASS src/__tests__/studyPresentation.test.ts
+2026-12-10T19:09:49.9210599Z PASS src/__tests__/authScreens.test.tsx
+2026-12-10T19:09:49.9430487Z PASS src/__tests__/studyApi.test.ts
+2026-12-10T19:09:50.1255887Z PASS src/__tests__/secureSessionStorage.test.ts
+2026-12-10T19:09:50.1290799Z PASS src/__tests__/suggestedDateTimeField.test.tsx
+2026-12-10T19:09:50.2681292Z PASS src/__tests__/invitationApi.test.ts
+2026-12-10T19:09:50.2902258Z PASS src/__tests__/authApi.test.ts
+2026-12-10T19:09:50.3499997Z PASS src/__tests__/invitationErrors.test.ts
+2026-12-10T19:09:50.4180948Z PASS src/__tests__/authErrors.test.ts
+2026-12-10T19:09:50.4395546Z PASS src/__tests__/authenticatedSession.test.ts
+2026-12-10T19:09:50.5320839Z PASS src/__tests__/passwordPolicy.test.ts
+2026-12-10T19:09:50.5510469Z PASS src/__tests__/session.test.ts
+2026-12-10T19:09:50.6673959Z PASS src/__tests__/invitationPresentation.test.ts
+2026-12-10T19:09:50.6703446Z PASS src/__tests__/plannedVisitCard.test.tsx
+2026-12-10T19:09:50.7305787Z PASS src/__tests__/activationForm.test.ts
+2026-12-10T19:09:50.7940564Z PASS src/__tests__/apiClient.test.ts
+2026-12-10T19:09:50.8011394Z PASS src/__tests__/loginForm.test.ts
+2026-12-10T19:09:51.0671434Z PASS src/__tests__/navigation.test.tsx
+2026-12-10T19:09:51.2380317Z -------------------|---------|----------|---------|---------|-------------------
+2026-12-10T19:09:51.2381216Z File               | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
+2026-12-10T19:09:51.2382032Z -------------------|---------|----------|---------|---------|-------------------
+2026-12-10T19:09:51.2388516Z All files          |   93.78 |    90.32 |   97.68 |   93.77 |                   
+2026-12-10T19:09:51.2389701Z  app               |   90.71 |    81.15 |    92.3 |   90.71 |                   
+2026-12-10T19:09:51.2390625Z   _layout.tsx      |     100 |      100 |     100 |     100 |                   
+2026-12-10T19:09:51.2391586Z   activation.tsx   |   92.68 |    83.33 |   88.88 |   92.68 | 59,128,150        
+2026-12-10T19:09:51.2392542Z   ...-password.tsx |      88 |       85 |     100 |      88 | 41,51,99          
+2026-12-10T19:09:51.2393469Z   index.tsx        |   85.71 |       50 |      90 |   85.71 | 24,32,106         
+2026-12-10T19:09:51.2394458Z   login.tsx        |    91.3 |     82.6 |   88.88 |    91.3 | 56,62,66,130      
+2026-12-10T19:09:51.2395366Z  app/invitations   |   85.64 |    84.57 |    91.3 |   85.85 |                   
+2026-12-10T19:09:51.2400214Z   ...didateId].tsx |   84.07 |    83.47 |   89.28 |   84.41 | ...05,321,346-359 
+2026-12-10T19:09:51.2401311Z   index.tsx        |   90.38 |    87.03 |   94.44 |   90.19 | 95,100,147-150    
+2026-12-10T19:09:51.2402384Z  app/studies       |   95.23 |    91.37 |     100 |   95.16 |                   
+2026-12-10T19:09:51.2403433Z   ...cipantId].tsx |   95.55 |     91.3 |     100 |   95.48 | ...72,180,216,263 
+2026-12-10T19:09:51.2404862Z   index.tsx        |   94.44 |    91.52 |     100 |   94.33 | 106-107,162       
+2026-12-10T19:09:51.2405985Z  app/visits        |   95.04 |     90.7 |   98.11 |   94.97 |                   
+2026-12-10T19:09:51.2407091Z   [visitId].tsx    |   95.55 |    91.62 |     100 |    95.5 | ...78,286,303,378 
+2026-12-10T19:09:51.2408168Z   index.tsx        |   93.54 |    88.46 |   94.73 |   93.44 | 158,173,223-264   
+2026-12-10T19:09:51.2409378Z  auth              |   92.47 |    85.84 |     100 |   92.37 |                   
+2026-12-10T19:09:51.2410484Z   AuthProvider.tsx |    88.7 |    75.28 |     100 |    88.7 | ...04-410,515,560 
+2026-12-10T19:09:51.2411605Z   ...vationForm.ts |     100 |      100 |     100 |     100 |                   
+2026-12-10T19:09:51.2412749Z   ...tedSession.ts |     100 |      100 |     100 |     100 |                   
+2026-12-10T19:09:51.2413944Z   ...oreAdapter.ts |     100 |      100 |     100 |     100 |                   
+2026-12-10T19:09:51.2415048Z   loginForm.ts     |     100 |      100 |     100 |     100 |                   
+2026-12-10T19:09:51.2416175Z   ...wordPolicy.ts |     100 |      100 |     100 |     100 |                   
+2026-12-10T19:09:51.2417266Z   ...ionStorage.ts |     100 |      100 |     100 |     100 |                   
+2026-12-10T19:09:51.2418340Z   session.ts       |   78.78 |    83.72 |     100 |   78.12 | ...0,56,59,86,105 
+2026-12-10T19:09:51.2419576Z   ...ionStorage.ts |     100 |      100 |     100 |     100 |                   
+2026-12-10T19:09:51.2420759Z   ...Expiration.ts |     100 |    92.85 |     100 |     100 | 92                
+2026-12-10T19:09:51.2422025Z  components        |      92 |    82.45 |    90.9 |      92 |                   
+2026-12-10T19:09:51.2422978Z   ActionButton.tsx |     100 |    84.21 |     100 |     100 | 42,46             
+2026-12-10T19:09:51.2423929Z   BackLink.tsx     |     100 |    66.66 |     100 |     100 | 18                
+2026-12-10T19:09:51.2424843Z   BrandHeader.tsx  |     100 |      100 |     100 |     100 |                   
+2026-12-10T19:09:51.2425749Z   ...irmDialog.tsx |      50 |       25 |      50 |      50 | 32-33             
+2026-12-10T19:09:51.2426645Z   ...ageBanner.tsx |     100 |      100 |     100 |     100 |                   
+2026-12-10T19:09:51.2427594Z   ...Container.tsx |     100 |       80 |     100 |     100 | 29                
+2026-12-10T19:09:51.2428513Z   StatusBadge.tsx  |     100 |    66.66 |     100 |     100 | 28,35             
+2026-12-10T19:09:51.2429644Z   TextField.tsx    |     100 |      100 |     100 |     100 |                   
+2026-12-10T19:09:51.2430610Z  components/auth   |   96.87 |       90 |     100 |   96.77 |                   
+2026-12-10T19:09:51.2431592Z   PasswordForm.tsx |   96.87 |       90 |     100 |   96.77 | 60                
+2026-12-10T19:09:51.2432581Z  ...ts/invitations |     100 |      100 |     100 |     100 |                   
+2026-12-10T19:09:51.2433470Z   ...atusBadge.tsx |     100 |      100 |     100 |     100 |                   
+2026-12-10T19:09:51.2434382Z  ...nents/protocol |     100 |    91.66 |     100 |     100 |                   
+2026-12-10T19:09:51.2435330Z   ...VisitCard.tsx |     100 |    91.66 |     100 |     100 | 19                
+2026-12-10T19:09:51.2436275Z  ...onents/studies |     100 |      100 |     100 |     100 |                   
+2026-12-10T19:09:51.2437198Z   ...atusBadge.tsx |     100 |      100 |     100 |     100 |                   
+2026-12-10T19:09:51.2438105Z   ...atusBadge.tsx |     100 |      100 |     100 |     100 |                   
+2026-12-10T19:09:51.2439054Z  components/visits |      98 |    91.66 |     100 |      98 |                   
+2026-12-10T19:09:51.2440241Z   ...stSummary.tsx |     100 |    91.42 |     100 |     100 | 57,82-85          
+2026-12-10T19:09:51.2441119Z   ...TimeField.tsx |   96.87 |    91.89 |     100 |   96.87 | 84                
+2026-12-10T19:09:51.2441676Z   ...atusBadge.tsx |     100 |      100 |     100 |     100 |                   
+2026-12-10T19:09:51.2442429Z  services/api      |   94.59 |    87.87 |     100 |   94.59 |                   
+2026-12-10T19:09:51.2442938Z   apiClient.ts     |   93.93 |    87.09 |     100 |   93.93 | 43,49             
+2026-12-10T19:09:51.2443439Z   authorization.ts |     100 |      100 |     100 |     100 |                   
+2026-12-10T19:09:51.2443953Z  services/auth     |   95.55 |    94.44 |     100 |   95.55 |                   
+2026-12-10T19:09:51.2444436Z   authApi.ts       |     100 |      100 |     100 |     100 |                   
+2026-12-10T19:09:51.2444918Z   authErrors.ts    |   94.59 |    94.11 |     100 |   94.59 | 117,122           
+2026-12-10T19:09:51.2445406Z   authTypes.ts     |     100 |      100 |     100 |     100 |                   
+2026-12-10T19:09:51.2445886Z  services/format   |     100 |      100 |     100 |     100 |                   
+2026-12-10T19:09:51.2446387Z   dateFormat.ts    |     100 |      100 |     100 |     100 |                   
+2026-12-10T19:09:51.2446882Z  ...es/invitations |   97.91 |    98.27 |     100 |   97.91 |                   
+2026-12-10T19:09:51.2447376Z   invitationApi.ts |     100 |      100 |     100 |     100 |                   
+2026-12-10T19:09:51.2447870Z   ...tionErrors.ts |   96.42 |    97.36 |     100 |   96.42 | 81                
+2026-12-10T19:09:51.2448350Z   ...esentation.ts |     100 |      100 |     100 |     100 |                   
+2026-12-10T19:09:51.2448895Z   ...ationTypes.ts |     100 |      100 |     100 |     100 |                   
+2026-12-10T19:09:51.2449721Z  services/protocol |   91.66 |    95.83 |     100 |   91.66 |                   
+2026-12-10T19:09:51.2450392Z   ...Validation.ts |   91.66 |    95.83 |     100 |   91.66 | 45                
+2026-12-10T19:09:51.2450885Z  services/studies  |    97.7 |    98.07 |     100 |   97.67 |                   
+2026-12-10T19:09:51.2451373Z   studyApi.ts      |    93.1 |    96.42 |     100 |    93.1 | 75,92             
+2026-12-10T19:09:51.2451845Z   studyErrors.ts   |     100 |      100 |     100 |     100 |                   
+2026-12-10T19:09:51.2452327Z   ...esentation.ts |     100 |      100 |     100 |     100 |                   
+2026-12-10T19:09:51.2452803Z   studyTypes.ts    |     100 |      100 |     100 |     100 |                   
+2026-12-10T19:09:51.2453287Z  services/visits   |     100 |    96.64 |     100 |     100 |                   
+2026-12-10T19:09:51.2453760Z   visitApi.ts      |     100 |      100 |     100 |     100 |                   
+2026-12-10T19:09:51.2454228Z   visitErrors.ts   |     100 |    98.36 |     100 |     100 | 49                
+2026-12-10T19:09:51.2454715Z   ...esentation.ts |     100 |    87.09 |     100 |     100 | 196,213,235,246   
+2026-12-10T19:09:51.2455185Z   visitTypes.ts    |     100 |      100 |     100 |     100 |                   
+2026-12-10T19:09:51.2455633Z  theme             |     100 |      100 |     100 |     100 |                   
+2026-12-10T19:09:51.2456078Z   colors.ts        |     100 |      100 |     100 |     100 |                   
+2026-12-10T19:09:51.2457289Z -------------------|---------|----------|---------|---------|-------------------
+2026-12-10T19:09:51.3087985Z 
+2026-12-10T19:09:51.3092009Z Test Suites: 26 passed, 26 total
+2026-12-10T19:09:51.3092791Z Tests:       354 passed, 354 total
+2026-12-10T19:09:51.3093267Z Snapshots:   0 total
+2026-12-10T19:09:51.3093662Z Time:        36.67 s
+2026-12-10T19:09:51.3094047Z Ran all test suites.
+2026-12-10T19:09:51.3190478Z Test results written to: test-reports/jest.json
+2026-12-10T19:09:51.3459846Z ##[group]Run actions/upload-artifact@v4
+2026-12-10T19:09:51.3460217Z with:
+2026-12-10T19:09:51.3460438Z   name: mobile-coverage
+2026-12-10T19:09:51.3460698Z   path: mobile/coverage
+2026-12-10T19:09:51.3460948Z   if-no-files-found: ignore
+2026-12-10T19:09:51.3461211Z   compression-level: 6
+2026-12-10T19:09:51.3461446Z   overwrite: false
+2026-12-10T19:09:51.3461684Z   include-hidden-files: false
+2026-12-10T19:09:51.3461945Z ##[endgroup]
+2026-12-10T19:09:51.5163252Z (node:3206) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-10T19:09:51.5164818Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-10T19:09:51.5463441Z With the provided path, there will be 87 files uploaded
+2026-12-10T19:09:51.5470306Z Artifact name is valid!
+2026-12-10T19:09:51.5471317Z Root directory input is valid!
+2026-12-10T19:09:51.9291478Z Beginning upload of artifact content to blob storage
+2026-12-10T19:09:52.0483518Z (node:3206) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-10T19:09:52.6150868Z Uploaded bytes 359666
+2026-12-10T19:09:52.6978440Z Finished uploading artifact content to blob storage!
+2026-12-10T19:09:52.6980571Z SHA256 digest of uploaded artifact zip is 922190a39b5da7c4d1790aec21c88e5c507f8cc70a3c393d73940eadf67e8778
+2026-12-10T19:09:52.6982236Z Finalizing artifact upload
+2026-12-10T19:09:53.0866634Z Artifact mobile-coverage.zip successfully finalized. Artifact ID 16443172842
+2026-12-10T19:09:53.0868431Z Artifact mobile-coverage has been successfully uploaded! Final size is 359666 bytes. Artifact ID is 16443172842
+2026-12-10T19:09:53.0874686Z Artifact download URL: https://github.com/livdenner/ClinicalStudyPB-project/actions/runs/48624557248/artifacts/16443172842
+2026-12-10T19:09:53.1057909Z ##[group]Run actions/upload-artifact@v4
+2026-12-10T19:09:53.1058248Z with:
+2026-12-10T19:09:53.1058473Z   name: resultados-mobile
+2026-12-10T19:09:53.1058945Z   path: mobile/test-reports/jest.json
+2026-12-10T19:09:53.1059707Z   if-no-files-found: ignore
+2026-12-10T19:09:53.1059984Z   compression-level: 6
+2026-12-10T19:09:53.1060222Z   overwrite: false
+2026-12-10T19:09:53.1060457Z   include-hidden-files: false
+2026-12-10T19:09:53.1060758Z ##[endgroup]
+2026-12-10T19:09:53.2863946Z (node:3221) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-10T19:09:53.2865516Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-10T19:09:53.2917965Z With the provided path, there will be 1 file uploaded
+2026-12-10T19:09:53.2937437Z Artifact name is valid!
+2026-12-10T19:09:53.2938586Z Root directory input is valid!
+2026-12-10T19:09:53.6685287Z Beginning upload of artifact content to blob storage
+2026-12-10T19:09:53.7033158Z (node:3221) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-10T19:09:54.1236437Z Uploaded bytes 73693
+2026-12-10T19:09:54.2059877Z Finished uploading artifact content to blob storage!
+2026-12-10T19:09:54.2061062Z SHA256 digest of uploaded artifact zip is 72bb2a46f3e2a2c8ba00121ae4e9c73c0b45c7e7a382e1fe2960bc0630181288
+2026-12-10T19:09:54.2063326Z Finalizing artifact upload
+2026-12-10T19:09:54.6060424Z Artifact resultados-mobile.zip successfully finalized. Artifact ID 16443117907
+2026-12-10T19:09:54.6062774Z Artifact resultados-mobile has been successfully uploaded! Final size is 73693 bytes. Artifact ID is 16443117907
+2026-12-10T19:09:54.6069330Z Artifact download URL: https://github.com/livdenner/ClinicalStudyPB-project/actions/runs/48624557248/artifacts/16443117907
+2026-12-10T19:09:54.6268451Z Post job cleanup.
+2026-12-10T19:09:54.7502875Z (node:3233) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-10T19:09:54.7504231Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-10T19:09:54.7507832Z Cache hit occurred on the primary key node-cache-Linux-x64-npm-84351dbe2df8c03e7eef70ce4b5b11363cc0fee20ab538d664a0468eb4b903f6, not saving cache.
+2026-12-10T19:09:54.7658849Z Post job cleanup.
+2026-12-10T19:09:54.8551984Z [command]/usr/bin/git version
+2026-12-10T19:09:54.8598680Z git version 2.56.1
+2026-12-10T19:09:54.8639624Z Temporarily overriding HOME='/home/runner/work/_temp/f5214ab9-ebf8-4708-b858-eab9e332f9b0' before making global git config changes
+2026-12-10T19:09:54.8641196Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-10T19:09:54.8645072Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/ClinicalStudyPB-project/ClinicalStudyPB-project
+2026-12-10T19:09:54.8686771Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-10T19:09:54.8724678Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-10T19:09:54.9043427Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-10T19:09:54.9078458Z http.https://github.com/.extraheader
+2026-12-10T19:09:54.9093495Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-10T19:09:54.9143545Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-10T19:09:54.9587607Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-10T19:09:54.9608224Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-10T19:09:55.0048365Z Cleaning up orphan processes
+2026-12-10T19:09:55.0462844Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-node@v4, actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

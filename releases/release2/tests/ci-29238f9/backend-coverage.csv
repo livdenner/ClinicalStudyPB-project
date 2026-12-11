@@ -16,7 +16,7 @@ ClinicalStudyPB Backend,clinicalstudypb.auth.domain,AuthProblemException,0,16,0,
 ClinicalStudyPB Backend,clinicalstudypb.auth.domain,PasswordChangeException,0,18,0,0,0,4,0,3,0,3
 ClinicalStudyPB Backend,clinicalstudypb.auth.domain,InvalidCredentialsException,0,4,0,0,0,2,0,1,0,1
 ClinicalStudyPB Backend,clinicalstudypb.patients.infrastructure,PatientQueryRepository.PatientAccountRow,0,24,0,0,0,1,0,1,0,1
-ClinicalStudyPB Backend,clinicalstudypb.patients.infrastructure,PatientQueryRepository,2,207,2,10,1,44,2,14,0,10
+ClinicalStudyPB Backend,clinicalstudypb.patients.infrastructure,PatientQueryRepository,0,209,0,12,0,45,0,16,0,10
 ClinicalStudyPB Backend,clinicalstudypb.visits.application,PlannedVisitQueryService,0,40,0,0,0,11,0,5,0,5
 ClinicalStudyPB Backend,clinicalstudypb.visits.application,PlannedVisitService,113,787,30,56,13,116,32,31,2,18
 ClinicalStudyPB Backend,clinicalstudypb.visits.application,PlannedVisitService.VisitRow,0,15,0,0,0,1,0,1,0,1
@@ -149,7 +149,7 @@ ClinicalStudyPB Backend,clinicalstudypb.scheduling.application,VisitRescheduleSe
 ClinicalStudyPB Backend,clinicalstudypb.scheduling.application,RescheduleDecisionResult,0,12,0,0,0,1,0,1,0,1
 ClinicalStudyPB Backend,clinicalstudypb.scheduling.application,ScheduledVisitStudyLifecycle,0,34,0,0,0,8,0,3,0,3
 ClinicalStudyPB Backend,clinicalstudypb.scheduling.application,VisitRescheduleRequestResult,0,18,0,0,0,1,0,1,0,1
-ClinicalStudyPB Backend,clinicalstudypb.patients.application,PatientService,3,387,3,39,1,95,3,34,0,16
+ClinicalStudyPB Backend,clinicalstudypb.patients.application,PatientService,0,390,0,42,0,96,0,37,0,16
 ClinicalStudyPB Backend,clinicalstudypb.participants.domain,WithdrawalRequest,0,45,0,0,0,17,0,10,0,10
 ClinicalStudyPB Backend,clinicalstudypb.participants.domain,Participant,0,111,0,8,0,35,0,18,0,14
 ClinicalStudyPB Backend,clinicalstudypb.participants.domain,WithdrawalConflictException,0,10,0,0,0,4,0,2,0,2

@@ -1,6 +1,0 @@
-<?xml version='1.0' encoding='UTF-8'?>
-<testsuites>
-  <testsuite name="Test Suite" device="test" tests="1" failures="0" time="48.015" timestamp="2026-12-08T16:12:14">
-    <testcase id="Login do participante e próximas visitas" name="Login do participante e próximas visitas" classname="Login do participante e próximas visitas" file="mobile/e2e/maestro/login-proximas-visitas.yaml" time="47.993" timestamp="2026-12-08T16:12:15" status="SUCCESS"/>
-  </testsuite>
-</testsuites>

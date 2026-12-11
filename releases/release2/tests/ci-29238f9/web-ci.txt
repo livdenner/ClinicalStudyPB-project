@@ -1,0 +1,1383 @@
+﻿2026-12-10T19:08:39.3039273Z Current runner version: '2.338.2'
+2026-12-10T19:08:39.3065798Z ##[group]Runner Image Provisioner
+2026-12-10T19:08:39.3066673Z Hosted Compute Agent
+2026-12-10T19:08:39.3067269Z Version: 20261207.648
+2026-12-10T19:08:39.3068193Z Commit: 28fb6ac5947595b6550f32bd231881ac121b6eb5
+2026-12-10T19:08:39.3068892Z Build Date: 2026-12-07T12:11:09Z
+2026-12-10T19:08:39.3069541Z Worker ID: {8b47b104-f375-448b-9ee9-d4db02719fd2}
+2026-12-10T19:08:39.3070308Z Region: us-west-2
+2026-12-10T19:08:39.3070855Z Cloud: AWS
+2026-12-10T19:08:39.3071717Z ##[endgroup]
+2026-12-10T19:08:39.3073213Z ##[group]Operating System
+2026-12-10T19:08:39.3073801Z Ubuntu
+2026-12-10T19:08:39.3074364Z 26.04.1
+2026-12-10T19:08:39.3074871Z LTS
+2026-12-10T19:08:39.3075379Z ##[endgroup]
+2026-12-10T19:08:39.3075919Z ##[group]Runner Image
+2026-12-10T19:08:39.3076512Z Image: ubuntu-26.04
+2026-12-10T19:08:39.3077128Z Version: 20261207.23.1
+2026-12-10T19:08:39.3078627Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261207.23/images/ubuntu/Ubuntu2604-Readme.md
+2026-12-10T19:08:39.3080225Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261207.23
+2026-12-10T19:08:39.3081176Z ##[endgroup]
+2026-12-10T19:08:39.3082314Z ##[group]GITHUB_TOKEN Permissions
+2026-12-10T19:08:39.3084400Z Contents: read
+2026-12-10T19:08:39.3085048Z Metadata: read
+2026-12-10T19:08:39.3085577Z ##[endgroup]
+2026-12-10T19:08:39.3088129Z Secret source: Actions
+2026-12-10T19:08:39.3089089Z Cache mode: write
+2026-12-10T19:08:39.3089792Z Prepare workflow directory
+2026-12-10T19:08:39.3374560Z Prepare all required actions
+2026-12-10T19:08:39.3427864Z Getting action download info
+2026-12-10T19:08:39.8653791Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-10T19:08:40.3525794Z Download action repository 'actions/setup-node@v4' (SHA:49933ea5288caeca8642d1e84afbd3f7d6820020)
+2026-12-10T19:08:40.4702800Z Download action repository 'actions/upload-artifact@v4' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+2026-12-10T19:08:40.6527688Z Complete job name: Web (ESLint, Vitest, build)
+2026-12-10T19:08:40.7174938Z ##[group]Run actions/checkout@v4
+2026-12-10T19:08:40.7175710Z with:
+2026-12-10T19:08:40.7176234Z   repository: livdenner/ClinicalStudyPB-project
+2026-12-10T19:08:40.7180493Z   token: ***
+2026-12-10T19:08:40.7180998Z   ssh-strict: true
+2026-12-10T19:08:40.7181444Z   ssh-user: git
+2026-12-10T19:08:40.7181898Z   persist-credentials: true
+2026-12-10T19:08:40.7182415Z   clean: true
+2026-12-10T19:08:40.7182868Z   sparse-checkout-cone-mode: true
+2026-12-10T19:08:40.7183402Z   fetch-depth: 1
+2026-12-10T19:08:40.7183834Z   fetch-tags: false
+2026-12-10T19:08:40.7184285Z   show-progress: true
+2026-12-10T19:08:40.7184784Z   lfs: false
+2026-12-10T19:08:40.7185201Z   submodules: false
+2026-12-10T19:08:40.7185700Z   set-safe-directory: true
+2026-12-10T19:08:40.7186204Z   allow-unsafe-pr-checkout: false
+2026-12-10T19:08:40.7186873Z ##[endgroup]
+2026-12-10T19:08:42.8304651Z Syncing repository: livdenner/ClinicalStudyPB-project
+2026-12-10T19:08:42.8307024Z ##[group]Getting Git version info
+2026-12-10T19:08:42.8308261Z Working directory is '/home/runner/work/ClinicalStudyPB-project/ClinicalStudyPB-project'
+2026-12-10T19:08:42.8309323Z [command]/usr/bin/git version
+2026-12-10T19:08:42.8309820Z git version 2.56.1
+2026-12-10T19:08:42.8320295Z ##[endgroup]
+2026-12-10T19:08:42.8331548Z Temporarily overriding HOME='/home/runner/work/_temp/de8c0fa4-72d7-4820-b620-589faaf83272' before making global git config changes
+2026-12-10T19:08:42.8335283Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-10T19:08:42.8336414Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/ClinicalStudyPB-project/ClinicalStudyPB-project
+2026-12-10T19:08:42.8410426Z Deleting the contents of '/home/runner/work/ClinicalStudyPB-project/ClinicalStudyPB-project'
+2026-12-10T19:08:42.8411360Z ##[group]Initializing the repository
+2026-12-10T19:08:42.8417453Z [command]/usr/bin/git init /home/runner/work/ClinicalStudyPB-project/ClinicalStudyPB-project
+2026-12-10T19:08:42.8835903Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-10T19:08:42.8836498Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-10T19:08:42.8837088Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-10T19:08:42.8837658Z hint: call:
+2026-12-10T19:08:42.8837942Z hint:
+2026-12-10T19:08:42.8838530Z hint: 	git config --global init.defaultBranch <name>
+2026-12-10T19:08:42.8838930Z hint:
+2026-12-10T19:08:42.8839308Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-10T19:08:42.8839790Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-10T19:08:42.8840187Z hint:
+2026-12-10T19:08:42.8840463Z hint: 	git branch -m <name>
+2026-12-10T19:08:42.8840739Z hint:
+2026-12-10T19:08:42.8841124Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-10T19:08:42.8853029Z Initialized empty Git repository in /home/runner/work/ClinicalStudyPB-project/ClinicalStudyPB-project/.git/
+2026-12-10T19:08:42.8870233Z [command]/usr/bin/git remote add origin https://github.com/livdenner/ClinicalStudyPB-project
+2026-12-10T19:08:42.8930837Z ##[endgroup]
+2026-12-10T19:08:42.8931476Z ##[group]Disabling automatic garbage collection
+2026-12-10T19:08:42.8939434Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-10T19:08:42.8960462Z ##[endgroup]
+2026-12-10T19:08:42.8960995Z ##[group]Setting up auth
+2026-12-10T19:08:42.8965296Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-10T19:08:42.8990408Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-10T19:08:42.9426091Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-10T19:08:42.9448623Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-10T19:08:42.9621051Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-10T19:08:42.9642558Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-10T19:08:42.9813238Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-10T19:08:42.9835812Z ##[endgroup]
+2026-12-10T19:08:42.9836531Z ##[group]Fetching the repository
+2026-12-10T19:08:42.9842580Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +29238f9b13bfe6cebb20dc9f26607cc04b0c2893:refs/remotes/origin/development
+2026-12-10T19:08:44.9342982Z From https://github.com/livdenner/ClinicalStudyPB-project
+2026-12-10T19:08:44.9343776Z  * [new ref]         29238f9b13bfe6cebb20dc9f26607cc04b0c2893 -> origin/development
+2026-12-10T19:08:44.9346090Z ##[endgroup]
+2026-12-10T19:08:44.9346680Z ##[group]Determining the checkout info
+2026-12-10T19:08:44.9349203Z ##[endgroup]
+2026-12-10T19:08:44.9353812Z [command]/usr/bin/git sparse-checkout disable
+2026-12-10T19:08:44.9401468Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-10T19:08:44.9421628Z ##[group]Checking out the ref
+2026-12-10T19:08:44.9430923Z [command]/usr/bin/git checkout --progress --force -B development refs/remotes/origin/development
+2026-12-10T19:08:45.1258269Z Switched to a new branch 'development'
+2026-12-10T19:08:45.1264546Z branch 'development' set up to track 'origin/development'.
+2026-12-10T19:08:45.1275725Z ##[endgroup]
+2026-12-10T19:08:45.1316760Z [command]/usr/bin/git log -1 --format=%H
+2026-12-10T19:08:45.1334043Z 29238f9b13bfe6cebb20dc9f26607cc04b0c2893
+2026-12-10T19:08:45.1536409Z ##[group]Run actions/setup-node@v4
+2026-12-10T19:08:45.1536797Z with:
+2026-12-10T19:08:45.1537032Z   node-version: 22
+2026-12-10T19:08:45.1537433Z   cache: npm
+2026-12-10T19:08:45.1537713Z   cache-dependency-path: web/package-lock.json
+2026-12-10T19:08:45.1538024Z   always-auth: false
+2026-12-10T19:08:45.1538253Z   check-latest: false
+2026-12-10T19:08:45.1540267Z   token: ***
+2026-12-10T19:08:45.1540485Z ##[endgroup]
+2026-12-10T19:08:45.3328712Z Found in cache @ /opt/hostedtoolcache/node/22.23.5/x64
+2026-12-10T19:08:45.3331880Z (node:2380) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-10T19:08:45.3333684Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-10T19:08:45.3334290Z ##[group]Environment details
+2026-12-10T19:08:48.1541007Z node: v22.23.5
+2026-12-10T19:08:48.1541485Z npm: 10.9.9
+2026-12-10T19:08:48.1541813Z yarn: 1.22.22
+2026-12-10T19:08:48.1543173Z ##[endgroup]
+2026-12-10T19:08:48.1554214Z [command]/opt/hostedtoolcache/node/22.23.5/x64/bin/npm config get cache
+2026-12-10T19:08:48.4175022Z /home/runner/.npm
+2026-12-10T19:08:48.7097914Z Cache hit for: node-cache-Linux-x64-npm-5837303a0ac6ae5fe1c4e451741d038517bf84a95980ec121bb34cd161e7b36f
+2026-12-10T19:08:48.7179400Z (node:2380) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-10T19:08:50.0625461Z Received 0 of 88110651 (0.0%), 0.0 MBs/sec
+2026-12-10T19:08:51.0629959Z Received 54525952 of 88110651 (61.9%), 26.0 MBs/sec
+2026-12-10T19:08:51.3897523Z Received 88110651 of 88110651 (100.0%), 36.1 MBs/sec
+2026-12-10T19:08:51.3898043Z Cache Size: ~84 MB (88110651 B)
+2026-12-10T19:08:51.3994779Z [command]/usr/bin/tar -xf /home/runner/work/_temp/834b58d9-ab7b-4fb3-993d-69683f16cb35/cache.tzst -P -C /home/runner/work/ClinicalStudyPB-project/ClinicalStudyPB-project --use-compress-program unzstd
+2026-12-10T19:08:51.4945133Z Cache restored successfully
+2026-12-10T19:08:51.4975979Z Cache restored from key: node-cache-Linux-x64-npm-5837303a0ac6ae5fe1c4e451741d038517bf84a95980ec121bb34cd161e7b36f
+2026-12-10T19:08:51.5100529Z ##[group]Run npm ci
+2026-12-10T19:08:51.5100870Z npm ci
+2026-12-10T19:08:51.7059635Z shell: /usr/bin/bash -e {0}
+2026-12-10T19:08:51.7059987Z ##[endgroup]
+2026-12-10T19:09:27.3877966Z 
+2026-12-10T19:09:27.3887029Z added 313 packages, and audited 314 packages in 36s
+2026-12-10T19:09:27.3887721Z 
+2026-12-10T19:09:27.3888001Z 65 packages are looking for funding
+2026-12-10T19:09:27.3888463Z   run `npm fund` for details
+2026-12-10T19:09:27.5203875Z 
+2026-12-10T19:09:27.5205260Z 12 vulnerabilities (9 moderate, 2 high, 1 critical)
+2026-12-10T19:09:27.5205567Z 
+2026-12-10T19:09:27.5205722Z To address all issues, run:
+2026-12-10T19:09:27.5206123Z   npm audit fix
+2026-12-10T19:09:27.5206381Z 
+2026-12-10T19:09:27.5206506Z Run `npm audit` for details.
+2026-12-10T19:09:27.5680593Z ##[group]Run npm run format:check
+2026-12-10T19:09:27.5680938Z npm run format:check
+2026-12-10T19:09:27.5696719Z shell: /usr/bin/bash -e {0}
+2026-12-10T19:09:27.5697010Z ##[endgroup]
+2026-12-10T19:09:27.6421300Z 
+2026-12-10T19:09:27.6421698Z > format:check
+2026-12-10T19:09:27.6422165Z > prettier --check .
+2026-12-10T19:09:27.6422351Z 
+2026-12-10T19:09:27.7045780Z Checking formatting...
+2026-12-10T19:09:30.3686458Z All matched files use Prettier code style!
+2026-12-10T19:09:30.4561834Z ##[group]Run npm run lint
+2026-12-10T19:09:30.4562127Z npm run lint
+2026-12-10T19:09:30.4579203Z shell: /usr/bin/bash -e {0}
+2026-12-10T19:09:30.4579565Z ##[endgroup]
+2026-12-10T19:09:30.5262208Z 
+2026-12-10T19:09:30.5262536Z > lint
+2026-12-10T19:09:30.5262928Z > eslint .
+2026-12-10T19:09:30.5263095Z 
+2026-12-10T19:09:36.7465959Z ##[group]Run npm run test:coverage
+2026-12-10T19:09:36.7466502Z npm run test:coverage
+2026-12-10T19:09:36.7490528Z shell: /usr/bin/bash -e {0}
+2026-12-10T19:09:36.7490935Z ##[endgroup]
+2026-12-10T19:09:36.8210255Z 
+2026-12-10T19:09:36.8211140Z > test:coverage
+2026-12-10T19:09:36.8211794Z > vitest run --coverage
+2026-12-10T19:09:36.8212027Z 
+2026-12-10T19:09:37.1486679Z 
+2026-12-10T19:09:37.1489497Z  RUN  v5.0.5 /home/runner/work/ClinicalStudyPB-project/ClinicalStudyPB-project/web
+2026-12-10T19:09:37.1490488Z       Coverage enabled with v8
+2026-12-10T19:09:37.1490837Z 
+2026-12-10T19:09:39.7657745Z stderr | src/pages/pacientes/listagem.test.tsx > T32.4 — Gestão de pacientes > 2.3: só envia desativação após confirmar, impede envio duplo e recarrega preservando os filtros
+2026-12-10T19:09:39.7660346Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:39.7661197Z 
+2026-12-10T19:09:39.8727566Z stderr | src/pages/pacientes/listagem.test.tsx > T32.4 — Gestão de pacientes > 2.3: voltar da confirmação não altera a conta
+2026-12-10T19:09:39.8729262Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:39.8761089Z 
+2026-12-10T19:09:39.9459593Z stderr | src/pages/pacientes/listagem.test.tsx > T32.4 — Gestão de pacientes > 2.3: preserva erro de participação ativa e orienta retirada RF16 no estudo
+2026-12-10T19:09:39.9519156Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:39.9539481Z 
+2026-12-10T19:09:40.0469750Z stderr | src/pages/pacientes/listagem.test.tsx > T32.4 — Gestão de pacientes > 2.4: oferece arquivamento apenas para EXPIRED e atualiza a conta pela resposta da API
+2026-12-10T19:09:40.0518965Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:40.0527802Z 
+2026-12-10T19:09:40.1179639Z stderr | src/pages/pacientes/listagem.test.tsx > T32.4 — Gestão de pacientes > 2.3–2.4: Desativar conta mantém o modal e mostra literalmente o erro Confirmar desativação HTTP 409 (PATIENT_ALREADY_DEACTIVATED)
+2026-12-10T19:09:40.1199048Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:40.1252349Z 
+2026-12-10T19:09:40.2075857Z stderr | src/pages/pacientes/listagem.test.tsx > T32.4 — Gestão de pacientes > 2.3–2.4: Arquivar conta expirada mantém o modal e mostra literalmente o erro Confirmar arquivamento HTTP 409 (PATIENT_NOT_EXPIRED)
+2026-12-10T19:09:40.2077826Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:40.2078411Z 
+2026-12-10T19:09:40.2789895Z stderr | src/pages/recrutamento/recrutamento.test.tsx > Tela de candidatos com filtro por estudo (RF08 - T12.3 / T12.4) > valida campos obrigatórios e idade antes da chamada HTTP de cadastro
+2026-12-10T19:09:40.2828708Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:40.2867976Z 
+2026-12-10T19:09:40.2901692Z stderr | src/pages/pacientes/listagem.test.tsx > T32.4 — Gestão de pacientes > 2.3–2.4: Desativar conta mantém o modal e mostra literalmente o erro Confirmar desativação HTTP 404 (NOT_FOUND)
+2026-12-10T19:09:40.2909514Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:40.2910386Z 
+2026-12-10T19:09:40.3639503Z stderr | src/pages/pacientes/listagem.test.tsx > T32.4 — Gestão de pacientes > 2.3–2.4: Desativar conta mantém o modal e mostra literalmente o erro Confirmar desativação HTTP 500 (INTERNAL_ERROR)
+2026-12-10T19:09:40.3642007Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:40.3648441Z 
+2026-12-10T19:09:40.5520078Z stderr | src/pages/recrutamento/recrutamento.test.tsx > Tela de candidatos com filtro por estudo (RF08 - T12.3 / T12.4) > cadastra candidato válido e atualiza a listagem com o retorno da API
+2026-12-10T19:09:40.5529462Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:40.5627801Z 
+2026-12-10T19:09:40.8699991Z stderr | src/pages/recrutamento/recrutamento.test.tsx > Tela de candidatos com filtro por estudo (RF08 - T12.3 / T12.4) > exibe erro claro no modal ao receber conflito de duplicidade (HTTP 409)
+2026-12-10T19:09:40.8702311Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:40.8737891Z 
+2026-12-10T19:09:41.2861473Z stderr | src/pages/pacientes/listagem.test.tsx > T32.5 — Filtros e ciclo de vida da conta do paciente > 2.3: desativação bem-sucedida atualiza o selo e preserva os vínculos sem nova ação de desativar
+2026-12-10T19:09:41.2865343Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:41.2866209Z 
+2026-12-10T19:09:41.4206496Z stderr | src/pages/pacientes/listagem.test.tsx > T32.5 — Filtros e ciclo de vida da conta do paciente > 2.4: arquivar remove a conta da consulta de expiradas e mantém o filtro EXPIRED
+2026-12-10T19:09:41.4208517Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:41.4209387Z 
+2026-12-10T19:09:41.4299566Z stderr | src/pages/estudos/visualizar.test.tsx > visualização de estudos > confirma a transição do responsável e atualiza o estado pela resposta da API
+2026-12-10T19:09:41.4338004Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:41.4338948Z 
+2026-12-10T19:09:41.5439961Z stderr | src/pages/pacientes/listagem.test.tsx > T32.4 / T32.5 — Revisão dos cards e do feedback > Aplicar filtros limpa o sucesso anterior imediatamente, mesmo com a consulta pendente
+2026-12-10T19:09:41.5469339Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:41.5514443Z 
+2026-12-10T19:09:41.6520280Z stderr | src/pages/pacientes/listagem.test.tsx > T32.4 / T32.5 — Revisão dos cards e do feedback > Limpar filtros limpa o sucesso anterior imediatamente, mesmo com a consulta pendente
+2026-12-10T19:09:41.6539616Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:41.6561856Z 
+2026-12-10T19:09:41.7399651Z stderr | src/pages/pacientes/listagem.test.tsx > T32.4 / T32.5 — Revisão dos cards e do feedback > Atualizar lista limpa o sucesso anterior imediatamente, mesmo com a consulta pendente
+2026-12-10T19:09:41.7429682Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:41.7449332Z 
+2026-12-10T19:09:41.7709142Z stderr | src/pages/estudos/visualizar.test.tsx > visualização de estudos > mostra o motivo do conflito e permite atualizar antes de uma nova transição
+2026-12-10T19:09:41.7738884Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:41.7765661Z 
+2026-12-10T19:09:41.8547735Z stderr | src/pages/pacientes/listagem.test.tsx > T32.4 / T32.5 — Revisão dos cards e do feedback > abrir outro modal limpa o sucesso anterior e mantém apenas o erro da nova operação
+2026-12-10T19:09:41.8549187Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:41.8549768Z 
+2026-12-10T19:09:41.8901499Z stderr | src/pages/pacientes/listagem.test.tsx > T32.4 / T32.5 — Revisão dos cards e do feedback > abrir outro modal limpa o sucesso anterior e mantém apenas o erro da nova operação
+2026-12-10T19:09:41.8903348Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:41.8903898Z 
+2026-12-10T19:09:42.0000133Z  ✓ src/pages/pacientes/listagem.test.tsx (34 tests) 2652ms
+2026-12-10T19:09:42.1410252Z stderr | src/pages/estudos/visualizar.test.tsx > visualização de estudos > retorna do recrutamento ao planejamento após confirmação
+2026-12-10T19:09:42.1419452Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:42.1420511Z 
+2026-12-10T19:09:42.2979438Z stderr | src/pages/recrutamento/recrutamento.test.tsx > T24.3: preserva o cancelamento e a consulta de cancelados na lista de cards
+2026-12-10T19:09:42.2980880Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:42.2981715Z 
+2026-12-10T19:09:42.4814772Z stderr | src/pages/estudos/visualizar.test.tsx > visualização de estudos > exige justificativa para cancelar e envia o texto sem espaços nas extremidades
+2026-12-10T19:09:42.4839474Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:42.4840494Z 
+2026-12-10T19:09:42.5035291Z stderr | src/pages/recrutamento/recrutamento.test.tsx > RF08 — andamento e cancelamento (T17.8) > RF08-P05: cancelamento mantém filtro ativo e mostra o histórico retornado pela API
+2026-12-10T19:09:42.5037024Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:42.5037859Z 
+2026-12-10T19:09:42.6895338Z stderr | src/pages/recrutamento/recrutamento.test.tsx > RF08 — andamento e cancelamento (T17.8) > RF08-P01: concluir convite remove o código da tela e não o grava em nenhum storage
+2026-12-10T19:09:42.6899025Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:42.6899944Z 
+2026-12-10T19:09:42.9325096Z stderr | src/pages/estudos/visualizar.test.tsx > visualização de estudos > restaura cancelamento para a origem PLANNING consultada no histórico
+2026-12-10T19:09:42.9389548Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:42.9419368Z 
+2026-12-10T19:09:43.1066465Z stderr | src/pages/recrutamento/recrutamento.test.tsx > RF08 — andamento e cancelamento (T17.8) > RF08-P03: conflito CANDIDATE_ALREADY_INCLUDED consulta candidato e estudo e bloqueia novo cancelamento
+2026-12-10T19:09:43.1072853Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:43.1073627Z 
+2026-12-10T19:09:43.1279457Z stderr | src/pages/estudos/visualizar.test.tsx > visualização de estudos > restaura cancelamento para a origem RECRUITMENT consultada no histórico
+2026-12-10T19:09:43.1299171Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:43.1327654Z 
+2026-12-10T19:09:43.2644660Z stderr | src/pages/recrutamento/recrutamento.test.tsx > RF08 — andamento e cancelamento (T17.8) > RF08-P03: conflito CANDIDATE_ALREADY_CANCELLED consulta candidato e estudo e bloqueia novo cancelamento
+2026-12-10T19:09:43.2645996Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:43.2646547Z 
+2026-12-10T19:09:43.4343788Z stderr | src/pages/recrutamento/recrutamento.test.tsx > RF08 — andamento e cancelamento (T17.8) > RF08-P03: conflito STUDY_NOT_RECRUITING consulta candidato e estudo e bloqueia novo cancelamento
+2026-12-10T19:09:43.4345925Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:43.4346737Z 
+2026-12-10T19:09:43.7852735Z stderr | src/pages/estudos/visualizar.test.tsx > visualização de estudos > mostra a pré-condição do HTTP 409 sem exigir atualização de estado
+2026-12-10T19:09:43.7894537Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:43.7916109Z 
+2026-12-10T19:09:43.8078897Z stderr | src/pages/recrutamento/recrutamento.test.tsx > T22.3: registra retirada, oculta Agendar e mantém histórico e vaga ocupada
+2026-12-10T19:09:43.8108815Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:43.8137682Z 
+2026-12-10T19:09:44.0020225Z stderr | src/pages/estudos/visualizar.test.tsx > visualização de estudos > edita pelo modal existente, mantém o responsável e atualiza os detalhes após sucesso
+2026-12-10T19:09:44.0039795Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:44.0088003Z 
+2026-12-10T19:09:44.0283717Z stderr | src/pages/recrutamento/recrutamento.test.tsx > T22.3: mantém o participante ativo e mostra o erro da API no modal
+2026-12-10T19:09:44.0285520Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:44.0286454Z 
+2026-12-10T19:09:44.1469299Z  ✓ src/pages/recrutamento/recrutamento.test.tsx (33 tests) 4571ms
+2026-12-10T19:09:44.1470270Z    ✓ Tela de candidatos com filtro por estudo (RF08 - T12.3 / T12.4) (12)
+2026-12-10T19:09:44.1471352Z      ✓ valida campos obrigatórios e idade antes da chamada HTTP de cadastro 327ms
+2026-12-10T19:09:44.1472710Z      ✓ cadastra candidato válido e atualiza a listagem com o retorno da API 322ms
+2026-12-10T19:09:45.0581791Z stderr | src/pages/usuarios/listagem.test.tsx > Gestão de usuários > só desativa ao salvar e confirmar, bloqueando a requisição pendente
+2026-12-10T19:09:45.0699451Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:45.0778213Z 
+2026-12-10T19:09:45.6011018Z stderr | src/pages/usuarios/listagem.test.tsx > Gestão de usuários > ativa somente após salvar e confirmar
+2026-12-10T19:09:45.6015311Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:45.6016133Z 
+2026-12-10T19:09:45.9973684Z stderr | src/pages/usuarios/listagem.test.tsx > Gestão de usuários > descarta a mudança do interruptor quando o modal é cancelado
+2026-12-10T19:09:45.9975959Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:45.9989106Z 
+2026-12-10T19:09:46.1872129Z stderr | src/pages/usuarios/listagem.test.tsx > Gestão de usuários > descarta a mudança do interruptor quando o modal é cancelado
+2026-12-10T19:09:46.1886114Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:46.1908122Z 
+2026-12-10T19:09:46.3874185Z stderr | src/pages/usuarios/listagem.test.tsx > Gestão de usuários > mantém a situação original e o formulário se a alteração for recusada
+2026-12-10T19:09:46.3903079Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:46.3907894Z 
+2026-12-10T19:09:46.4738252Z stderr | src/pages/estudos/listagem.test.tsx > estudos conectados à API > cadastra no backend com o pesquisador logado e usa a resposta do servidor
+2026-12-10T19:09:46.4739942Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:46.4740821Z 
+2026-12-10T19:09:46.7192179Z stderr | src/pages/estudos/listagem.test.tsx > estudos conectados à API > preserva o responsável na edição e bloqueia o formulário até o PUT terminar
+2026-12-10T19:09:46.7239677Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:46.7242695Z 
+2026-12-10T19:09:46.8176226Z stderr | src/pages/usuarios/listagem.test.tsx > Gestão de usuários > informa salvamento parcial e repete somente a situação ao tentar novamente
+2026-12-10T19:09:46.8209354Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:46.8237857Z 
+2026-12-10T19:09:46.9079483Z stderr | src/pages/estudos/listagem.test.tsx > estudos conectados à API > mantém o modal e os dados digitados quando uma regra do backend rejeita a edição
+2026-12-10T19:09:46.9118984Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:46.9119832Z 
+2026-12-10T19:09:47.1030405Z stderr | src/pages/estudos/listagem.test.tsx > estudos conectados à API > descarta a edição cancelada sem alterar a tabela nem enviar requisição
+2026-12-10T19:09:47.1032284Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:47.1033635Z 
+2026-12-10T19:09:47.2069909Z stderr | src/pages/estudos/listagem.test.tsx > estudos conectados à API > descarta a edição cancelada sem alterar a tabela nem enviar requisição
+2026-12-10T19:09:47.2099330Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:47.2100325Z 
+2026-12-10T19:09:47.2915689Z stderr | src/pages/usuarios/listagem.test.tsx > Gestão de usuários > não altera a situação quando os dados de edição são rejeitados
+2026-12-10T19:09:47.2916888Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:47.2917600Z 
+2026-12-10T19:09:47.3165701Z stderr | src/pages/estudos/listagem.test.tsx > estudos conectados à API > valida objetivo, limite inteiro e datas antes de enviar
+2026-12-10T19:09:47.3199862Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:47.3200807Z 
+2026-12-10T19:09:47.5962202Z stderr | src/pages/usuarios/listagem.test.tsx > Gestão de usuários > rejeita e-mail sem domínio completo no cadastro e permite corrigir
+2026-12-10T19:09:47.5963853Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:47.5964609Z 
+2026-12-10T19:09:47.6414986Z  ✓ src/pages/estudos/listagem.test.tsx (13 tests) 1610ms
+2026-12-10T19:09:47.9499118Z stderr | src/pages/usuarios/listagem.test.tsx > Gestão de usuários > rejeita e-mail sem domínio completo no edição e permite corrigir
+2026-12-10T19:09:47.9501098Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:47.9501978Z 
+2026-12-10T19:09:48.1778748Z stderr | src/pages/usuarios/listagem.test.tsx > Gestão de usuários > lista, cadastra e edita usuários com JWT sem enviar senha na edição
+2026-12-10T19:09:48.1809290Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:48.1827995Z 
+2026-12-10T19:09:48.4110081Z stderr | src/pages/usuarios/listagem.test.tsx > Gestão de usuários > lista, cadastra e edita usuários com JWT sem enviar senha na edição
+2026-12-10T19:09:48.4139489Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:48.4177777Z 
+2026-12-10T19:09:48.7194656Z stderr | src/pages/usuarios/listagem.test.tsx > Gestão de usuários > mantém o modal e os dados quando o backend rejeita e-mail duplicado
+2026-12-10T19:09:48.7240122Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:48.7241228Z 
+2026-12-10T19:09:49.0389523Z stderr | src/pages/usuarios/listagem.test.tsx > Gestão de usuários > mostra validação da API apenas no campo correspondente
+2026-12-10T19:09:49.0399837Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:49.0400792Z 
+2026-12-10T19:09:49.2609922Z stderr | src/pages/usuarios/listagem.test.tsx > Gestão de usuários > mantém alerta geral e foco no resumo quando a API fica indisponível ao salvar
+2026-12-10T19:09:49.2640184Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:49.2667721Z 
+2026-12-10T19:09:49.6395787Z  ✓ src/pages/usuarios/listagem.test.tsx (22 tests) 5948ms
+2026-12-10T19:09:49.6397805Z    ✓ Gestão de usuários (22)
+2026-12-10T19:09:49.6398861Z      ✓ combina busca, perfil e situação e permite limpar os filtros sem novas requisições 851ms
+2026-12-10T19:09:49.6412334Z      ✓ só desativa ao salvar e confirmar, bloqueando a requisição pendente 616ms
+2026-12-10T19:09:49.6413413Z      ✓ ativa somente após salvar e confirmar 313ms
+2026-12-10T19:09:49.6414391Z      ✓ descarta a mudança do interruptor quando o modal é cancelado 429ms
+2026-12-10T19:09:49.6415365Z      ✓ mantém a situação original e o formulário se a alteração for recusada 437ms
+2026-12-10T19:09:49.6416403Z      ✓ informa salvamento parcial e repete somente a situação ao tentar novamente 494ms
+2026-12-10T19:09:49.6417522Z      ✓ não altera a situação quando os dados de edição são rejeitados 337ms
+2026-12-10T19:09:49.6418552Z      ✓ rejeita e-mail sem domínio completo no cadastro e permite corrigir 323ms
+2026-12-10T19:09:49.6419504Z      ✓ lista, cadastra e edita usuários com JWT sem enviar senha na edição 513ms
+2026-12-10T19:09:49.7955044Z stderr | src/components/estudos/ParticipantesEstudo.rf20.test.tsx > RF20 / T29.7: efetiva pedido e exibe conclusão da API (cards: false)
+2026-12-10T19:09:49.7970003Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:49.8003260Z 
+2026-12-10T19:09:49.9920140Z stderr | src/components/estudos/ParticipantesEstudo.rf20.test.tsx > RF20 / T29.7: efetiva pedido e exibe conclusão da API (cards: true)
+2026-12-10T19:09:49.9941181Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:49.9992500Z 
+2026-12-10T19:09:50.2309709Z stderr | src/components/estudos/ParticipantesEstudo.rf20.test.tsx > RF20 / T29.7: pedido sem motivo exige justificativa do coordenador no modal existente
+2026-12-10T19:09:50.2339759Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:50.2357958Z 
+2026-12-10T19:09:50.8862027Z stderr | src/components/estudos/ParticipantesEstudo.rf20.test.tsx > RF20 / T29.7: erro 409 PARTICIPANT_ALREADY_WITHDRAWN mantém pedido pendente, motivo e participante intactos
+2026-12-10T19:09:50.8881316Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:50.8882332Z 
+2026-12-10T19:09:51.0400146Z stderr | src/components/estudos/ParticipantesEstudo.rf20.test.tsx > RF20 / T29.7: erro 409 STUDY_READ_ONLY mantém pedido pendente, motivo e participante intactos
+2026-12-10T19:09:51.0449554Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:51.0507761Z 
+2026-12-10T19:09:51.1605104Z stderr | src/components/estudos/ParticipantesEstudo.rf20.test.tsx > RF20 / T29.7: erro 500 INTERNAL_ERROR mantém pedido pendente, motivo e participante intactos
+2026-12-10T19:09:51.1609242Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:51.1610071Z 
+2026-12-10T19:09:51.2589983Z stderr | src/components/estudos/ParticipantesEstudo.rf20.test.tsx > RF20 / T29.7: permite corrigir o motivo e tentar novamente após erro 500
+2026-12-10T19:09:51.2593248Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:51.2594038Z 
+2026-12-10T19:09:51.4526056Z  ✓ src/components/candidatos/AvaliacaoElegibilidade.test.tsx (8 tests) 671ms
+2026-12-10T19:09:51.4833649Z  ✓ src/components/estudos/ParticipantesEstudo.rf20.test.tsx (14 tests) 1973ms
+2026-12-10T19:09:51.4846466Z    ✓ RF20 / T29.7: efetiva pedido e exibe conclusão da API (cards: false) 463ms
+2026-12-10T19:09:52.6420148Z stderr | src/pages/estudos/visualizar.test.tsx > T24.5 — Confirmação de estado: Voltar preserva o estudo sem enviar alteração
+2026-12-10T19:09:52.6468824Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:52.6484147Z 
+2026-12-10T19:09:53.3260991Z stderr | src/components/visitas/ModalResultadosVisita.test.tsx > RF14 — resultados da visita (T20.5) > RF14-M16: sessão rejeitada impede novas gravações sem repetir o PUT
+2026-12-10T19:09:53.3262936Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:53.3264067Z 
+2026-12-10T19:09:53.3660137Z  ✓ src/pages/estudos/visualizar.test.tsx (51 tests) 13452ms
+2026-12-10T19:09:53.3668577Z    ✓ visualização de estudos (28)
+2026-12-10T19:09:53.3679360Z      ✓ libera as ações do estudo após falha nas visitas e permite recuperar a aba 352ms
+2026-12-10T19:09:53.3680730Z      ✓ confirma a transição do responsável e atualiza o estado pela resposta da API 421ms
+2026-12-10T19:09:53.3681997Z      ✓ mostra o motivo do conflito e permite atualizar antes de uma nova transição 372ms
+2026-12-10T19:09:53.3683277Z      ✓ retorna do recrutamento ao planejamento após confirmação 309ms
+2026-12-10T19:09:53.3684380Z      ✓ exige justificativa para cancelar e envia o texto sem espaços nas extremidades 408ms
+2026-12-10T19:09:53.3685712Z      ✓ edita pelo modal existente, mantém o responsável e atualiza os detalhes após sucesso 338ms
+2026-12-10T19:09:53.3687208Z    ✓ T24.5 — Hierarquia das ações: no máximo uma primária nas quatro abas em PLANNING para responsável 646ms
+2026-12-10T19:09:53.3688882Z    ✓ T24.5 — Hierarquia das ações: no máximo uma primária nas quatro abas em PLANNING para outro pesquisador 510ms
+2026-12-10T19:09:53.3690183Z    ✓ T24.5 — Hierarquia das ações: no máximo uma primária nas quatro abas em PLANNING para coordenador 528ms
+2026-12-10T19:09:53.3691558Z    ✓ T24.5 — Hierarquia das ações: no máximo uma primária nas quatro abas em RECRUITMENT para responsável 628ms
+2026-12-10T19:09:53.3692848Z    ✓ T24.5 — Hierarquia das ações: no máximo uma primária nas quatro abas em RECRUITMENT para outro pesquisador 382ms
+2026-12-10T19:09:53.3694180Z    ✓ T24.5 — Hierarquia das ações: no máximo uma primária nas quatro abas em RECRUITMENT para coordenador 584ms
+2026-12-10T19:09:53.3695871Z    ✓ T24.5 — Hierarquia das ações: no máximo uma primária nas quatro abas em EXECUTION para responsável 508ms
+2026-12-10T19:09:53.3697210Z    ✓ T24.5 — Hierarquia das ações: no máximo uma primária nas quatro abas em EXECUTION para outro pesquisador 486ms
+2026-12-10T19:09:53.3699008Z    ✓ T24.5 — Hierarquia das ações: no máximo uma primária nas quatro abas em EXECUTION para coordenador 452ms
+2026-12-10T19:09:53.3700255Z    ✓ T24.5 — Hierarquia das ações: no máximo uma primária nas quatro abas em CLOSED para responsável 591ms
+2026-12-10T19:09:53.3701569Z    ✓ T24.5 — Hierarquia das ações: no máximo uma primária nas quatro abas em CLOSED para outro pesquisador 505ms
+2026-12-10T19:09:53.3702889Z    ✓ T24.5 — Hierarquia das ações: no máximo uma primária nas quatro abas em CLOSED para coordenador 470ms
+2026-12-10T19:09:53.3704288Z    ✓ T24.5 — Hierarquia das ações: no máximo uma primária nas quatro abas em CANCELLED para responsável 634ms
+2026-12-10T19:09:53.3705639Z    ✓ T24.5 — Hierarquia das ações: no máximo uma primária nas quatro abas em CANCELLED para outro pesquisador 479ms
+2026-12-10T19:09:53.3706932Z    ✓ T24.5 — Hierarquia das ações: no máximo uma primária nas quatro abas em CANCELLED para coordenador 488ms
+2026-12-10T19:09:53.3911210Z stderr | src/pages/estudos/criterios.test.tsx > critérios de inclusão e exclusão — RF05 > cadastra inclusão em PLANNING e recarrega a lista pela API
+2026-12-10T19:09:53.3919087Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:53.3920078Z 
+2026-12-10T19:09:53.4990765Z stderr | src/components/visitas/ModalResultadosVisita.test.tsx > RF14 — resultados da visita (T20.5) > RF14-M01: apresenta um campo por atividade na ordem do protocolo
+2026-12-10T19:09:53.4992729Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:53.4993597Z 
+2026-12-10T19:09:53.6069713Z stderr | src/components/visitas/ModalResultadosVisita.test.tsx > RF14 — resultados da visita (T20.5) > RF14-M02: criação 201 atualiza somente a atividade confirmada pela API
+2026-12-10T19:09:53.6109120Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:53.6129080Z 
+2026-12-10T19:09:53.7089703Z stderr | src/pages/estudos/criterios.test.tsx > critérios de inclusão e exclusão — RF05 > cadastra exclusão em RECRUITMENT e recarrega a lista pela API
+2026-12-10T19:09:53.7119469Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:53.7157901Z 
+2026-12-10T19:09:53.7212814Z stderr | src/components/visitas/ModalResultadosVisita.test.tsx > RF14 — resultados da visita (T20.5) > RF14-M03: edição 200 substitui resultado e remove observação omitida
+2026-12-10T19:09:53.7239142Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:53.7251767Z 
+2026-12-10T19:09:53.8239588Z stderr | src/components/visitas/ModalResultadosVisita.test.tsx > RF14 — resultados da visita (T20.5) > RF14-M04: reabrir consulta novamente o resultado persistido
+2026-12-10T19:09:53.8280593Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:53.8281394Z 
+2026-12-10T19:09:53.9342682Z stderr | src/components/visitas/ModalResultadosVisita.test.tsx > RF14 — resultados da visita (T20.5) > RF14-M04: reabrir consulta novamente o resultado persistido
+2026-12-10T19:09:53.9359292Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:53.9363555Z 
+2026-12-10T19:09:53.9769265Z stderr | src/components/visitas/ModalResultadosVisita.test.tsx > RF14 — resultados da visita (T20.5) > RF14-M05: situação atual SCHEDULED mantém resultados em consulta
+2026-12-10T19:09:53.9818907Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:53.9848400Z 
+2026-12-10T19:09:54.0079404Z stderr | src/pages/estudos/criterios.test.tsx > critérios de inclusão e exclusão — RF05 > bloqueia tipo ausente e descrição vazia ou composta de espaços
+2026-12-10T19:09:54.0088950Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:54.0123939Z 
+2026-12-10T19:09:54.0381100Z stderr | src/components/visitas/ModalResultadosVisita.test.tsx > RF14 — resultados da visita (T20.5) > RF14-M05: situação atual ABSENT mantém resultados em consulta
+2026-12-10T19:09:54.0392480Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:54.0405253Z 
+2026-12-10T19:09:54.0919604Z stderr | src/components/visitas/ModalResultadosVisita.test.tsx > RF14 — resultados da visita (T20.5) > RF14-M05: situação atual CANCELLED mantém resultados em consulta
+2026-12-10T19:09:54.0929312Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:54.0930081Z 
+2026-12-10T19:09:54.1318790Z stderr | src/components/visitas/ModalResultadosVisita.test.tsx > RF14 — resultados da visita (T20.5) > RF14-M06: perfil COORDINATOR e usuário 9 não autorizado consultam sem gravação
+2026-12-10T19:09:54.1320176Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:54.1351542Z 
+2026-12-10T19:09:54.2119790Z stderr | src/components/visitas/ModalResultadosVisita.test.tsx > RF14 — resultados da visita (T20.5) > RF14-M06: perfil RESEARCHER e usuário 999 não autorizado consultam sem gravação
+2026-12-10T19:09:54.2139893Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:54.2167989Z 
+2026-12-10T19:09:54.2439329Z stderr | src/pages/estudos/criterios.test.tsx > critérios de inclusão e exclusão — RF05 > exibe o erro HTTP 400 no campo e preserva os dados do formulário
+2026-12-10T19:09:54.2441864Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:54.2442757Z 
+2026-12-10T19:09:54.2851897Z stderr | src/components/visitas/ModalResultadosVisita.test.tsx > RF14 — resultados da visita (T20.5) > RF14-M07: estudo CLOSED impede edição
+2026-12-10T19:09:54.2878854Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:54.2879725Z 
+2026-12-10T19:09:54.3299406Z stderr | src/components/visitas/ModalResultadosVisita.test.tsx > RF14 — resultados da visita (T20.5) > RF14-M07: estudo CANCELLED impede edição
+2026-12-10T19:09:54.3328948Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:54.3357670Z 
+2026-12-10T19:09:54.3836029Z stderr | src/components/visitas/ModalResultadosVisita.test.tsx > RF14 — resultados da visita (T20.5) > RF14-M08: erro 400 é literal e mantém rascunho sem alterar a outra atividade
+2026-12-10T19:09:54.3905303Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:54.3906145Z 
+2026-12-10T19:09:54.4758702Z stderr | src/components/visitas/ModalResultadosVisita.test.tsx > RF14 — resultados da visita (T20.5) > RF14-M09: erro 403 atualiza contexto e não repete o PUT
+2026-12-10T19:09:54.4779092Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:54.4807768Z 
+2026-12-10T19:09:54.5371366Z stderr | src/components/visitas/ModalResultadosVisita.test.tsx > RF14 — resultados da visita (T20.5) > RF14-M09: erro 404 atualiza contexto e não repete o PUT
+2026-12-10T19:09:54.5373081Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:54.5373806Z 
+2026-12-10T19:09:54.5975268Z stderr | src/pages/estudos/criterios.test.tsx > critérios de inclusão e exclusão — RF05 > exibe o bloqueio HTTP 409 e exige atualizar antes de outra submissão
+2026-12-10T19:09:54.5977130Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:54.5978031Z 
+2026-12-10T19:09:54.6090401Z stderr | src/components/visitas/ModalResultadosVisita.test.tsx > RF14 — resultados da visita (T20.5) > RF14-M09: erro 409 atualiza contexto e não repete o PUT
+2026-12-10T19:09:54.6092098Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:54.6093012Z 
+2026-12-10T19:09:54.6849519Z stderr | src/components/visitas/ModalResultadosVisita.test.tsx > RF14 — resultados da visita (T20.5) > RF14-M10: falha na recuperação após conflito bloqueia salvar até Atualizar dados
+2026-12-10T19:09:54.6851404Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:54.6877836Z 
+2026-12-10T19:09:54.8118148Z stderr | src/components/visitas/ModalResultadosVisita.test.tsx > RF14 — resultados da visita (T20.5) > RF14-M11: erro ao carregar é literal e Tentar novamente refaz a consulta
+2026-12-10T19:09:54.8121131Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:54.8121979Z 
+2026-12-10T19:09:54.8688414Z stderr | src/components/visitas/ModalResultadosVisita.test.tsx > RF14 — resultados da visita (T20.5) > RF14-M12: visita sem atividades mostra orientação sem formulário fictício
+2026-12-10T19:09:54.8739010Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:54.8797769Z 
+2026-12-10T19:09:54.9060233Z stderr | src/components/visitas/ModalResultadosVisita.test.tsx > RF14 — resultados da visita (T20.5) > RF14-M13: gravação pendente bloqueia outras atividades e fechamento
+2026-12-10T19:09:54.9089523Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:54.9127080Z 
+2026-12-10T19:09:54.9630612Z stderr | src/components/visitas/ModalResultadosVisita.test.tsx > RF14 — resultados da visita (T20.5) > RF14-M14: atividade removida na recuperação preserva mensagem de erro no modal
+2026-12-10T19:09:54.9669948Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:54.9673490Z 
+2026-12-10T19:09:55.0245388Z stderr | src/components/visitas/ModalResultadosVisita.test.tsx > RF14 — resultados da visita (T20.5) > RF14-M15: fechar consulta não grava nem modifica o estudo
+2026-12-10T19:09:55.0247099Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:55.0248060Z 
+2026-12-10T19:09:55.0558690Z  ✓ src/pages/estudos/criterios.test.tsx (11 tests) 1910ms
+2026-12-10T19:09:55.0568527Z    ✓ critérios de inclusão e exclusão — RF05 (11)
+2026-12-10T19:09:55.0569546Z      ✓ cadastra inclusão em PLANNING e recarrega a lista pela API 602ms
+2026-12-10T19:09:55.0570585Z      ✓ exibe o erro HTTP 400 no campo e preserva os dados do formulário 332ms
+2026-12-10T19:09:55.1269090Z  ✓ src/components/visitas/ModalResultadosVisita.test.tsx (22 tests) 1939ms
+2026-12-10T19:09:55.1270291Z    ✓ RF14 — resultados da visita (T20.5) (22)
+2026-12-10T19:09:55.1279930Z      ✓ RF14-M16: sessão rejeitada impede novas gravações sem repetir o PUT 351ms
+2026-12-10T19:09:55.4878600Z stderr | src/pages/estudos/visitas-previstas.test.tsx > visitas previstas e atividades — RF06 > cadastra após adicionar e remover atividades e atualiza a lista pela API
+2026-12-10T19:09:55.4880533Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:55.4883180Z 
+2026-12-10T19:09:55.8930371Z stderr | src/pages/estudos/visitas-previstas.test.tsx > visitas previstas e atividades — RF06 > lista atividades e edita durante o recrutamento preservando o ID da atividade restante
+2026-12-10T19:09:55.8979624Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:55.9037835Z 
+2026-12-10T19:09:56.1309974Z stderr | src/pages/estudos/visitas-previstas.test.tsx > visitas previstas e atividades — RF06 > bloqueia visita sem data e atividade sem descrição antes de enviar
+2026-12-10T19:09:56.1369366Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:56.1370058Z 
+2026-12-10T19:09:56.2709982Z stderr | src/pages/estudos/visitas-previstas.test.tsx > visitas previstas e atividades — RF06 > bloqueia visita sem data e atividade sem descrição antes de enviar
+2026-12-10T19:09:56.2768653Z An update to ForwardRef(TextArea) inside a test was not wrapped in act(...).
+2026-12-10T19:09:56.2769071Z 
+2026-12-10T19:09:56.2769489Z When testing, code that causes React state updates should be wrapped into act(...):
+2026-12-10T19:09:56.2769877Z 
+2026-12-10T19:09:56.2770153Z act(() => {
+2026-12-10T19:09:56.2770504Z   /* fire events that update state */
+2026-12-10T19:09:56.2770859Z });
+2026-12-10T19:09:56.2771224Z /* assert on the output */
+2026-12-10T19:09:56.2771451Z 
+2026-12-10T19:09:56.2772417Z This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+2026-12-10T19:09:56.2772999Z 
+2026-12-10T19:09:56.3399525Z stderr | src/pages/estudos/visitas-previstas.test.tsx > visitas previstas e atividades — RF06 > apresenta o erro HTTP no campo e conserva os dados digitados
+2026-12-10T19:09:56.3401608Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:56.3402406Z 
+2026-12-10T19:09:56.8644275Z stderr | src/pages/estudos/visitas-previstas.test.tsx > visitas previstas e atividades — RF06 > exclui somente após confirmação e recarrega a lista
+2026-12-10T19:09:56.8646282Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:56.8647071Z 
+2026-12-10T19:09:56.9015328Z stderr | src/pages/estudos/visitas-previstas.test.tsx > visitas previstas e atividades — RF06 > exclui somente após confirmação e recarrega a lista
+2026-12-10T19:09:56.9039328Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:56.9040473Z 
+2026-12-10T19:09:57.0288039Z  ✓ src/pages/estudos/visitas-previstas.test.tsx (10 tests) 1774ms
+2026-12-10T19:09:57.0292708Z    ✓ visitas previstas e atividades — RF06 (10)
+2026-12-10T19:09:57.0348835Z      ✓ cadastra após adicionar e remover atividades e atualiza a lista pela API 566ms
+2026-12-10T19:09:57.0350184Z      ✓ lista atividades e edita durante o recrutamento preservando o ID da atividade restante 313ms
+2026-12-10T19:09:57.3709146Z stderr | src/pages/visitas/visitas.test.tsx > RF13 — desfechos e atualização da lista (T19.4) > RF13-P07: conflito de versão exige nova confirmação e usa a versão atualizada da visita
+2026-12-10T19:09:57.3711023Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:57.3712016Z 
+2026-12-10T19:09:57.7119902Z  ✓ src/components/estudos/HistoricoParticipante.test.tsx (11 tests) 776ms
+2026-12-10T19:09:57.7140099Z    ✓ renderiza histórico completo com visitas, datas, desfechos e resultados sob demanda 308ms
+2026-12-10T19:09:57.7522403Z stderr | src/pages/visitas/visitas.test.tsx > RF13 — desfechos e atualização da lista (T19.4) > RF13-P01: confirmar Realizada atualiza o selo sem recarregar a página
+2026-12-10T19:09:57.7524272Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:57.7524973Z 
+2026-12-10T19:09:58.0020196Z stderr | src/pages/visitas/visitas.test.tsx > RF13 — desfechos e atualização da lista (T19.4) > RF13-P01: confirmar Ausente atualiza o selo sem recarregar a página
+2026-12-10T19:09:58.0022169Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:58.0022965Z 
+2026-12-10T19:09:58.2179957Z stderr | src/pages/visitas/visitas.test.tsx > RF13 — desfechos e atualização da lista (T19.4) > RF13-P01: confirmar Cancelar atualiza o selo sem recarregar a página
+2026-12-10T19:09:58.2181083Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:58.4288311Z 
+2026-12-10T19:09:58.4290956Z stderr | src/pages/visitas/visitas.test.tsx > RF13 — desfechos e atualização da lista (T19.4) > RF13-P02: conflito 409 consulta a visita atual e remove as ações quando já finalizada
+2026-12-10T19:09:58.4295780Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:58.4296962Z 
+2026-12-10T19:09:58.8517614Z stderr | src/pages/visitas/visitas.test.tsx > RF13 — desfechos e atualização da lista (T19.4) > RF13-P03: filtros de situação e participante são enviados à API e mantidos após o desfecho
+2026-12-10T19:09:58.8529741Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:58.8568145Z 
+2026-12-10T19:09:59.2650105Z stderr | src/components/estudos/ParticipantesEstudo.test.tsx > não envia retirada sem motivo para a API
+2026-12-10T19:09:59.2651751Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:59.2677927Z 
+2026-12-10T19:09:59.4082000Z stderr | src/components/estudos/ParticipantesEstudo.test.tsx > fecha a confirmação sem alterar o participante ao voltar
+2026-12-10T19:09:59.4083533Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:59.4084180Z 
+2026-12-10T19:09:59.4779737Z  ✓ src/pages/visitas/visitas.test.tsx (13 tests) 2467ms
+2026-12-10T19:09:59.4789188Z    ✓ RF13 — desfechos e atualização da lista (T19.4) (13)
+2026-12-10T19:09:59.4799099Z      ✓ RF13-P07: conflito de versão exige nova confirmação e usa a versão atualizada da visita 661ms
+2026-12-10T19:09:59.4829175Z      ✓ RF13-P02: conflito 409 consulta a visita atual e remove as ações quando já finalizada 315ms
+2026-12-10T19:09:59.7192032Z stderr | src/components/visitas/VisitasParticipante.test.tsx > RF12 — agenda por participante (T18.5) > RF12-AP01: envio válido usa POST do estudo e participante corretos com JSON e token
+2026-12-10T19:09:59.7194061Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:59.7237890Z 
+2026-12-10T19:09:59.8351934Z stderr | src/components/estudos/ParticipantesEstudo.test.tsx > registra a retirada no estudo, atualiza o selo e remove a ação sem consultar a lista novamente
+2026-12-10T19:09:59.8353834Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:59.8354599Z 
+2026-12-10T19:09:59.9867067Z stderr | src/components/visitas/VisitasParticipante.test.tsx > RF12 — agenda por participante (T18.5) > RF12-AP02: criação aparece na lista existente em ordem cronológica sem nova consulta
+2026-12-10T19:09:59.9868646Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:09:59.9869100Z 
+2026-12-10T19:10:00.2890332Z stderr | src/components/visitas/VisitasParticipante.test.tsx > RF12 — agenda por participante (T18.5) > RF12-AP04: novo agendamento fica visível mesmo se havia outro filtro selecionado
+2026-12-10T19:10:00.2906398Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:00.2938035Z 
+2026-12-10T19:10:00.4723744Z stderr | src/components/visitas/VisitasParticipante.test.tsx > RF12 — agenda por participante (T18.5) > RF12-AP05: VISIT_ALREADY_SCHEDULED mantém mensagem literal, formulário e campos sem inserir registro
+2026-12-10T19:10:00.4749765Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:00.4777741Z 
+2026-12-10T19:10:00.4979243Z  ✓ src/components/estudos/ParticipantesEstudo.test.tsx (16 tests) 1582ms
+2026-12-10T19:10:00.5008684Z    ✓ não envia retirada sem motivo para a API 454ms
+2026-12-10T19:10:00.6295697Z stderr | src/components/visitas/VisitasParticipante.test.tsx > RF12 — agenda por participante (T18.5) > RF12-AP05: VISIT_DATE_NOT_FUTURE mantém mensagem literal, formulário e campos sem inserir registro
+2026-12-10T19:10:00.6297909Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:01.1539997Z 
+2026-12-10T19:10:01.1541917Z  ✓ src/components/visitas/VisitasParticipante.test.tsx (16 tests) 1652ms
+2026-12-10T19:10:01.1559649Z    ✓ RF12 — agenda por participante (T18.5) (16)
+2026-12-10T19:10:01.1579720Z      ✓ RF12-AP01: envio válido usa POST do estudo e participante corretos com JSON e token 443ms
+2026-12-10T19:10:01.7190521Z stderr | src/components/visitas/SolicitacoesReagendamento.test.tsx > RF19 / T28.7: fechar o modal abandona a decisão sem gravar
+2026-12-10T19:10:01.7192524Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:01.7193358Z 
+2026-12-10T19:10:01.8040243Z stderr | src/components/visitas/SolicitacoesReagendamento.test.tsx > RF19 / T28.7: pedido finalizado durante conflito não permite outra decisão
+2026-12-10T19:10:01.8042117Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:01.8042984Z 
+2026-12-10T19:10:01.9359610Z  ✓ src/components/visitas/SolicitacoesReagendamento.test.tsx (13 tests) 735ms
+2026-12-10T19:10:03.2732569Z stderr | src/components/estudos/ModalEstudo.test.tsx > ModalEstudo > valida os campos obrigatórios no cadastro e direciona o foco para o nome
+2026-12-10T19:10:03.2761589Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:03.2787889Z 
+2026-12-10T19:10:03.5470085Z stderr | src/components/estudos/ModalEstudo.test.tsx > ModalEstudo > envia os dados normalizados e preserva o responsável na edição
+2026-12-10T19:10:03.5499797Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:03.5522197Z 
+2026-12-10T19:10:03.7836950Z stderr | src/components/estudos/ModalEstudo.test.tsx > ModalEstudo > impede salvar o limite inválido 0
+2026-12-10T19:10:03.7869478Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:03.7897926Z 
+2026-12-10T19:10:03.8115174Z stderr | src/components/visitas/ModalDecisaoReagendamento.test.tsx > RF19 / T28.7: aceite exige data e destaca o campo antes de chamar a API
+2026-12-10T19:10:03.8116551Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:03.8117205Z 
+2026-12-10T19:10:03.8889457Z stderr | src/components/visitas/ModalDecisaoReagendamento.test.tsx > RF19 / T28.7: data passada impede envio
+2026-12-10T19:10:03.8918839Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:03.8919696Z 
+2026-12-10T19:10:03.9333477Z  ✓ src/pages/estudos/useRequisitosTransicao.test.tsx (15 tests) 1580ms
+2026-12-10T19:10:03.9335045Z    ✓ bloqueia abrir recrutamento e explica os requisitos ausentes: [ 'critério de inclusão', …(2) ] 382ms
+2026-12-10T19:10:03.9592411Z stderr | src/components/visitas/ModalDecisaoReagendamento.test.tsx > RF19 / T28.7: data antes do início impede envio
+2026-12-10T19:10:03.9740883Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:03.9743651Z 
+2026-12-10T19:10:03.9754581Z stderr | src/components/estudos/ModalEstudo.test.tsx > ModalEstudo > impede salvar o limite inválido -1
+2026-12-10T19:10:03.9756127Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:03.9756997Z 
+2026-12-10T19:10:04.0078943Z stderr | src/components/visitas/ModalDecisaoReagendamento.test.tsx > RF19 / T28.7: data após o fim impede envio
+2026-12-10T19:10:04.0090325Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:04.0097926Z 
+2026-12-10T19:10:04.0678985Z stderr | src/components/visitas/ModalDecisaoReagendamento.test.tsx > RF19 / T28.7: aceite converte horário de Fortaleza e normaliza observação opcional
+2026-12-10T19:10:04.0680351Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:04.0681092Z 
+2026-12-10T19:10:04.1258361Z stderr | src/components/visitas/ModalDecisaoReagendamento.test.tsx > RF19 / T28.7: aceite com observação em branco omite note do envio
+2026-12-10T19:10:04.1288829Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:04.1292614Z 
+2026-12-10T19:10:04.1318879Z stderr | src/components/estudos/ModalEstudo.test.tsx > ModalEstudo > impede salvar o limite inválido 1.5
+2026-12-10T19:10:04.1320395Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:04.1321043Z 
+2026-12-10T19:10:04.1826823Z stderr | src/components/visitas/ModalDecisaoReagendamento.test.tsx > RF19 / T28.7: justificativa vazia bloqueia recusa
+2026-12-10T19:10:04.1830074Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:04.1830811Z 
+2026-12-10T19:10:04.2420080Z stderr | src/components/visitas/ModalDecisaoReagendamento.test.tsx > RF19 / T28.7: justificativa apenas espaços bloqueia recusa
+2026-12-10T19:10:04.2421782Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:04.2422568Z 
+2026-12-10T19:10:04.2979132Z stderr | src/components/estudos/ModalEstudo.test.tsx > ModalEstudo > impede salvar o limite inválido 1000001
+2026-12-10T19:10:04.3128661Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:04.3217769Z 
+2026-12-10T19:10:04.3299709Z stderr | src/components/visitas/ModalDecisaoReagendamento.test.tsx > RF19 / T28.7: justificativa acima de 500 caracteres bloqueia recusa
+2026-12-10T19:10:04.3369117Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:04.3418056Z 
+2026-12-10T19:10:04.3506780Z stderr | src/components/visitas/ModalDecisaoReagendamento.test.tsx > RF19 / T28.7: recusa normalizada envia justificativa sem nova data
+2026-12-10T19:10:04.3508638Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:04.3509529Z 
+2026-12-10T19:10:04.4017149Z stderr | src/components/visitas/ModalDecisaoReagendamento.test.tsx > RF19 / T28.7: recusa no limite de 500 caracteres envia justificativa sem nova data
+2026-12-10T19:10:04.4019037Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:04.4019799Z 
+2026-12-10T19:10:04.4451802Z stderr | src/components/estudos/ModalEstudo.test.tsx > ModalEstudo > aceita o limite máximo de 1.000.000 participantes
+2026-12-10T19:10:04.4453558Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:04.4454308Z 
+2026-12-10T19:10:04.4670722Z stderr | src/components/visitas/ModalDecisaoReagendamento.test.tsx > RF19 / T28.7: erro 400 preserva mensagem, erro de campo e dados preenchidos
+2026-12-10T19:10:04.4728746Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:04.4757749Z 
+2026-12-10T19:10:04.5546174Z stderr | src/components/visitas/ModalDecisaoReagendamento.test.tsx > RF19 / T28.7: erro 409 bloqueia confirmação até recuperar a consulta
+2026-12-10T19:10:04.5548066Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:04.5550572Z 
+2026-12-10T19:10:04.6073608Z stderr | src/components/estudos/ModalEstudo.test.tsx > ModalEstudo > aceita limite mínimo e datas de início e término iguais
+2026-12-10T19:10:04.6075263Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:04.6076144Z 
+2026-12-10T19:10:04.6320810Z stderr | src/components/estudos/ModalEstudo.test.tsx > ModalEstudo > aceita limite mínimo e datas de início e término iguais
+2026-12-10T19:10:04.6322038Z An update to ModalEstudo inside a test was not wrapped in act(...).
+2026-12-10T19:10:04.6322687Z 
+2026-12-10T19:10:04.6323184Z When testing, code that causes React state updates should be wrapped into act(...):
+2026-12-10T19:10:04.6323655Z 
+2026-12-10T19:10:04.6323889Z act(() => {
+2026-12-10T19:10:04.6324410Z   /* fire events that update state */
+2026-12-10T19:10:04.6324930Z });
+2026-12-10T19:10:04.6348572Z /* assert on the output */
+2026-12-10T19:10:04.6372693Z 
+2026-12-10T19:10:04.6373723Z This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+2026-12-10T19:10:04.6374424Z 
+2026-12-10T19:10:04.6919204Z stderr | src/components/estudos/ModalEstudo.test.tsx > ModalEstudo > chama onFechar ao acionar Cancelar sem enviar dados
+2026-12-10T19:10:04.6921025Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:04.6921760Z 
+2026-12-10T19:10:04.6993470Z stderr | src/components/visitas/ModalDecisaoReagendamento.test.tsx > RF19 / T28.7: perda de permissão impede nova decisão, inclusive submit direto
+2026-12-10T19:10:04.6995254Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:04.7004380Z 
+2026-12-10T19:10:04.7388798Z stderr | src/components/visitas/ModalDecisaoReagendamento.test.tsx > RF19 / T28.7: consulta da agenda em andamento bloqueia confirmação até terminar
+2026-12-10T19:10:04.7419040Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:04.7422184Z 
+2026-12-10T19:10:04.8005005Z stderr | src/components/estudos/ModalEstudo.test.tsx > ModalEstudo > chama onFechar ao acionar Fechar modal sem enviar dados
+2026-12-10T19:10:04.8029130Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:04.8115438Z 
+2026-12-10T19:10:04.8139850Z stderr | src/components/visitas/ModalDecisaoReagendamento.test.tsx > RF19 / T28.7: envio pendente impede duplicidade e fechamento
+2026-12-10T19:10:04.8189192Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:04.8257996Z 
+2026-12-10T19:10:04.9139955Z stderr | src/components/estudos/ModalEstudo.test.tsx > ModalEstudo > bloqueia campos, calendários e fechamento enquanto salva
+2026-12-10T19:10:04.9159206Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:04.9160022Z 
+2026-12-10T19:10:04.9251230Z  ✓ src/components/visitas/ModalDecisaoReagendamento.test.tsx (16 tests) 1343ms
+2026-12-10T19:10:04.9252409Z    ✓ RF19 / T28.7: aceite exige data e destaca o campo antes de chamar a API 329ms
+2026-12-10T19:10:05.1039743Z stderr | src/components/estudos/ModalEstudo.test.tsx > ModalEstudo > mostra o erro de campo da API sem duplicar o resumo e preserva os valores
+2026-12-10T19:10:05.1059368Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:05.1117972Z 
+2026-12-10T19:10:05.2512078Z stderr | src/components/estudos/ModalEstudo.test.tsx > ModalEstudo > trata HTTP 401 e mantém o formulário disponível
+2026-12-10T19:10:05.2513961Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:05.2514708Z 
+2026-12-10T19:10:05.4009573Z stderr | src/components/estudos/ModalEstudo.test.tsx > ModalEstudo > trata HTTP 403 e mantém o formulário disponível
+2026-12-10T19:10:05.4012860Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:05.4013965Z 
+2026-12-10T19:10:05.5470760Z  ✓ src/components/estudos/ModalEstudo.test.tsx (14 tests) 2543ms
+2026-12-10T19:10:05.5471899Z    ✓ ModalEstudo (14)
+2026-12-10T19:10:05.5472916Z      ✓ valida os campos obrigatórios no cadastro e direciona o foco para o nome 514ms
+2026-12-10T19:10:05.9300204Z stderr | src/components/usuarios/ModalUsuario.test.tsx > ModalUsuario > bloqueia o cadastro quando os campos obrigatórios estão vazios
+2026-12-10T19:10:05.9320103Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:05.9347849Z 
+2026-12-10T19:10:06.0242015Z stderr | src/components/usuarios/ModalUsuario.test.tsx > ModalUsuario > bloqueia o cadastro quando os campos obrigatórios estão vazios
+2026-12-10T19:10:06.0244053Z An update to ForwardRef(TextField) inside a test was not wrapped in act(...).
+2026-12-10T19:10:06.0244800Z 
+2026-12-10T19:10:06.0245437Z When testing, code that causes React state updates should be wrapped into act(...):
+2026-12-10T19:10:06.0245980Z 
+2026-12-10T19:10:06.0246347Z act(() => {
+2026-12-10T19:10:06.0246922Z   /* fire events that update state */
+2026-12-10T19:10:06.0247662Z });
+2026-12-10T19:10:06.0248178Z /* assert on the output */
+2026-12-10T19:10:06.0248530Z 
+2026-12-10T19:10:06.0249225Z This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+2026-12-10T19:10:06.0250236Z An update to ForwardRef(TextField) inside a test was not wrapped in act(...).
+2026-12-10T19:10:06.0250711Z 
+2026-12-10T19:10:06.0251195Z When testing, code that causes React state updates should be wrapped into act(...):
+2026-12-10T19:10:06.0251739Z 
+2026-12-10T19:10:06.0251981Z act(() => {
+2026-12-10T19:10:06.0252471Z   /* fire events that update state */
+2026-12-10T19:10:06.0252924Z });
+2026-12-10T19:10:06.0253373Z /* assert on the output */
+2026-12-10T19:10:06.0253668Z 
+2026-12-10T19:10:06.0254434Z This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+2026-12-10T19:10:06.0255411Z An update to ForwardRef(Input) inside a test was not wrapped in act(...).
+2026-12-10T19:10:06.0255855Z 
+2026-12-10T19:10:06.0256325Z When testing, code that causes React state updates should be wrapped into act(...):
+2026-12-10T19:10:06.0256807Z 
+2026-12-10T19:10:06.0257012Z act(() => {
+2026-12-10T19:10:06.0257764Z   /* fire events that update state */
+2026-12-10T19:10:06.0258233Z });
+2026-12-10T19:10:06.0258659Z /* assert on the output */
+2026-12-10T19:10:06.0258941Z 
+2026-12-10T19:10:06.0259583Z This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+2026-12-10T19:10:06.0286563Z An update to ForwardRef(Input) inside a test was not wrapped in act(...).
+2026-12-10T19:10:06.0287504Z 
+2026-12-10T19:10:06.0288064Z When testing, code that causes React state updates should be wrapped into act(...):
+2026-12-10T19:10:06.0288567Z 
+2026-12-10T19:10:06.0288784Z act(() => {
+2026-12-10T19:10:06.0289328Z   /* fire events that update state */
+2026-12-10T19:10:06.0289789Z });
+2026-12-10T19:10:06.0290188Z /* assert on the output */
+2026-12-10T19:10:06.0290565Z 
+2026-12-10T19:10:06.0291251Z This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+2026-12-10T19:10:06.0292155Z An update to ForwardRef(TextField) inside a test was not wrapped in act(...).
+2026-12-10T19:10:06.0292613Z 
+2026-12-10T19:10:06.0293071Z When testing, code that causes React state updates should be wrapped into act(...):
+2026-12-10T19:10:06.0293480Z 
+2026-12-10T19:10:06.0293725Z act(() => {
+2026-12-10T19:10:06.0294236Z   /* fire events that update state */
+2026-12-10T19:10:06.0294678Z });
+2026-12-10T19:10:06.0295124Z /* assert on the output */
+2026-12-10T19:10:06.0295452Z 
+2026-12-10T19:10:06.0296163Z This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+2026-12-10T19:10:06.0297090Z An update to ForwardRef(TextField) inside a test was not wrapped in act(...).
+2026-12-10T19:10:06.0297891Z 
+2026-12-10T19:10:06.0298386Z When testing, code that causes React state updates should be wrapped into act(...):
+2026-12-10T19:10:06.0298847Z 
+2026-12-10T19:10:06.0299080Z act(() => {
+2026-12-10T19:10:06.0299574Z   /* fire events that update state */
+2026-12-10T19:10:06.0300309Z });
+2026-12-10T19:10:06.0300774Z /* assert on the output */
+2026-12-10T19:10:06.0301118Z 
+2026-12-10T19:10:06.0301893Z This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+2026-12-10T19:10:06.0302990Z An update to ForwardRef(TextField) inside a test was not wrapped in act(...).
+2026-12-10T19:10:06.0303495Z 
+2026-12-10T19:10:06.0303946Z When testing, code that causes React state updates should be wrapped into act(...):
+2026-12-10T19:10:06.0304426Z 
+2026-12-10T19:10:06.0304689Z act(() => {
+2026-12-10T19:10:06.0305151Z   /* fire events that update state */
+2026-12-10T19:10:06.0305617Z });
+2026-12-10T19:10:06.0306255Z /* assert on the output */
+2026-12-10T19:10:06.0306638Z 
+2026-12-10T19:10:06.0307464Z This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+2026-12-10T19:10:06.0308622Z An update to ForwardRef(TextField) inside a test was not wrapped in act(...).
+2026-12-10T19:10:06.0309156Z 
+2026-12-10T19:10:06.0309611Z When testing, code that causes React state updates should be wrapped into act(...):
+2026-12-10T19:10:06.0310096Z 
+2026-12-10T19:10:06.0310338Z act(() => {
+2026-12-10T19:10:06.0310794Z   /* fire events that update state */
+2026-12-10T19:10:06.0311253Z });
+2026-12-10T19:10:06.0311741Z /* assert on the output */
+2026-12-10T19:10:06.0312045Z 
+2026-12-10T19:10:06.0312750Z This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+2026-12-10T19:10:06.0313783Z An update to ForwardRef(Input) inside a test was not wrapped in act(...).
+2026-12-10T19:10:06.0314230Z 
+2026-12-10T19:10:06.0314723Z When testing, code that causes React state updates should be wrapped into act(...):
+2026-12-10T19:10:06.0315223Z 
+2026-12-10T19:10:06.0315467Z act(() => {
+2026-12-10T19:10:06.0315924Z   /* fire events that update state */
+2026-12-10T19:10:06.0316359Z });
+2026-12-10T19:10:06.0316806Z /* assert on the output */
+2026-12-10T19:10:06.0317097Z 
+2026-12-10T19:10:06.0318955Z This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+2026-12-10T19:10:06.0319793Z 
+2026-12-10T19:10:06.0899369Z stderr | src/components/usuarios/ModalUsuario.test.tsx > ModalUsuario > rejeita nome e senha formados apenas por espaços
+2026-12-10T19:10:06.0901644Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:06.0927993Z 
+2026-12-10T19:10:06.3419201Z stderr | src/components/usuarios/ModalUsuario.test.tsx > ModalUsuario > mostra e oculta a senha sem alterar o valor digitado
+2026-12-10T19:10:06.3421059Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:06.3447976Z 
+2026-12-10T19:10:06.6162720Z stderr | src/components/usuarios/ModalUsuario.test.tsx > ModalUsuario > envia o perfil selecionado e o nome sem espaços ao cadastrar
+2026-12-10T19:10:06.6164702Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:06.6165562Z 
+2026-12-10T19:10:06.8010211Z stderr | src/components/visitas/ModalAgendarVisita.test.tsx > RF12 — formulário de agendamento (T18.5) > RF12-AG01: campos obrigatórios impedem envio e recebem indicação de erro
+2026-12-10T19:10:06.8011871Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:06.8012663Z 
+2026-12-10T19:10:06.9430715Z stderr | src/components/visitas/ModalAgendarVisita.test.tsx > RF12 — formulário de agendamento (T18.5) > RF12-AG02: envio válido usa o identificador da visita e o instante de Fortaleza em ISO
+2026-12-10T19:10:06.9432896Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:06.9487872Z 
+2026-12-10T19:10:06.9549491Z stderr | src/components/usuarios/ModalUsuario.test.tsx > ModalUsuario > preenche a edição sem oferecer alteração de senha
+2026-12-10T19:10:06.9579253Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:06.9639414Z 
+2026-12-10T19:10:07.0436757Z stderr | src/components/usuarios/ModalUsuario.test.tsx > ModalUsuario > chama onFechar ao acionar Cancelar sem salvar
+2026-12-10T19:10:07.0439322Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:07.0440130Z 
+2026-12-10T19:10:07.0521610Z stderr | src/components/visitas/ModalAgendarVisita.test.tsx > RF12 — formulário de agendamento (T18.5) > RF12-AG03: mensagem HTTP 400 é exibida literalmente
+2026-12-10T19:10:07.0529040Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:07.0529932Z 
+2026-12-10T19:10:07.0999040Z stderr | src/components/usuarios/ModalUsuario.test.tsx > ModalUsuario > chama onFechar ao acionar Fechar modal sem salvar
+2026-12-10T19:10:07.1028777Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:07.1067678Z 
+2026-12-10T19:10:07.1773124Z stderr | src/components/visitas/ModalAgendarVisita.test.tsx > RF12 — formulário de agendamento (T18.5) > RF12-AG03: mensagem HTTP 409 é exibida literalmente
+2026-12-10T19:10:07.1774954Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:07.1775696Z 
+2026-12-10T19:10:07.1776745Z stderr | src/components/usuarios/ModalUsuario.test.tsx > ModalUsuario > bloqueia os controles e impede envios repetidos durante o cadastro
+2026-12-10T19:10:07.1778623Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:07.1779371Z 
+2026-12-10T19:10:07.2770036Z stderr | src/components/visitas/ModalAgendarVisita.test.tsx > RF12 — formulário de agendamento (T18.5) > RF12-AG04: conflito mantém formulário aberto e preserva visita e data preenchidas
+2026-12-10T19:10:07.2799165Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:07.2847848Z 
+2026-12-10T19:10:07.3720984Z stderr | src/components/visitas/ModalAgendarVisita.test.tsx > RF12 — formulário de agendamento (T18.5) > RF12-AG05: erros de campo da API ficam associados aos respectivos controles
+2026-12-10T19:10:07.3723046Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:07.3723812Z 
+2026-12-10T19:10:07.4226010Z stderr | src/components/usuarios/ModalUsuario.test.tsx > ModalUsuario > informa sessão expirada e mantém os dados para nova tentativa
+2026-12-10T19:10:07.4227177Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:07.4227821Z 
+2026-12-10T19:10:07.5070261Z stderr | src/components/visitas/ModalAgendarVisita.test.tsx > RF12 — formulário de agendamento (T18.5) > RF12-AG06: nova tentativa consulta as visitas previstas após erro de carregamento
+2026-12-10T19:10:07.5094546Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:07.5095433Z 
+2026-12-10T19:10:07.5260823Z stderr | src/components/usuarios/ModalUsuario.test.tsx > usa Pesquisador como padrão válido e não oferece Participante
+2026-12-10T19:10:07.5279115Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:07.5306769Z 
+2026-12-10T19:10:07.5929601Z stderr | src/components/visitas/ModalAgendarVisita.test.tsx > RF12 — formulário de agendamento (T18.5) > RF12-AG07: estudo sem visitas previstas mantém o envio bloqueado
+2026-12-10T19:10:07.5978861Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:07.5979555Z 
+2026-12-10T19:10:07.6437982Z stderr | src/components/visitas/ModalAgendarVisita.test.tsx > RF12 — formulário de agendamento (T18.5) > RF12-AG08: condição de agendamento indisponível bloqueia os campos e o envio
+2026-12-10T19:10:07.6449398Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:07.6478238Z 
+2026-12-10T19:10:07.6572439Z stderr | src/components/usuarios/ModalUsuario.test.tsx > bloqueia perfil e situação da própria conta e permite editar seus dados
+2026-12-10T19:10:07.6574234Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:07.6575054Z 
+2026-12-10T19:10:07.6972153Z stderr | src/components/visitas/ModalDesfechoVisita.test.tsx > RF13 — confirmação do desfecho (T19.4) > RF13-D01: cancelar com justificativa vazia () é bloqueado
+2026-12-10T19:10:07.6984040Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:07.7003856Z 
+2026-12-10T19:10:07.7061977Z stderr | src/components/visitas/ModalAgendarVisita.test.tsx > RF12 — formulário de agendamento (T18.5) > RF12-AG09: confirmação pendente impede envio duplicado e fechamento
+2026-12-10T19:10:07.7064602Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:07.7082938Z 
+2026-12-10T19:10:07.7702697Z stderr | src/components/visitas/ModalDesfechoVisita.test.tsx > RF13 — confirmação do desfecho (T19.4) > RF13-D01: cancelar com justificativa vazia (   ) é bloqueado
+2026-12-10T19:10:07.7729213Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:07.7730239Z 
+2026-12-10T19:10:07.7944912Z stderr | src/components/usuarios/ModalUsuario.test.tsx > mantém os controles habilitados para outro administrador
+2026-12-10T19:10:07.7946325Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:07.7947064Z 
+2026-12-10T19:10:07.8051724Z stderr | src/components/visitas/ModalAgendarVisita.test.tsx > RF12 — formulário de agendamento (T18.5) > RF12-AG10: cancelar fecha o formulário sem enviar agendamento
+2026-12-10T19:10:07.8053960Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:07.8054850Z 
+2026-12-10T19:10:07.8404605Z stderr | src/components/visitas/ModalDesfechoVisita.test.tsx > RF13 — confirmação do desfecho (T19.4) > RF13-D02: justificativa acima de 500 caracteres não é enviada
+2026-12-10T19:10:07.8407026Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:07.8408094Z 
+2026-12-10T19:10:07.8771297Z stderr | src/components/visitas/ModalAgendarVisita.test.tsx > RF12 — formulário de agendamento (T18.5) > RF12-AG11: falha sem resposta HTTP exibe orientação e permite tentar novamente
+2026-12-10T19:10:07.8773312Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:07.8774165Z 
+2026-12-10T19:10:07.8823459Z  ✓ src/components/usuarios/ModalUsuario.test.tsx (12 tests) 2211ms
+2026-12-10T19:10:07.8824569Z    ✓ ModalUsuario (9)
+2026-12-10T19:10:07.8825532Z      ✓ bloqueia o cadastro quando os campos obrigatórios estão vazios 423ms
+2026-12-10T19:10:07.8826685Z      ✓ envia o perfil selecionado e o nome sem espaços ao cadastrar 335ms
+2026-12-10T19:10:07.9036385Z stderr | src/components/visitas/ModalDesfechoVisita.test.tsx > RF13 — confirmação do desfecho (T19.4) > RF13-D03: cancelar envia justificativa aparada com a versão da visita
+2026-12-10T19:10:07.9038461Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:07.9039335Z 
+2026-12-10T19:10:07.9666200Z stderr | src/components/visitas/ModalDesfechoVisita.test.tsx > RF13 — confirmação do desfecho (T19.4) > RF13-D04: desfecho DONE só envia após confirmação explícita
+2026-12-10T19:10:07.9668176Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:07.9669136Z 
+2026-12-10T19:10:08.0112992Z stderr | src/components/visitas/ModalDesfechoVisita.test.tsx > RF13 — confirmação do desfecho (T19.4) > RF13-D04: desfecho ABSENT só envia após confirmação explícita
+2026-12-10T19:10:08.0114903Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:08.0115705Z 
+2026-12-10T19:10:08.0358371Z  ✓ src/components/visitas/ModalAgendarVisita.test.tsx (12 tests) 1403ms
+2026-12-10T19:10:08.0359719Z    ✓ RF12 — formulário de agendamento (T18.5) (12)
+2026-12-10T19:10:08.0360739Z      ✓ RF12-AG01: campos obrigatórios impedem envio e recebem indicação de erro 344ms
+2026-12-10T19:10:08.0861754Z stderr | src/components/visitas/ModalDesfechoVisita.test.tsx > RF13 — confirmação do desfecho (T19.4) > RF13-D05: erro 400 e erro de campo são literais e mantêm o formulário
+2026-12-10T19:10:08.0879039Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:08.0894431Z 
+2026-12-10T19:10:08.1713895Z stderr | src/components/visitas/ModalDesfechoVisita.test.tsx > RF13 — confirmação do desfecho (T19.4) > RF13-D06: conflito 409 exibe mensagem e consulta sem repetir a gravação
+2026-12-10T19:10:08.1716838Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:08.1717925Z 
+2026-12-10T19:10:08.2565232Z stderr | src/components/visitas/ModalDesfechoVisita.test.tsx > RF13 — confirmação do desfecho (T19.4) > RF13-D07: falha ao atualizar mantém confirmação bloqueada até recuperação
+2026-12-10T19:10:08.2589083Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:08.2616348Z 
+2026-12-10T19:10:08.3481414Z stderr | src/components/visitas/ModalDesfechoVisita.test.tsx > RF13 — confirmação do desfecho (T19.4) > RF13-D08: visita finalizada após atualização fica somente em consulta
+2026-12-10T19:10:08.3484452Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:08.3485323Z 
+2026-12-10T19:10:08.4071690Z stderr | src/components/visitas/ModalDesfechoVisita.test.tsx > RF13 — confirmação do desfecho (T19.4) > RF13-D09: envio pendente não duplica gravação nem permite fechar
+2026-12-10T19:10:08.4089255Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:08.4108812Z 
+2026-12-10T19:10:08.4609401Z stderr | src/components/visitas/ModalDesfechoVisita.test.tsx > RF13 — confirmação do desfecho (T19.4) > RF13-D10: voltar ou fechar abandona confirmação sem registrar desfecho
+2026-12-10T19:10:08.4623981Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:08.4633103Z 
+2026-12-10T19:10:08.5344036Z  ✓ src/components/visitas/ModalDesfechoVisita.test.tsx (12 tests) 1078ms
+2026-12-10T19:10:08.5358773Z    ✓ RF13 — confirmação do desfecho (T19.4) (12)
+2026-12-10T19:10:08.5388699Z      ✓ RF13-D01: cancelar com justificativa vazia () é bloqueado 319ms
+2026-12-10T19:10:10.1292277Z stderr | src/pages/visitas/visitas.rf19.test.tsx > RF19 / T28.6: aceite usa a versão do pedido e atualiza as duas visitas sem recarregar a página
+2026-12-10T19:10:10.1319787Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:10.1320765Z 
+2026-12-10T19:10:10.3582510Z Not implemented: navigation to another Document
+2026-12-10T19:10:10.4399819Z stderr | src/pages/visitas/visitas.rf19.test.tsx > RF19 / T28.6: recusa exige justificativa, omite nova data e preserva a presença original
+2026-12-10T19:10:10.4420488Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:10.4452300Z 
+2026-12-10T19:10:10.7143151Z  ✓ src/pages/relatorios/relatorios.test.tsx (7 tests) 913ms
+2026-12-10T19:10:10.7158170Z    ✓ RF22: seleciona estudo e exibe indicadores reais 316ms
+2026-12-10T19:10:10.8112173Z  ✓ src/components/candidatos/PainelParticipantesVagas.test.tsx (10 tests) 429ms
+2026-12-10T19:10:10.8499601Z stderr | src/pages/visitas/visitas.rf19.test.tsx > RF19 / T28.6: erro 400 mantém o formulário preenchido e a mensagem literal da API
+2026-12-10T19:10:10.8505865Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:10.8517968Z 
+2026-12-10T19:10:11.0393394Z stderr | src/pages/visitas/visitas.rf19.test.tsx > RF19 / T28.6: erro 409 atualiza o pedido e exige novo clique usando a versão atual
+2026-12-10T19:10:11.0419157Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:11.0447808Z 
+2026-12-10T19:10:11.2989762Z  ✓ src/pages/visitas/visitas.rf19.test.tsx (5 tests) 1600ms
+2026-12-10T19:10:11.3019413Z    ✓ RF19 / T28.6: aceite usa a versão do pedido e atualiza as duas visitas sem recarregar a página 658ms
+2026-12-10T19:10:11.3020696Z    ✓ RF19 / T28.6: recusa exige justificativa, omite nova data e preserva a presença original 327ms
+2026-12-10T19:10:11.3021907Z    ✓ RF19 / T28.6: erro 409 atualiza o pedido e exige novo clique usando a versão atual 307ms
+2026-12-10T19:10:12.5942398Z stderr | src/components/candidatos/ModalCancelarCandidatura.test.tsx > RF08 / OBS-CANCELAMENTO — T17.8 > OBS-C01: motivo vazio não envia POST
+2026-12-10T19:10:12.5950017Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:12.5956607Z 
+2026-12-10T19:10:12.6749985Z stderr | src/components/candidatos/ModalCancelarCandidatura.test.tsx > RF08 / OBS-CANCELAMENTO — T17.8 > OBS-C01: motivo espaços não envia POST
+2026-12-10T19:10:12.6751719Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:12.7367845Z 
+2026-12-10T19:10:12.7369570Z stderr | src/components/candidatos/ModalCancelarCandidatura.test.tsx > RF08 / OBS-CANCELAMENTO — T17.8 > OBS-C01: motivo acima de 500 não envia POST
+2026-12-10T19:10:12.7389501Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:12.7398039Z 
+2026-12-10T19:10:12.8039855Z stderr | src/components/candidatos/ModalCancelarCandidatura.test.tsx > RF08 / OBS-CANCELAMENTO — T17.8 > OBS-C02: aceita limite mínimo do motivo sem espaços externos
+2026-12-10T19:10:12.8069240Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:12.8081762Z 
+2026-12-10T19:10:12.8869608Z stderr | src/components/candidatos/ModalCancelarCandidatura.test.tsx > RF08 / OBS-CANCELAMENTO — T17.8 > OBS-C02: aceita limite máximo do motivo sem espaços externos
+2026-12-10T19:10:12.8873412Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:12.8874525Z 
+2026-12-10T19:10:12.9650635Z stderr | src/components/candidatos/ModalCancelarCandidatura.test.tsx > RF08 / OBS-CANCELAMENTO — T17.8 > OBS-C03: conflito CANDIDATE_ALREADY_INCLUDED é literal e atualiza o contexto sem repetir POST
+2026-12-10T19:10:12.9679188Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:12.9889282Z 
+2026-12-10T19:10:13.0587636Z stderr | src/components/candidatos/ModalCancelarCandidatura.test.tsx > RF08 / OBS-CANCELAMENTO — T17.8 > OBS-C03: conflito CANDIDATE_ALREADY_CANCELLED é literal e atualiza o contexto sem repetir POST
+2026-12-10T19:10:13.0608938Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:13.0637772Z 
+2026-12-10T19:10:13.1349620Z stderr | src/components/candidatos/ModalCancelarCandidatura.test.tsx > RF08 / OBS-CANCELAMENTO — T17.8 > OBS-C03: conflito STUDY_NOT_RECRUITING é literal e atualiza o contexto sem repetir POST
+2026-12-10T19:10:13.1402010Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:13.1402894Z 
+2026-12-10T19:10:13.2109899Z stderr | src/components/candidatos/ModalCancelarCandidatura.test.tsx > RF08 / OBS-CANCELAMENTO — T17.8 > OBS-C04: atualização falha bloqueia confirmação e o botão de recuperação não repete POST
+2026-12-10T19:10:13.2129208Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:13.2214616Z 
+2026-12-10T19:10:13.3323482Z stderr | src/components/candidatos/ModalCancelarCandidatura.test.tsx > RF08 / OBS-CANCELAMENTO — T17.8 > OBS-C05: erro de campo da API é literal e mantém o motivo
+2026-12-10T19:10:13.3325510Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:13.3326467Z 
+2026-12-10T19:10:13.3913944Z stderr | src/components/candidatos/ModalCancelarCandidatura.test.tsx > RF08 / OBS-CANCELAMENTO — T17.8 > OBS-C06: contexto não permitido (INCLUDED) impede confirmação
+2026-12-10T19:10:13.3915663Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:13.3916603Z 
+2026-12-10T19:10:13.4319613Z stderr | src/components/candidatos/ModalCancelarCandidatura.test.tsx > RF08 / OBS-CANCELAMENTO — T17.8 > OBS-C06: contexto não permitido (CANCELLED) impede confirmação
+2026-12-10T19:10:13.4352926Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:13.4397735Z 
+2026-12-10T19:10:13.4649300Z stderr | src/components/candidatos/ModalCancelarCandidatura.test.tsx > RF08 / OBS-CANCELAMENTO — T17.8 > OBS-C06: contexto não permitido (ACTIVE) impede confirmação
+2026-12-10T19:10:13.4650791Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:13.4651581Z 
+2026-12-10T19:10:13.4662654Z  ✓ src/components/auth/ProtectedRoute.test.tsx (13 tests) 729ms
+2026-12-10T19:10:13.5279408Z stderr | src/components/candidatos/ModalCancelarCandidatura.test.tsx > RF08 / OBS-CANCELAMENTO — T17.8 > OBS-C07: envio pendente impede envio duplicado e fechamento
+2026-12-10T19:10:13.5306440Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:13.5328125Z 
+2026-12-10T19:10:13.5808939Z stderr | src/components/candidatos/ModalCancelarCandidatura.test.tsx > RF08 / OBS-CANCELAMENTO — T17.8 > OBS-C08: voltar ou fechar não envia cancelamento
+2026-12-10T19:10:13.5829147Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:13.5850849Z 
+2026-12-10T19:10:13.6035371Z  ✓ src/components/candidatos/CardCandidato.test.tsx (27 tests) 478ms
+2026-12-10T19:10:13.6501942Z  ✓ src/components/candidatos/ModalCancelarCandidatura.test.tsx (15 tests) 1260ms
+2026-12-10T19:10:15.0889875Z  ✓ src/components/visitas/FormularioResultadoAtividade.test.tsx (11 tests) 503ms
+2026-12-10T19:10:15.5378355Z stderr | src/components/candidatos/ModalNovoCandidato.test.tsx > RF08 — cadastro e convite (T17.8) > RF08-C01: obrigatórios destacam os quatro campos e focam o primeiro sem HTTP
+2026-12-10T19:10:15.5380258Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:15.5381030Z 
+2026-12-10T19:10:15.7049455Z stderr | src/components/candidatos/ModalNovoCandidato.test.tsx > RF08 — cadastro e convite (T17.8) > RF08-C02: bloqueia e-mail malformado antes do cadastro
+2026-12-10T19:10:15.7051467Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:15.7064892Z 
+2026-12-10T19:10:15.9138098Z stderr | src/components/candidatos/ModalNovoCandidato.test.tsx > RF08 — cadastro e convite (T17.8) > RF08-C02: bloqueia telefone com letras antes do cadastro
+2026-12-10T19:10:15.9145259Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:15.9198132Z 
+2026-12-10T19:10:16.0711219Z stderr | src/components/candidatos/ModalNovoCandidato.test.tsx > RF08 — cadastro e convite (T17.8) > RF08-C02: bloqueia telefone com poucos dígitos antes do cadastro
+2026-12-10T19:10:16.0719978Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:16.0721005Z 
+2026-12-10T19:10:16.2020045Z stderr | src/components/candidatos/ModalNovoCandidato.test.tsx > RF08 — cadastro e convite (T17.8) > RF08-C02: bloqueia idade zero antes do cadastro
+2026-12-10T19:10:16.2049211Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:16.2050055Z 
+2026-12-10T19:10:16.3411907Z stderr | src/components/candidatos/ModalNovoCandidato.test.tsx > RF08 — cadastro e convite (T17.8) > RF08-C02: bloqueia idade acima do limite antes do cadastro
+2026-12-10T19:10:16.3413970Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:16.3414721Z 
+2026-12-10T19:10:16.4788793Z stderr | src/components/candidatos/ModalNovoCandidato.test.tsx > RF08 — cadastro e convite (T17.8) > RF08-C02: bloqueia idade fracionária antes do cadastro
+2026-12-10T19:10:16.4819368Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:16.4847992Z 
+2026-12-10T19:10:16.5174513Z  ✓ src/pages/dashboard/visao-geral.test.tsx (8 tests) 1023ms
+2026-12-10T19:10:16.5177265Z    ✓ renderiza indicadores reais sem dados de protótipo 399ms
+2026-12-10T19:10:16.5647755Z stderr | src/components/candidatos/ModalNovoCandidato.test.tsx > RF08 — cadastro e convite (T17.8) > RF08-C02: bloqueia nome longo antes do cadastro
+2026-12-10T19:10:16.5655131Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:16.5655946Z 
+2026-12-10T19:10:16.7049439Z stderr | src/components/candidatos/ModalNovoCandidato.test.tsx > RF08 — cadastro e convite (T17.8) > RF08-C02: bloqueia e-mail longo antes do cadastro
+2026-12-10T19:10:16.7078999Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:16.7089700Z 
+2026-12-10T19:10:16.8486917Z stderr | src/components/candidatos/ModalNovoCandidato.test.tsx > RF08 — cadastro e convite (T17.8) > RF08-C03: aceita idade limite 1 e normaliza o payload
+2026-12-10T19:10:16.8509127Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:16.8528079Z 
+2026-12-10T19:10:16.8529275Z stderr | src/components/participantes/ModalRegistrarRetirada.test.tsx > bloqueia motivo inválido e destaca o campo: vazio
+2026-12-10T19:10:16.8530806Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:16.8531626Z 
+2026-12-10T19:10:16.9508589Z stderr | src/components/participantes/ModalRegistrarRetirada.test.tsx > bloqueia motivo inválido e destaca o campo: apenas espaços
+2026-12-10T19:10:16.9535590Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:16.9537663Z 
+2026-12-10T19:10:17.0096842Z stderr | src/components/candidatos/ModalNovoCandidato.test.tsx > RF08 — cadastro e convite (T17.8) > RF08-C03: aceita idade limite 130 e normaliza o payload
+2026-12-10T19:10:17.0178733Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:17.0237717Z 
+2026-12-10T19:10:17.0426256Z stderr | src/components/participantes/ModalRegistrarRetirada.test.tsx > bloqueia motivo inválido e destaca o campo: mais de 500 caracteres
+2026-12-10T19:10:17.0428712Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:17.0429554Z 
+2026-12-10T19:10:17.1059334Z stderr | src/components/participantes/ModalRegistrarRetirada.test.tsx > confirma com o motivo sem espaços nas extremidades e informa o efeito nas vagas
+2026-12-10T19:10:17.1079044Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:17.1079966Z 
+2026-12-10T19:10:17.1559179Z stderr | src/components/candidatos/ModalNovoCandidato.test.tsx > RF08 — cadastro e convite (T17.8) > RF08-C04: e-mail de conta existente mostra vínculo sem código de ativação
+2026-12-10T19:10:17.1578775Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:17.1579645Z 
+2026-12-10T19:10:17.1808966Z stderr | src/components/participantes/ModalRegistrarRetirada.test.tsx > aceita o limite de 500 caracteres do motivo
+2026-12-10T19:10:17.1874176Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:17.1937776Z 
+2026-12-10T19:10:17.2569190Z stderr | src/components/participantes/ModalRegistrarRetirada.test.tsx > mantém o modal aberto e mostra a mensagem exata da API
+2026-12-10T19:10:17.2587883Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:17.2647710Z 
+2026-12-10T19:10:17.3057605Z stderr | src/components/candidatos/ModalNovoCandidato.test.tsx > RF08 — cadastro e convite (T17.8) > RF08-C05: mantém campos e exibe literalmente erro geral e de campo da API
+2026-12-10T19:10:17.3078996Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:17.3079883Z 
+2026-12-10T19:10:17.3705317Z stderr | src/components/participantes/ModalRegistrarRetirada.test.tsx > impede envio duplicado e fechamento enquanto aguarda a API
+2026-12-10T19:10:17.3728951Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:17.3737817Z 
+2026-12-10T19:10:17.4674114Z stderr | src/components/candidatos/ModalNovoCandidato.test.tsx > RF08 — cadastro e convite (T17.8) > RF08-C06: bloqueia envios e fechamento durante o cadastro pendente
+2026-12-10T19:10:17.4681976Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:17.4737696Z 
+2026-12-10T19:10:17.4768743Z stderr | src/components/participantes/ModalRegistrarRetirada.test.tsx > exibe o erro de campo da API e devolve o foco ao motivo
+2026-12-10T19:10:17.4770673Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:17.4797943Z 
+2026-12-10T19:10:17.5429117Z stderr | src/components/candidatos/ModalNovoCandidato.test.tsx > RF08 — cadastro e convite (T17.8) > RF08-C07: cancelar ou fechar antes do envio não cadastra
+2026-12-10T19:10:17.5430889Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:17.5431755Z 
+2026-12-10T19:10:17.5617560Z stderr | src/components/participantes/ModalRegistrarRetirada.test.tsx > permite tentar novamente após uma falha inesperada
+2026-12-10T19:10:17.5638764Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:17.5667881Z 
+2026-12-10T19:10:17.6189122Z  ✓ src/components/candidatos/ModalNovoCandidato.test.tsx (15 tests) 2321ms
+2026-12-10T19:10:17.6190265Z    ✓ RF08 — cadastro e convite (T17.8) (15)
+2026-12-10T19:10:17.6191299Z      ✓ RF08-C01: obrigatórios destacam os quatro campos e focam o primeiro sem HTTP 319ms
+2026-12-10T19:10:17.6409334Z stderr | src/components/participantes/ModalRegistrarRetirada.test.tsx > permite fechar com Escape sem confirmar a retirada
+2026-12-10T19:10:17.6439123Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:17.6447995Z 
+2026-12-10T19:10:17.6850529Z stderr | src/components/participantes/ModalRegistrarRetirada.test.tsx > permite voltar sem registrar a retirada
+2026-12-10T19:10:17.6859150Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:17.6859814Z 
+2026-12-10T19:10:17.7401636Z  ✓ src/components/participantes/ModalRegistrarRetirada.test.tsx (11 tests) 1121ms
+2026-12-10T19:10:17.7418859Z    ✓ bloqueia motivo inválido e destaca o campo: vazio 302ms
+2026-12-10T19:10:18.9219421Z  ✓ src/pages/login/login.test.tsx (5 tests) 594ms
+2026-12-10T19:10:19.3301529Z  ✓ src/components/candidatos/ModalConfirmarInclusao.test.tsx (13 tests) 534ms
+2026-12-10T19:10:20.1520922Z  ✓ src/components/estudos/CabecalhoEstudo.test.tsx (12 tests) 696ms
+2026-12-10T19:10:21.4299819Z  ✓ src/hooks/useSolicitacoesRetirada.test.tsx (5 tests) 193ms
+2026-12-10T19:10:21.4731484Z  ✓ src/components/visitas/ListaVisitasAgendadas.test.tsx (19 tests) 808ms
+2026-12-10T19:10:21.7519702Z  ✓ src/components/candidatos/ConsentimentoSimulado.test.tsx (5 tests) 635ms
+2026-12-10T19:10:21.7556436Z    ✓ RF10 — ConsentimentoSimulado adaptado ao andamento da API (T17.8) (5)
+2026-12-10T19:10:21.7585164Z      ✓ RF10-CS01: decisão CONSENT_PENDING é consultada sem ação de registrar ou reverter consentimento 310ms
+2026-12-10T19:10:22.3829778Z  ✓ src/services/estudos.test.ts (7 tests) 16ms
+2026-12-10T19:10:23.4656819Z stderr | src/components/candidatos/ResultadoCadastroCandidato.test.tsx > RF08 — confirmação do cadastro (T17.8) > RF08-R01: convite mostra código único, validade e aviso de demonstração sem persistir no navegador
+2026-12-10T19:10:23.4659022Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:23.4659686Z 
+2026-12-10T19:10:23.5390868Z stderr | src/components/candidatos/ResultadoCadastroCandidato.test.tsx > RF08 — confirmação do cadastro (T17.8) > RF08-R02: copia exatamente o código e confirma a cópia
+2026-12-10T19:10:23.5399238Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:23.5427687Z 
+2026-12-10T19:10:23.5999509Z stderr | src/components/candidatos/ResultadoCadastroCandidato.test.tsx > RF08 — confirmação do cadastro (T17.8) > RF08-R03: falha na área de transferência orienta a cópia manual e preserva o código
+2026-12-10T19:10:23.6036470Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:23.6059229Z 
+2026-12-10T19:10:23.6515598Z stderr | src/components/candidatos/ResultadoCadastroCandidato.test.tsx > RF08 — confirmação do cadastro (T17.8) > RF08-R04: conta vinculada não mostra convite nem código e permite concluir
+2026-12-10T19:10:23.6518513Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:23.6519189Z 
+2026-12-10T19:10:23.7188648Z  ✓ src/components/candidatos/ResultadoCadastroCandidato.test.tsx (4 tests) 441ms
+2026-12-10T19:10:23.7308103Z stderr | src/components/estudos/ModalEditarEstudo.test.tsx > permissões de edição do estudo > permite ao responsável salvar em recrutamento sem enviar estado
+2026-12-10T19:10:23.7339311Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:23.7354252Z 
+2026-12-10T19:10:23.9836924Z stderr | src/components/estudos/ModalEditarEstudo.test.tsx > permissões de edição do estudo > bloqueia a edição por outro pesquisador, inclusive o envio direto do formulário
+2026-12-10T19:10:23.9839633Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:23.9844934Z 
+2026-12-10T19:10:24.1078850Z stderr | src/components/estudos/ModalEditarEstudo.test.tsx > permissões de edição do estudo > mantém execução, encerrado e cancelado somente leitura para o próprio responsável
+2026-12-10T19:10:24.1080926Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:24.1081691Z 
+2026-12-10T19:10:24.3282852Z  ✓ src/components/estudos/ModalEditarEstudo.test.tsx (3 tests) 853ms
+2026-12-10T19:10:24.3284197Z    ✓ permissões de edição do estudo (3)
+2026-12-10T19:10:24.3285143Z      ✓ permite ao responsável salvar em recrutamento sem enviar estado 484ms
+2026-12-10T19:10:24.4439809Z  ✓ src/components/estudos/ListaEstudos.test.tsx (3 tests) 309ms
+2026-12-10T19:10:24.6404368Z  ✓ src/services/auth.test.ts (8 tests) 18ms
+2026-12-10T19:10:25.3709661Z  ✓ src/services/api/apiClient.test.ts (5 tests) 17ms
+2026-12-10T19:10:26.8764406Z stderr | src/pages/recrutamento/recrutamento.rf20.test.tsx > RF20 / T29.7: recrutamento destaca pedido do app e atualiza conclusão sem liberar vaga
+2026-12-10T19:10:26.8789724Z A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+2026-12-10T19:10:26.8818009Z 
+2026-12-10T19:10:27.1084167Z  ✓ src/pages/recrutamento/recrutamento.rf20.test.tsx (1 test) 598ms
+2026-12-10T19:10:27.1086165Z    ✓ RF20 / T29.7: recrutamento destaca pedido do app e atualiza conclusão sem liberar vaga 594ms
+2026-12-10T19:10:27.1867096Z  ✓ src/components/usuarios/BuscaFiltroUsuarios.test.tsx (8 tests) 1268ms
+2026-12-10T19:10:27.6398716Z  ✓ src/components/usuarios/TabelaUsuarios.test.tsx (3 tests) 396ms
+2026-12-10T19:10:27.6454192Z    ✓ TabelaUsuarios (3)
+2026-12-10T19:10:27.6455629Z      ✓ exibe identificação, perfil e situação de cada usuário 306ms
+2026-12-10T19:10:28.6786197Z  ✓ src/components/estudos/NavegacaoFluxoEstudo.test.tsx (2 tests) 346ms
+2026-12-10T19:10:29.0509572Z  ✓ src/components/estudos/CampoData.test.tsx (4 tests) 331ms
+2026-12-10T19:10:29.4949909Z  ✓ src/components/participantes/ConsultaSolicitacoesRetirada.test.tsx (3 tests) 175ms
+2026-12-10T19:10:30.2780267Z  ✓ src/components/ui/CardPadrao.test.tsx (2 tests) 196ms
+2026-12-10T19:10:30.4120593Z  ✓ src/services/participantes.test.ts (2 tests) 14ms
+2026-12-10T19:10:30.4168213Z  ✓ src/components/estudos/SeloEstadoEstudo.test.tsx (6 tests) 98ms
+2026-12-10T19:10:31.3719795Z  ✓ src/config/navigation.test.ts (8 tests) 6ms
+2026-12-10T19:10:32.0314479Z  ✓ src/components/visitas/PresencaConfirmada.test.tsx (3 tests) 188ms
+2026-12-10T19:10:32.1883854Z  ✓ src/components/estudos/EstadosParticipantes.test.tsx (4 tests) 118ms
+2026-12-10T19:10:32.3329567Z  ✓ src/services/solicitacoes-retirada.test.ts (2 tests) 10ms
+2026-12-10T19:10:33.3784151Z  ✓ src/components/ui/FormField.test.tsx (1 test) 172ms
+2026-12-10T19:10:33.4189597Z  ✓ src/components/ui/ErrorMessage.test.tsx (2 tests) 160ms
+2026-12-10T19:10:33.6963261Z  ✓ src/components/estudos/BuscaFiltroEstudos.test.tsx (1 test) 153ms
+2026-12-10T19:10:34.0054394Z 
+2026-12-10T19:10:34.0069474Z  Test Files  59 passed (59)
+2026-12-10T19:10:34.0070559Z       Tests  631 passed (631)
+2026-12-10T19:10:34.0071324Z    Start at  19:09:37
+2026-12-10T19:10:34.0072207Z    Duration  56.85s (tests 47%, environment 23%, import 22%, setup 5%, transform 2%, worker 1%)
+2026-12-10T19:10:34.0077557Z 
+2026-12-10T19:10:34.0079090Z     Isolate  59 workers spawned · ~708ms startup each (spawn + environment, per file)
+2026-12-10T19:10:34.0080358Z              at least ~13.21s faster with isolate: false — reuses workers across files instead of one per file
+2026-12-10T19:10:34.0080919Z 
+2026-12-10T19:10:34.0184793Z JSON report written to /home/runner/work/ClinicalStudyPB-project/ClinicalStudyPB-project/web/test-reports/vitest.json
+2026-12-10T19:10:34.0195676Z  % Coverage report from v8
+2026-12-10T19:10:34.0240530Z -------------------|---------|----------|---------|---------|-------------------
+2026-12-10T19:10:34.0241423Z File               | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
+2026-12-10T19:10:34.0242074Z -------------------|---------|----------|---------|---------|-------------------
+2026-12-10T19:10:34.0247432Z All files          |    89.1 |    84.19 |   90.31 |   91.72 |                   
+2026-12-10T19:10:34.0248527Z  src               |      75 |    66.66 |     100 |      75 |                   
+2026-12-10T19:10:34.0249031Z   main.tsx         |      75 |    66.66 |     100 |      75 | 27,134            
+2026-12-10T19:10:34.0249566Z   styles.css       |       0 |        0 |       0 |       0 |                   
+2026-12-10T19:10:34.0249996Z  src/assets        |       0 |        0 |       0 |       0 |                   
+2026-12-10T19:10:34.0250428Z   logo-sidebar.svg |       0 |        0 |       0 |       0 |                   
+2026-12-10T19:10:34.0250885Z   logo.svg         |       0 |        0 |       0 |       0 |                   
+2026-12-10T19:10:34.0251277Z  src/components    |       0 |        0 |       0 |       0 |                   
+2026-12-10T19:10:34.0251717Z   index.ts         |       0 |        0 |       0 |       0 |                   
+2026-12-10T19:10:34.0252150Z  ...omponents/auth |     100 |      100 |     100 |     100 |                   
+2026-12-10T19:10:34.0252603Z   ...ctedRoute.tsx |     100 |      100 |     100 |     100 |                   
+2026-12-10T19:10:34.0253041Z  ...nts/candidatos |    91.1 |    87.78 |   94.91 |   93.49 |                   
+2026-12-10T19:10:34.0253480Z   ...ibilidade.tsx |   87.61 |    80.76 |     100 |   90.38 | ...04,206,216-219 
+2026-12-10T19:10:34.0253917Z   ...Candidato.tsx |     100 |    94.44 |     100 |     100 | 119-122           
+2026-12-10T19:10:34.0254363Z   ...andidatos.tsx |     100 |      100 |     100 |     100 |                   
+2026-12-10T19:10:34.0254829Z   ...ndidatura.tsx |   93.65 |    88.13 |    87.5 |   96.49 | 97,112            
+2026-12-10T19:10:34.0255233Z   ...rInclusao.tsx |   81.81 |    80.64 |      80 |   84.37 | 37,40-41,65,80    
+2026-12-10T19:10:34.0255911Z   ...Candidato.tsx |   94.36 |    91.54 |   91.66 |   96.42 | 135,156           
+2026-12-10T19:10:34.0256379Z   ...ntesVagas.tsx |     100 |    97.29 |     100 |     100 | 42                
+2026-12-10T19:10:34.0256862Z   ...Candidato.tsx |    90.9 |    91.66 |     100 |     100 | 18                
+2026-12-10T19:10:34.0257554Z  ...ents/dashboard |     100 |    96.66 |     100 |     100 |                   
+2026-12-10T19:10:34.0257998Z   ...toramento.tsx |     100 |    96.42 |     100 |     100 | 227               
+2026-12-10T19:10:34.0258489Z   ...laEstudos.tsx |     100 |      100 |     100 |     100 |                   
+2026-12-10T19:10:34.0258946Z  ...onents/estudos |   90.22 |    87.67 |   91.66 |   91.95 |                   
+2026-12-10T19:10:34.0259375Z   ...roEstudos.tsx |   33.33 |    33.33 |   66.66 |      50 | 35-36             
+2026-12-10T19:10:34.0259804Z   ...lhoEstudo.tsx |     100 |      100 |     100 |     100 |                   
+2026-12-10T19:10:34.0260257Z   CampoData.tsx    |      50 |      100 |      50 |      50 | 70-74             
+2026-12-10T19:10:34.0260711Z   ...icipantes.tsx |     100 |     92.3 |     100 |     100 | 37                
+2026-12-10T19:10:34.0261142Z   ...ticipante.tsx |     100 |       90 |     100 |     100 | 37-49             
+2026-12-10T19:10:34.0261594Z   ListaEstudos.tsx |     100 |      100 |     100 |     100 |                   
+2026-12-10T19:10:34.0262044Z   ...tarEstudo.tsx |     100 |      100 |     100 |     100 |                   
+2026-12-10T19:10:34.0262533Z   ModalEstudo.tsx  |    92.3 |    93.18 |   83.33 |   94.44 | 76-77,129         
+2026-12-10T19:10:34.0263113Z   ...ovoEstudo.tsx |     100 |      100 |     100 |     100 |                   
+2026-12-10T19:10:34.0263697Z   ...caoEstudo.tsx |      75 |    64.44 |   83.33 |   78.04 | ...3-74,81-87,119 
+2026-12-10T19:10:34.0264282Z   ...uxoEstudo.tsx |     100 |      100 |     100 |     100 |                   
+2026-12-10T19:10:34.0264866Z   ...tesEstudo.tsx |     100 |    83.33 |     100 |     100 | 41-51,77          
+2026-12-10T19:10:34.0265488Z   ResumoEstudo.tsx |     100 |      100 |     100 |     100 |                   
+2026-12-10T19:10:34.0266095Z   ...adoEstudo.tsx |     100 |      100 |     100 |     100 |                   
+2026-12-10T19:10:34.0266738Z   ...icipantes.tsx |     100 |    83.33 |     100 |     100 | 62                
+2026-12-10T19:10:34.0267567Z  ...udos/criterios |   93.61 |    80.43 |   93.75 |   97.56 |                   
+2026-12-10T19:10:34.0268170Z   ...iosEstudo.tsx |     100 |      100 |     100 |     100 |                   
+2026-12-10T19:10:34.0268827Z   ...oCriterio.tsx |   91.89 |    78.57 |      90 |   96.87 | 83                
+2026-12-10T19:10:34.0269435Z  ...itas-previstas |   87.73 |    76.69 |   94.87 |   93.54 |                   
+2026-12-10T19:10:34.0270099Z   ...desVisita.tsx |     100 |     87.5 |     100 |     100 | 17                
+2026-12-10T19:10:34.0270727Z   CartaoVisita.tsx |     100 |      100 |     100 |     100 |                   
+2026-12-10T19:10:34.0271379Z   ...Previstas.tsx |     100 |      100 |     100 |     100 |                   
+2026-12-10T19:10:34.0271981Z   ...aPrevista.tsx |   68.75 |       50 |      75 |   84.61 | 27,45             
+2026-12-10T19:10:34.0272531Z   ...aPrevista.tsx |   87.87 |    78.46 |   94.11 |   92.98 | 63,69,98,135      
+2026-12-10T19:10:34.0273170Z  ...ponents/layout |     100 |      100 |     100 |     100 |                   
+2026-12-10T19:10:34.0273754Z   Layout.tsx       |     100 |      100 |     100 |     100 |                   
+2026-12-10T19:10:34.0274464Z  ...ents/pacientes |   91.17 |    84.78 |   91.66 |   96.77 |                   
+2026-12-10T19:10:34.0275094Z   ...Pacientes.tsx |     100 |    95.45 |     100 |     100 | 126               
+2026-12-10T19:10:34.0275676Z   ...oPaciente.tsx |    87.5 |       75 |   85.71 |   95.23 | 58                
+2026-12-10T19:10:34.0276309Z  .../participantes |   98.38 |    97.14 |     100 |     100 |                   
+2026-12-10T19:10:34.0277071Z   ...rRetirada.tsx |     100 |      100 |     100 |     100 |                   
+2026-12-10T19:10:34.0277944Z   ...sRetirada.tsx |     100 |      100 |     100 |     100 |                   
+2026-12-10T19:10:34.0278967Z   ...oRetirada.tsx |     100 |      100 |     100 |     100 |                   
+2026-12-10T19:10:34.0279627Z   ...rRetirada.tsx |   97.36 |     92.3 |     100 |     100 | 39,74             
+2026-12-10T19:10:34.0280184Z  ...ponents/shared |   78.94 |    66.66 |   57.14 |   78.94 |                   
+2026-12-10T19:10:34.0280834Z   Sidebar.tsx      |   78.94 |    66.66 |   57.14 |   78.94 | 64,126-160        
+2026-12-10T19:10:34.0281395Z  src/components/ui |   91.66 |    85.71 |   85.71 |    90.9 |                   
+2026-12-10T19:10:34.0282001Z   ...Atualizar.tsx |     100 |      100 |     100 |     100 |                   
+2026-12-10T19:10:34.0282516Z   Button.tsx       |     100 |      100 |     100 |     100 |                   
+2026-12-10T19:10:34.0283085Z   CardPadrao.tsx   |     100 |      100 |     100 |     100 |                   
+2026-12-10T19:10:34.0283703Z   ErrorMessage.tsx |     100 |      100 |     100 |     100 |                   
+2026-12-10T19:10:34.0284250Z   FormField.tsx    |     100 |      100 |     100 |     100 |                   
+2026-12-10T19:10:34.0284870Z   Input.tsx        |   66.66 |        0 |       0 |   66.66 | 6                 
+2026-12-10T19:10:34.0285435Z  ...nents/usuarios |   94.44 |    90.67 |   95.65 |   96.15 |                   
+2026-12-10T19:10:34.0286148Z   ...oUsuarios.tsx |     100 |    85.71 |     100 |     100 | 43,72             
+2026-12-10T19:10:34.0286814Z   ModalUsuario.tsx |   93.24 |     91.2 |   92.85 |   95.38 | 62-63,124         
+2026-12-10T19:10:34.0287607Z   SeloPerfil.tsx   |     100 |       80 |     100 |     100 | 17                
+2026-12-10T19:10:34.0288187Z   ...aUsuarios.tsx |     100 |      100 |     100 |     100 |                   
+2026-12-10T19:10:34.0288771Z  ...onents/visitas |   93.95 |    90.37 |    93.8 |   96.46 |                   
+2026-12-10T19:10:34.0289402Z   ...Atividade.tsx |     100 |    98.92 |     100 |     100 | 184               
+2026-12-10T19:10:34.0290014Z   ...Agendadas.tsx |     100 |    95.55 |     100 |     100 | 102-105           
+2026-12-10T19:10:34.0290608Z   ...darVisita.tsx |      92 |    86.95 |   93.75 |   96.82 | 101,135           
+2026-12-10T19:10:34.0291122Z   ...endamento.tsx |   93.97 |    93.75 |      90 |   95.94 | 118,140,156       
+2026-12-10T19:10:34.0291553Z   ...choVisita.tsx |   95.16 |    89.39 |    87.5 |   96.55 | 116,131           
+2026-12-10T19:10:34.0291974Z   ...dosVisita.tsx |   95.06 |    82.89 |   95.23 |   97.29 | 142,203           
+2026-12-10T19:10:34.0292362Z   ...onfirmada.tsx |     100 |      100 |     100 |     100 |                   
+2026-12-10T19:10:34.0292797Z   ...endamento.tsx |   89.02 |    87.64 |      92 |    94.2 | 113,139,185,245   
+2026-12-10T19:10:34.0293188Z   ...ticipante.tsx |   92.15 |    84.78 |   94.44 |   93.18 | 80,86,241         
+2026-12-10T19:10:34.0293638Z  src/config        |      85 |    78.57 |     100 |   84.21 |                   
+2026-12-10T19:10:34.0294024Z   ...dos-estudo.ts |     100 |      100 |     100 |     100 |                   
+2026-12-10T19:10:34.0294407Z   navigation.tsx   |   82.35 |       75 |     100 |   81.25 | 60,81,89          
+2026-12-10T19:10:34.0294852Z   visitas.ts       |     100 |      100 |     100 |     100 |                   
+2026-12-10T19:10:34.0295234Z  src/context       |   88.88 |       90 |      90 |   88.23 |                   
+2026-12-10T19:10:34.0295653Z   AuthContext.tsx  |   88.88 |       90 |      90 |   88.23 | 43-45,91          
+2026-12-10T19:10:34.0296076Z  src/hooks         |   83.78 |    85.71 |   85.71 |   89.28 |                   
+2026-12-10T19:10:34.0296459Z   ...esRetirada.ts |   96.29 |    91.66 |     100 |     100 | 29-36             
+2026-12-10T19:10:34.0296856Z   ...laEstreita.ts |      50 |       50 |   66.66 |   57.14 | 6-8               
+2026-12-10T19:10:34.0297622Z  src/pages         |   55.55 |    77.77 |      25 |   55.55 |                   
+2026-12-10T19:10:34.0298164Z   forbidden.tsx    |    62.5 |    77.77 |   33.33 |    62.5 | 17-18,51          
+2026-12-10T19:10:34.0298579Z   not-found.tsx    |       0 |      100 |       0 |       0 | 4                 
+2026-12-10T19:10:34.0299042Z  ...ages/dashboard |   72.97 |    76.27 |    82.6 |   77.41 |                   
+2026-12-10T19:10:34.0299441Z   visao-geral.tsx  |   72.97 |    76.27 |    82.6 |   77.41 | 46,133-171        
+2026-12-10T19:10:34.0299896Z  src/pages/estudos |   91.06 |    85.31 |   92.68 |   94.94 |                   
+2026-12-10T19:10:34.0300301Z   criterios.tsx    |   95.16 |    91.11 |    90.9 |   96.49 | 94,175            
+2026-12-10T19:10:34.0300686Z   listagem.tsx     |   90.74 |    78.94 |   94.44 |   93.18 | 75,89,206         
+2026-12-10T19:10:34.0301104Z   ...lhesEstudo.ts |   87.35 |    69.38 |   88.23 |   94.52 | 102,123,144,164   
+2026-12-10T19:10:34.0301508Z   ...sTransicao.ts |   96.15 |       96 |     100 |     100 | 32                
+2026-12-10T19:10:34.0301943Z   ...previstas.tsx |   90.66 |    85.71 |   94.11 |   94.02 | 102-103,115,234   
+2026-12-10T19:10:34.0302340Z   visualizar.tsx   |   90.69 |    92.42 |      90 |   94.59 | 33,343            
+2026-12-10T19:10:34.0302722Z  src/pages/login   |   91.17 |    76.92 |     100 |   91.17 |                   
+2026-12-10T19:10:34.0303158Z   login.tsx        |   91.17 |    76.92 |     100 |   91.17 | 46-47,64          
+2026-12-10T19:10:34.0303562Z  ...ages/pacientes |   95.83 |    83.33 |     100 |     100 |                   
+2026-12-10T19:10:34.0303960Z   listagem.tsx     |   95.83 |    83.33 |     100 |     100 | 15-16,40-44       
+2026-12-10T19:10:34.0304376Z  ...s/recrutamento |   74.36 |    73.35 |   74.19 |   77.41 |                   
+2026-12-10T19:10:34.0304775Z   recrutamento.tsx |   74.36 |    73.35 |   74.19 |   77.41 | ...99-810,835-847 
+2026-12-10T19:10:34.0305226Z  ...ges/relatorios |    89.9 |    77.98 |   87.09 |   94.56 |                   
+2026-12-10T19:10:34.0305615Z   relatorios.tsx   |    89.9 |    77.98 |   87.09 |   94.56 | ...80-181,279-281 
+2026-12-10T19:10:34.0306033Z  ...pages/usuarios |    98.5 |    89.36 |     100 |     100 |                   
+2026-12-10T19:10:34.0306449Z   listagem.tsx     |    98.5 |    89.36 |     100 |     100 | 60-63,70,101,112  
+2026-12-10T19:10:34.0306858Z  src/pages/visitas |   78.48 |    67.06 |   75.75 |   80.55 |                   
+2026-12-10T19:10:34.0307411Z   visitas.tsx      |   78.48 |    67.06 |   75.75 |   80.55 | ...88-521,615-617 
+2026-12-10T19:10:34.0307863Z  src/services      |   94.11 |    82.52 |     100 |    93.7 |                   
+2026-12-10T19:10:34.0308256Z   auth.ts          |   85.18 |    64.58 |     100 |   85.18 | ...27-132,136,148 
+2026-12-10T19:10:34.0308634Z   candidatos.ts    |     100 |      100 |     100 |     100 |                   
+2026-12-10T19:10:34.0309062Z   ...ios-estudo.ts |     100 |      100 |     100 |     100 |                   
+2026-12-10T19:10:34.0309479Z   elegibilidade.ts |     100 |      100 |     100 |     100 |                   
+2026-12-10T19:10:34.0309901Z   estudos.ts       |     100 |      100 |     100 |     100 |                   
+2026-12-10T19:10:34.0310285Z   monitoramento.ts |     100 |      100 |     100 |     100 |                   
+2026-12-10T19:10:34.0310667Z   pacientes.ts     |     100 |      100 |     100 |     100 |                   
+2026-12-10T19:10:34.0311151Z   participantes.ts |     100 |      100 |     100 |     100 |                   
+2026-12-10T19:10:34.0311542Z   relatorios.ts    |     100 |      100 |     100 |     100 |                   
+2026-12-10T19:10:34.0311990Z   ...-transicao.ts |      95 |    94.44 |     100 |   94.11 | 42                
+2026-12-10T19:10:34.0312377Z   ...atividades.ts |     100 |      100 |     100 |     100 |                   
+2026-12-10T19:10:34.0312764Z   ...gendamento.ts |     100 |      100 |     100 |     100 |                   
+2026-12-10T19:10:34.0313202Z   ...s-retirada.ts |     100 |      100 |     100 |     100 |                   
+2026-12-10T19:10:34.0313646Z   usuarios.ts      |     100 |      100 |     100 |     100 |                   
+2026-12-10T19:10:34.0314046Z   ...-agendadas.ts |     100 |      100 |     100 |     100 |                   
+2026-12-10T19:10:34.0314512Z   ...-previstas.ts |     100 |      100 |     100 |     100 |                   
+2026-12-10T19:10:34.0315009Z  src/services/api  |   88.67 |    79.31 |     100 |   89.79 |                   
+2026-12-10T19:10:34.0315397Z   apiClient.ts     |   88.67 |    79.31 |     100 |   89.79 | 61,72,116,140-141 
+2026-12-10T19:10:34.0315803Z  src/types         |     100 |      100 |     100 |     100 |                   
+2026-12-10T19:10:34.0316175Z   auth.ts          |     100 |      100 |     100 |     100 |                   
+2026-12-10T19:10:34.0316557Z   candidato.ts     |     100 |      100 |     100 |     100 |                   
+2026-12-10T19:10:34.0316982Z   ...rio-estudo.ts |     100 |      100 |     100 |     100 |                   
+2026-12-10T19:10:34.0317529Z   paciente.ts      |     100 |      100 |     100 |     100 |                   
+2026-12-10T19:10:34.0317971Z   ...a-agendada.ts |     100 |      100 |     100 |     100 |                   
+2026-12-10T19:10:34.0318352Z  src/utils         |   87.71 |    84.12 |      96 |      94 |                   
+2026-12-10T19:10:34.0318740Z   agendamento.ts   |   85.71 |    83.33 |     100 |     100 | 29                
+2026-12-10T19:10:34.0319328Z   candidatos.ts    |     100 |      100 |     100 |     100 |                   
+2026-12-10T19:10:34.0319713Z   ...cho-visita.ts |     100 |    85.71 |     100 |     100 | 12                
+2026-12-10T19:10:34.0320127Z   erros-api.ts     |   81.25 |    69.23 |     100 |   91.66 | 28                
+2026-12-10T19:10:34.0320504Z   estudos.ts       |   83.33 |    81.25 |    87.5 |   88.23 | 44-45             
+2026-12-10T19:10:34.0320899Z   formularios.ts   |     100 |      100 |     100 |     100 |                   
+2026-12-10T19:10:34.0321327Z   participantes.ts |     100 |       50 |     100 |     100 | 19                
+2026-12-10T19:10:34.0321716Z   reagendamento.ts |     100 |      100 |     100 |     100 |                   
+2026-12-10T19:10:34.0322122Z   ...atividades.ts |     100 |      100 |     100 |     100 |                   
+2026-12-10T19:10:34.0322588Z -------------------|---------|----------|---------|---------|-------------------
+2026-12-10T19:10:34.1274484Z ##[group]Run npm run build
+2026-12-10T19:10:34.1274921Z npm run build
+2026-12-10T19:10:34.1297468Z shell: /usr/bin/bash -e {0}
+2026-12-10T19:10:34.1297889Z ##[endgroup]
+2026-12-10T19:10:34.2006401Z 
+2026-12-10T19:10:34.2007053Z > build
+2026-12-10T19:10:34.2007677Z > tsc --noEmit && vite build
+2026-12-10T19:10:34.2007907Z 
+2026-12-10T19:10:40.1741478Z vite v8.3.5 building client environment for production...
+2026-12-10T19:10:40.1817705Z transforming...
+2026-12-10T19:10:40.6119005Z ✓ 3792 modules transformed.
+2026-12-10T19:10:40.6973095Z rendering chunks...
+2026-12-10T19:10:40.8088077Z computing gzip size...
+2026-12-10T19:10:40.8218441Z dist/index.html                            0.43 kB │ gzip:   0.28 kB
+2026-12-10T19:10:40.8219086Z dist/assets/logo-DOXXvxjk.svg             25.04 kB │ gzip:  10.09 kB
+2026-12-10T19:10:40.8219651Z dist/assets/logo-sidebar-BeIL4hhF.svg     25.04 kB │ gzip:  10.09 kB
+2026-12-10T19:10:40.8220288Z dist/assets/index-BAg4xCpA.css           477.39 kB │ gzip:  48.39 kB
+2026-12-10T19:10:40.8220758Z dist/assets/index-DcJWabMR.js          1,142.68 kB │ gzip: 326.77 kB
+2026-12-10T19:10:40.8221001Z 
+2026-12-10T19:10:40.8242232Z [plugin builtin:vite-reporter] 
+2026-12-10T19:10:40.8242856Z (!) Some chunks are larger than 500 kB after minification. Consider:
+2026-12-10T19:10:40.8243440Z - Using dynamic import() to code-split the application
+2026-12-10T19:10:40.8244470Z - Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+2026-12-10T19:10:40.8245498Z - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+2026-12-10T19:10:40.8275116Z ✓ built in 653ms
+2026-12-10T19:10:40.8611151Z ##[group]Run actions/upload-artifact@v4
+2026-12-10T19:10:40.8611436Z with:
+2026-12-10T19:10:40.8611675Z   name: web-coverage
+2026-12-10T19:10:40.8612036Z   path: web/coverage
+2026-12-10T19:10:40.8612282Z   if-no-files-found: ignore
+2026-12-10T19:10:40.8612578Z   compression-level: 6
+2026-12-10T19:10:40.8612822Z   overwrite: false
+2026-12-10T19:10:40.8613068Z   include-hidden-files: false
+2026-12-10T19:10:40.8613351Z ##[endgroup]
+2026-12-10T19:10:40.9808366Z (node:3384) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-10T19:10:40.9809449Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-10T19:10:41.0014457Z With the provided path, there will be 160 files uploaded
+2026-12-10T19:10:41.0015775Z Artifact name is valid!
+2026-12-10T19:10:41.0016185Z Root directory input is valid!
+2026-12-10T19:10:41.3573066Z Beginning upload of artifact content to blob storage
+2026-12-10T19:10:41.5639170Z (node:3384) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-10T19:10:42.2988045Z Uploaded bytes 702227
+2026-12-10T19:10:42.3878640Z Finished uploading artifact content to blob storage!
+2026-12-10T19:10:42.3879790Z SHA256 digest of uploaded artifact zip is 3516ffdecefdc2dbf6caf0c4423a58d063c24036bd551eff2d262d0634480bb2
+2026-12-10T19:10:42.3880818Z Finalizing artifact upload
+2026-12-10T19:10:42.7800194Z Artifact web-coverage.zip successfully finalized. Artifact ID 16444668498
+2026-12-10T19:10:42.7801071Z Artifact web-coverage has been successfully uploaded! Final size is 702227 bytes. Artifact ID is 16444668498
+2026-12-10T19:10:42.7805294Z Artifact download URL: https://github.com/livdenner/ClinicalStudyPB-project/actions/runs/48624557248/artifacts/16444668498
+2026-12-10T19:10:42.8029746Z ##[group]Run actions/upload-artifact@v4
+2026-12-10T19:10:42.8029974Z with:
+2026-12-10T19:10:42.8030143Z   name: resultados-web
+2026-12-10T19:10:42.8030332Z   path: web/test-reports/vitest.json
+2026-12-10T19:10:42.8030555Z   if-no-files-found: ignore
+2026-12-10T19:10:42.8030758Z   compression-level: 6
+2026-12-10T19:10:42.8030941Z   overwrite: false
+2026-12-10T19:10:42.8031132Z   include-hidden-files: false
+2026-12-10T19:10:42.8031326Z ##[endgroup]
+2026-12-10T19:10:42.9254804Z (node:3397) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-10T19:10:42.9255393Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-10T19:10:42.9287023Z With the provided path, there will be 1 file uploaded
+2026-12-10T19:10:42.9310601Z Artifact name is valid!
+2026-12-10T19:10:42.9318141Z Root directory input is valid!
+2026-12-10T19:10:43.3330079Z Beginning upload of artifact content to blob storage
+2026-12-10T19:10:43.3646449Z (node:3397) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-10T19:10:43.9208857Z Uploaded bytes 172420
+2026-12-10T19:10:44.0118019Z Finished uploading artifact content to blob storage!
+2026-12-10T19:10:44.0118704Z SHA256 digest of uploaded artifact zip is 19ce8cdec6dff4f26b84508b40924486edf6d15dd69fb0c17e889377a7795610
+2026-12-10T19:10:44.0119586Z Finalizing artifact upload
+2026-12-10T19:10:44.4408627Z Artifact resultados-web.zip successfully finalized. Artifact ID 16444607134
+2026-12-10T19:10:44.4409384Z Artifact resultados-web has been successfully uploaded! Final size is 172420 bytes. Artifact ID is 16444607134
+2026-12-10T19:10:44.4414251Z Artifact download URL: https://github.com/livdenner/ClinicalStudyPB-project/actions/runs/48624557248/artifacts/16444607134
+2026-12-10T19:10:44.4554130Z Post job cleanup.
+2026-12-10T19:10:44.5464046Z (node:3409) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-10T19:10:44.5464911Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-10T19:10:44.5466913Z Cache hit occurred on the primary key node-cache-Linux-x64-npm-5837303a0ac6ae5fe1c4e451741d038517bf84a95980ec121bb34cd161e7b36f, not saving cache.
+2026-12-10T19:10:44.5552634Z Post job cleanup.
+2026-12-10T19:10:44.6170874Z [command]/usr/bin/git version
+2026-12-10T19:10:44.6204211Z git version 2.56.1
+2026-12-10T19:10:44.6234207Z Temporarily overriding HOME='/home/runner/work/_temp/d9b06745-2545-411b-b925-521b83b87b7f' before making global git config changes
+2026-12-10T19:10:44.6234848Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-10T19:10:44.6239239Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/ClinicalStudyPB-project/ClinicalStudyPB-project
+2026-12-10T19:10:44.6270961Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-10T19:10:44.6295201Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-10T19:10:44.6489067Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-10T19:10:44.6511240Z http.https://github.com/.extraheader
+2026-12-10T19:10:44.6522447Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-10T19:10:44.6545433Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-10T19:10:44.6828857Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-10T19:10:44.6855917Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-10T19:10:44.7206277Z Cleaning up orphan processes
+2026-12-10T19:10:44.7441453Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-node@v4, actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
