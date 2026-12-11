@@ -7,10 +7,14 @@ com **uma linha por teste** e o resultado de cada um. O nome segue `AAAA-MM-DD_H
 com data e hora em America/Fortaleza. Os arquivos são gerados por `scripts/relatorio-testes/gerar.mjs`;
 veja o [guia de contribuição](../../../CONTRIBUTING.md#relatório-de-execução-dos-testes).
 
-**Última execução:** [2026-12-10_10-06_576bd64](2026-12-10_10-06_576bd64.md)
+**Última execução:** [2026-12-10_23-09_a41a74e](2026-12-10_23-09_a41a74e.md)
 
 | Data/hora | Commit | Integração | Ambiente | Testes | ✅ | ❌ | ⏭️ | ⚠️ | Situação |
 | --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | --- |
+| [10/12/2026 23:09](2026-12-10_23-09_a41a74e.md) | `a41a74e` | [PR #160](https://github.com/livdenner/ClinicalStudyPB-project/pull/160) (`docs/evidencias-release2-t35-3`): docs(release2): evidências finais da Sprint 4: CI, cobertura, capturas reais e matriz RF01–RF22 (T35.3) | CI (GitHub Actions) | 2157 | 2157 | 0 | 0 | 0 | ✅ ok |
+| [10/12/2026 21:40](2026-12-10_21-40_cd490e5.md) | `cd490e5` | [PR #168](https://github.com/livdenner/ClinicalStudyPB-project/pull/168) (`docs/mobile-readme-sprint4-t35-2`): Atualiza o README do mobile com RF19, RF20, contas da Sprint 4 e E2E Maestro - Task 4298 (T35.2) | CI (GitHub Actions) | 2157 | 2157 | 0 | 0 | 0 | ✅ ok |
+| [10/12/2026 16:15](2026-12-10_16-15_29238f9.md) | `29238f9` | [PR #167](https://github.com/livdenner/ClinicalStudyPB-project/pull/167) (`docs/diagramas-readme-release2-t35-1`): docs(release2): atualiza diagramas e README principal para a Release 2 (T35.1) | CI (GitHub Actions) | 2157 | 2157 | 0 | 0 | 0 | ✅ ok |
+| [10/12/2026 11:26](2026-12-10_11-26_2ec5a09.md) | `2ec5a09` | [PR #163](https://github.com/livdenner/ClinicalStudyPB-project/pull/163) (`test/mobile-e2e-rf19-rf20-t34-3`) | CI (GitHub Actions) | 2157 | 2157 | 0 | 0 | 0 | ✅ ok |
 | [10/12/2026 10:06](2026-12-10_10-06_576bd64.md) | `576bd64` | [PR #164](https://github.com/livdenner/ClinicalStudyPB-project/pull/164) (`refactor/4318-simplify-web-flows`): T33.2/T33.3: simplificação dos fluxos web e testes de navegação por perfil | CI (GitHub Actions) | 2157 | 2157 | 0 | 0 | 0 | ✅ ok |
 | [10/12/2026 02:11](2026-12-10_02-11_f88263d.md) | `f88263d` | docs(testes): registra execução 2026-12-09_02-12_d40ddf4 | CI (GitHub Actions) | 2150 | 2150 | 0 | 0 | 0 | ✅ ok |
 | [10/12/2026 02:10](2026-12-10_02-10_3fe51ed.md) | `3fe51ed` | docs(testes): registra execução 2026-12-09_19-38_9e4dcbd | CI (GitHub Actions) | 1013 | 1013 | 0 | 0 | 0 | ⚠️ sem Backend · JUnit |
