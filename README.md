@@ -13,7 +13,7 @@ ClinicalStudyPB é um sistema acadêmico de gestão de estudos clínicos. A Rele
 | Júlio      | Mobile    | Mobile    | Mobile    | Gerência  |
 | Júlia      | QA/DevOps | QA/DevOps | QA/DevOps | QA/DevOps |
 
-Consulte as [entregas, evidências e pendências da Release 1](releases/release1/README.md) e o [registro da Release 2](releases/release2/README.md), o processo das [Sprints 1 e 2](releases/release1/processo/README.md) e da [Sprint 3](releases/release2/processo/README.md), o [índice de releases](releases/README.md) e as [convenções de contribuição](CONTRIBUTING.md). O planejamento e acompanhamento da equipe ficam no [Azure DevOps TEAM5](https://dev.azure.com/engsw2/TEAM5).
+Consulte as [entregas, evidências e pendências da Release 1](releases/release1/README.md) e o [registro da Release 2](releases/release2/README.md), o processo das [Sprints 1 e 2](releases/release1/processo/README.md) e das [Sprints 3 e 4](releases/release2/processo/README.md), o [índice de releases](releases/README.md) e as [convenções de contribuição](CONTRIBUTING.md). O planejamento e acompanhamento da equipe ficam no [Azure DevOps TEAM5](https://dev.azure.com/engsw2/TEAM5).
 
 ## 2. Arquitetura e diagramas
 

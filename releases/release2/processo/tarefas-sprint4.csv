@@ -1,0 +1,46 @@
+task,pbi,descricao,papel,responsavel,horas_planejadas,prs,integrada_em_fortaleza,situacao
+T27.1,PBI-27,Backend: incluir activityName no histórico (RF15) e bloquear ativação pós-cancelamento (PR #77),Backend,Lucas,1.5,#133,2026-11-29T12:19:12-03:00,Integrada
+T27.2,PBI-27,Backend: exigir ao menos um participante ACTIVE para iniciar EXECUTION,Backend,Lucas,1.0,#134,2026-11-28T21:15:43-03:00,Integrada
+T27.3,PBI-27,Web RF15: exibir nome da atividade no histórico do participante em vez de #id,Web 2,Lívia,1.0,#149,2026-12-08T02:03:32-03:00,Integrada depois de 07/12
+T27.4,PBI-27,E2E Web: estabilizar login local após subida da stack (Achado A3 da T26.5),QA,Júlia,1.0,#148,2026-12-08T12:57:51-03:00,Integrada depois de 07/12
+T27.5,PBI-27,CI e repositório: evitar segunda CI em docs/test-ci/** e normalizar LF em .gitattributes (Achado A2),QA,Júlia,1.0,#157,2026-12-09T01:19:12-03:00,Integrada depois de 07/12
+T27.6,PBI-27,CI: adicionar lint do openapi.yaml (Redocly) e verificação automatizada contra Swagger UI,QA,Júlia,1.5,#158,2026-12-09T01:19:35-03:00,Integrada depois de 07/12
+T28.1,PBI-28,Definir contrato OpenAPI de RF19: confirmação de presença e pedido/atendimento de reagendamento,Gerente,Júlio,2.0,#128,2026-11-26T23:04:18-03:00,Integrada
+T28.2,PBI-28,"Backend RF19: migração V17 (executada como V16), confirmação de presença e fluxo atômico de reagendamento",Backend,Lucas,4.5,#135,2026-11-29T12:20:03-03:00,Integrada
+T28.3,PBI-28,"Testes backend RF19: confirmação idempotente, reagendamento atômico, concorrência e permissões",Backend,Lucas,2.5,#141,2026-12-01T08:23:03-03:00,Integrada
+T28.4,PBI-28,Mobile RF19: confirmar presença prevista e solicitar reagendamento no detalhe da visita,Mobile,Allan,4.5,#145,2026-12-02T22:29:45-03:00,Integrada
+T28.5,PBI-28,"Testes Jest RF19: confirmação de presença, pedido de reagendamento e tratamento de erros",Mobile,Allan,2.0,#151,2026-12-07T01:04:50-03:00,Integrada
+T28.6,PBI-28,Web RF19: exibir presença confirmada e atender pedidos de reagendamento na tela de Visitas,Web 2,Lívia,3.5,#152,2026-12-08T17:19:07-03:00,Integrada depois de 07/12
+T28.7,PBI-28,"Testes Vitest RF19: presença confirmada, atendimento de reagendamento e conflitos",Web 2,Lívia,1.5,#152,2026-12-08T17:19:07-03:00,Integrada depois de 07/12
+T29.1,PBI-29,Definir contrato OpenAPI de RF20: solicitação de retirada voluntária e efetivação via RF16,Gerente,Júlio,1.5,#129,2026-11-27T18:14:43-03:00,Integrada
+T29.2,PBI-29,"Backend RF20: migração V16 (executada como V17), solicitação de retirada voluntária e integração com RF16",Backend,Lucas,3.0,#136,2026-11-29T15:24:35-03:00,Integrada
+T29.3,PBI-29,"Testes backend RF20: solicitação, duplicidade, efetivação via RF16 e invalidação",Backend,Lucas,1.5,#137,2026-11-29T23:37:48-03:00,Integrada
+T29.4,PBI-29,Mobile RF20: solicitar retirada voluntária no detalhe do estudo,Mobile,Allan,3.0,#140,2026-11-30T15:23:59-03:00,Integrada
+T29.5,PBI-29,"Testes Jest RF20: solicitação de retirada, confirmação e estados no aplicativo",Mobile,Allan,1.5,#143,2026-12-01T08:22:44-03:00,Integrada
+T29.6,PBI-29,Web RF20: exibir solicitações de retirada voluntária e efetivar via fluxo RF16,Web 2,Lívia,2.5,#147,2026-12-03T00:26:15-03:00,Integrada
+T29.7,PBI-29,Testes Vitest RF20: lista de solicitações voluntárias e efetivação na web,Web 2,Lívia,1.5,#147,2026-12-03T00:26:15-03:00,Integrada
+T30.1,PBI-30,Definir contrato OpenAPI de RF21 (painel) e RF22 (relatório e exportação CSV),Gerente,Júlio,1.5,#130,2026-11-27T21:31:51-03:00,Integrada
+T30.2,PBI-30,Backend RF21: serviço e endpoint de métricas do painel de acompanhamento,Gerente,Júlio,3.0,#138,2026-11-29T16:08:20-03:00,Integrada
+T30.3,PBI-30,"Testes backend RF21: precisão das métricas, estudo vazio, filtros e autorização",Backend,Lucas,1.5,#142,2026-12-01T16:03:03-03:00,Integrada
+T30.4,PBI-30,Web RF21: substituir Visão geral (Protótipo) pelo painel real integrado à API,Web 1,Raffael,3.5,#150,2026-12-08T17:14:55-03:00,Integrada depois de 07/12
+T30.5,PBI-30,"Testes Vitest RF21: painel real, filtros por estudo, estado vazio e erro da API",Web 1,Raffael,1.5,#150,2026-12-08T17:14:55-03:00,Integrada depois de 07/12
+T31.1,PBI-31,"Backend RF22: relatório simplificado por estudo, exportação CSV segura e testes",Gerente,Júlio,2.5,#139,2026-11-30T17:54:05-03:00,Integrada
+T31.2,PBI-31,Web RF22: substituir Relatórios (Protótipo) por relatório real por estudo e download CSV,Web 1,Raffael,3.0,#154,2026-12-08T23:03:41-03:00,Integrada depois de 07/12
+T31.3,PBI-31,"Testes Vitest RF22: tela de relatório, filtros de período, exportação CSV e erros",Web 1,Raffael,1.5,#154,2026-12-08T23:03:41-03:00,Integrada depois de 07/12
+T32.1,PBI-32,"Definir contrato OpenAPI de gestão de pacientes/candidatos (Backlog 2.2, 2.3 e 2.4)",Gerente,Júlio,1.5,#131,2026-11-27T22:57:56-03:00,Integrada
+T32.2,PBI-32,"Backend gestão de pacientes (2.2–2.4): migração V18, consulta, desativação segura e expiradas",Backend,Lucas,4.0,#144,2026-12-02T17:52:56-03:00,Integrada
+T32.3,PBI-32,"Testes backend gestão de pacientes (2.2–2.4): consulta, desativação, expiração e permissões",QA,Júlia,2.0,#155,2026-12-09T01:19:53-03:00,Integrada depois de 07/12
+T32.4,PBI-32,"Web gestão de pacientes (2.2–2.4): tela do coordenador com filtros, desativação e expiradas",Web 2,Lívia,3.5,#153,2026-12-08T17:19:57-03:00,Integrada depois de 07/12
+T32.5,PBI-32,"Testes Vitest gestão de pacientes (2.2–2.4): filtros, desativação e arquivamento",Web 2,Lívia,1.5,#153,2026-12-08T17:19:57-03:00,Integrada depois de 07/12
+T33.1,PBI-33,Web: remover PrototiposContext e alinhar navegação/rotas por perfil,Web 1,Raffael,3.0,#161,2026-12-10T01:24:02-03:00,Integrada depois de 07/12
+T33.2,PBI-33,"Web: simplificar telas e fluxo de navegação (Estudos, Recrutamento e Visitas)",Web 1,Raffael,3.0,#164,2026-12-10T10:00:09-03:00,Integrada depois de 07/12
+T33.3,PBI-33,"Testes Vitest: navegação por perfil, rotas limpas e regressão das telas simplificadas",Web 1,Raffael,1.5,#164,2026-12-10T10:00:09-03:00,Integrada depois de 07/12
+T34.1,PBI-34,Seeds de demonstração Sprint 4: cenários RF19–RF22 e gestão de pacientes (idempotentes),QA,Júlia,2.0,#159,2026-12-09T01:20:21-03:00,Integrada depois de 07/12
+T34.2,PBI-34,"E2E Web (Playwright): automatizar fluxos de RF19, RF20, RF21 e RF22",QA,Júlia,3.0,#156,2026-12-10T02:04:00-03:00,Integrada depois de 07/12
+T34.3,PBI-34,E2E Mobile (Maestro): expandir fluxo no emulador Android para RF19 e RF20,Mobile,Allan,3.5,#163,2026-12-10T11:20:12-03:00,Integrada depois de 07/12
+T34.4,PBI-34,Regressão integrada RF01–RF22 e validação de instalação limpa pelo README,QA,Júlia,2.5,#162,2026-12-10T02:05:22-03:00,Integrada depois de 07/12
+T35.1,PBI-35,Atualizar os 4 diagramas e o README.md principal (7 tópicos obrigatórios da Release 2),Gerente,Júlio,2.5,#167,2026-12-10T16:08:23-03:00,Integrada depois de 07/12
+T35.2,PBI-35,"Atualizar mobile/README.md com RF19, RF20, cenários das seeds e E2E Maestro",Mobile,Allan,1.5,#168,2026-12-10T21:34:26-03:00,Integrada depois de 07/12
+T35.3,PBI-35,"Evidências finais da Release 2: cobertura JaCoCo, relatórios da CI e capturas RF19–RF22",QA,Júlia,2.0,#160,2026-12-10T23:03:00-03:00,Integrada depois de 07/12
+T35.4,PBI-35,"Finalizar releases/release2/README.md, processo da Sprint 4, burndowns S3+S4 e backlog Sprint 5",Gerente,Júlio,2.5,,2026-12-10,Concluída (fechamento 10/12)
+T35.5,PBI-35,"Publicar Release 2: merge development -> main, tag release2, GitHub Release e apresentação",Gerente,Júlio,2.0,,2026-12-10,Concluída (fechamento 10/12)
