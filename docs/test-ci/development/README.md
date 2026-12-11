@@ -7,10 +7,11 @@ com **uma linha por teste** e o resultado de cada um. O nome segue `AAAA-MM-DD_H
 com data e hora em America/Fortaleza. Os arquivos são gerados por `scripts/relatorio-testes/gerar.mjs`;
 veja o [guia de contribuição](../../../CONTRIBUTING.md#relatório-de-execução-dos-testes).
 
-**Última execução:** [2026-12-10_23-09_a41a74e](2026-12-10_23-09_a41a74e.md)
+**Última execução:** [2026-12-11_01-01_8e279c0](2026-12-11_01-01_8e279c0.md)
 
 | Data/hora | Commit | Integração | Ambiente | Testes | ✅ | ❌ | ⏭️ | ⚠️ | Situação |
 | --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | --- |
+| [11/12/2026 01:01](2026-12-11_01-01_8e279c0.md) | `8e279c0` | [PR #169](https://github.com/livdenner/ClinicalStudyPB-project/pull/169) (`docs/release2-processo-t35-4`): docs(release2): finaliza README da Release 2, processo da Sprint 4, b… | CI (GitHub Actions) | 2157 | 2157 | 0 | 0 | 0 | ✅ ok |
 | [10/12/2026 23:09](2026-12-10_23-09_a41a74e.md) | `a41a74e` | [PR #160](https://github.com/livdenner/ClinicalStudyPB-project/pull/160) (`docs/evidencias-release2-t35-3`): docs(release2): evidências finais da Sprint 4: CI, cobertura, capturas reais e matriz RF01–RF22 (T35.3) | CI (GitHub Actions) | 2157 | 2157 | 0 | 0 | 0 | ✅ ok |
 | [10/12/2026 21:40](2026-12-10_21-40_cd490e5.md) | `cd490e5` | [PR #168](https://github.com/livdenner/ClinicalStudyPB-project/pull/168) (`docs/mobile-readme-sprint4-t35-2`): Atualiza o README do mobile com RF19, RF20, contas da Sprint 4 e E2E Maestro - Task 4298 (T35.2) | CI (GitHub Actions) | 2157 | 2157 | 0 | 0 | 0 | ✅ ok |
 | [10/12/2026 16:15](2026-12-10_16-15_29238f9.md) | `29238f9` | [PR #167](https://github.com/livdenner/ClinicalStudyPB-project/pull/167) (`docs/diagramas-readme-release2-t35-1`): docs(release2): atualiza diagramas e README principal para a Release 2 (T35.1) | CI (GitHub Actions) | 2157 | 2157 | 0 | 0 | 0 | ✅ ok |
