@@ -1,0 +1,10 @@
+pbi,descricao,rf,horas_planejadas,quantidade_tarefas,tarefas_integradas_ate_07_12,tarefas_integradas_ate_10_12
+PBI-27,"Estabilização pós-Sprint 3, correções de defeitos e dívida técnica",RF15 / Qualidade / CI,7.0,6,2,6
+PBI-28,Confirmação de presença e solicitação de reagendamento de visita,RF19,20.5,7,5,7
+PBI-29,Solicitação de retirada voluntária do estudo,RF20,14.5,7,7,7
+PBI-30,Painel de acompanhamento e métricas por estudo,RF21,11.0,5,3,5
+PBI-31,Relatório simplificado de recrutamento e acompanhamento,RF22,7.0,3,1,3
+PBI-32,"Gestão de candidatos/pacientes, desativação e contas expiradas",Backlog 2.2 / 2.3 / 2.4,12.5,5,2,5
+PBI-33,Simplificação das telas e navegação web (observação da professora),Qualidade / UX,7.5,3,0,3
+PBI-34,"Integração completa, seeds e testes E2E (web e mobile)",Integração / Qualidade,11.0,4,0,4
+PBI-35,"Documentação, processo e publicação da Release 2",Entrega Release 2,10.5,5,0,5
