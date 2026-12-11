@@ -1,6 +1,6 @@
 import type { StatusVisitaAgendada } from "./visita-agendada";
 
-/** Dados fictícios enviados ao registrar ou substituir o resultado de uma atividade. @author Lívia */
+/** Dados enviados ao registrar ou substituir o resultado de uma atividade. @author Lívia */
 export type DadosResultadoAtividade = {
     value: string;
     note?: string;

@@ -1,0 +1,38 @@
+# Matriz de acesso pela API, stack de compose.yaml com as cinco seeds (09/12/2026, ae61d98)
+# Script executado com Node 22 contra http://localhost:8080:
+
+const B='http://localhost:8080', P='Demo@Clinical2026', D='@clinicalstudypb.test';
+const login=async u=>{const r=await fetch(B+'/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:u+D,password:P})});return {s:r.status,t:r.ok?(await r.json()).accessToken??(await r.json()).token:null};};
+const get=async(t,p)=>{const r=await fetch(B+p,{headers:{Authorization:'Bearer '+t}});let j=null;try{j=await r.json()}catch{};return {s:r.status,j};};
+const out=[];const ok=(n,c,d='')=>out.push(`${c?'OK  ':'FALHA'} ${n}${d?' — '+d:''}`);
+const tok={};
+for(const u of ['pesquisador','coordenador','administrador','participante','reagendamento','retirada']){const l=await login(u);tok[u]=l.t;ok(`login ${u}`,l.s===200&&!!l.t,`HTTP ${l.s}`);}
+for(const u of ['expirado','convite']){const l=await login(u);ok(`login ${u} recusado`,l.s>=400,`HTTP ${l.s}`);}
+const c=tok.coordenador;
+let r=await get(c,'/api/monitoring/dashboard');ok('coordenador /api/monitoring/dashboard',r.s===200,`HTTP ${r.s}`);
+r=await get(tok.administrador,'/api/monitoring/dashboard');ok('administrador bloqueado no painel',r.s===403,`HTTP ${r.s}`);
+r=await get(c,'/api/patients');const lista=r.j?.content??r.j?.items??r.j;ok('coordenador /api/patients',r.s===200,`HTTP ${r.s}`);
+const exp=JSON.stringify(lista??'');ok('paciente expirado listado',/expirado@/.test(exp)&&/EXPIRED/.test(exp));
+for(const u of ['participante','reagendamento','retirada']){r=await get(tok[u],'/api/me/visits');const s=JSON.stringify(r.j);ok(`${u} /api/me/visits`,r.s===200,`HTTP ${r.s}, ${Array.isArray(r.j)?r.j.length:(r.j?.content?.length??'?')} visitas${/PENDING/.test(s)?', com pedido PENDING':''}`);}
+r=await get(tok.participante,'/api/monitoring/dashboard');ok('participante bloqueado no painel',r.s===403,`HTTP ${r.s}`);
+r=await get(tok.participante,'/api/patients');ok('participante bloqueado em pacientes',r.s===403,`HTTP ${r.s}`);
+console.log(out.join('\n'));
+
+# Saída:
+OK   login pesquisador — HTTP 200
+OK   login coordenador — HTTP 200
+OK   login administrador — HTTP 200
+OK   login participante — HTTP 200
+OK   login reagendamento — HTTP 200
+OK   login retirada — HTTP 200
+OK   login expirado recusado — HTTP 401
+OK   login convite recusado — HTTP 401
+OK   coordenador /api/monitoring/dashboard — HTTP 200
+OK   administrador bloqueado no painel — HTTP 403
+OK   coordenador /api/patients — HTTP 200
+OK   paciente expirado listado
+OK   participante /api/me/visits — HTTP 200, ? visitas
+OK   reagendamento /api/me/visits — HTTP 200, ? visitas, com pedido PENDING
+OK   retirada /api/me/visits — HTTP 200, ? visitas
+OK   participante bloqueado no painel — HTTP 403
+OK   participante bloqueado em pacientes — HTTP 403

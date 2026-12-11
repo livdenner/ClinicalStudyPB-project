@@ -1,0 +1,134 @@
+
+> e2e:stack:up
+> docker compose -f ../compose.e2e.yaml up -d --build --wait db backend && docker compose -f ../compose.e2e.yaml run --rm seed && npm run e2e:warmup
+
+ Image clinicalstudypb-e2e-backend Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 655B 0.1s done
+#1 DONE 0.1s
+
+#2 [internal] load build definition from Dockerfile
+#2 transferring dockerfile: 571B 0.1s done
+#2 DONE 0.2s
+
+#3 [internal] load metadata for docker.io/library/eclipse-temurin:21-jre-jammy
+#3 ...
+
+#4 [auth] library/eclipse-temurin:pull token for registry-1.docker.io
+#4 DONE 0.0s
+
+#5 [internal] load metadata for docker.io/library/eclipse-temurin:21-jdk-jammy
+#5 ...
+
+#3 [internal] load metadata for docker.io/library/eclipse-temurin:21-jre-jammy
+#3 DONE 1.3s
+
+#5 [internal] load metadata for docker.io/library/eclipse-temurin:21-jdk-jammy
+#5 DONE 1.3s
+
+#6 [internal] load .dockerignore
+#6 transferring context: 68B 0.0s done
+#6 DONE 0.0s
+
+#7 [internal] load build context
+#7 DONE 0.0s
+
+#8 [build 1/8] FROM docker.io/library/eclipse-temurin:21-jdk-jammy@sha256:d8f38a1b0dd10ea48bfdd161614157d29ef6154ca86371446dcd54cadcda8faf
+#8 resolve docker.io/library/eclipse-temurin:21-jdk-jammy@sha256:d8f38a1b0dd10ea48bfdd161614157d29ef6154ca86371446dcd54cadcda8faf 0.1s done
+#8 DONE 0.1s
+
+#9 [stage-1 1/3] FROM docker.io/library/eclipse-temurin:21-jre-jammy@sha256:a1f290685211bdddc1bae17d9de360807e6e2c21db84111d9420416786905e9c
+#9 resolve docker.io/library/eclipse-temurin:21-jre-jammy@sha256:a1f290685211bdddc1bae17d9de360807e6e2c21db84111d9420416786905e9c
+#9 resolve docker.io/library/eclipse-temurin:21-jre-jammy@sha256:a1f290685211bdddc1bae17d9de360807e6e2c21db84111d9420416786905e9c 0.1s done
+#9 DONE 0.1s
+
+#7 [internal] load build context
+#7 transferring context: 37.87kB 0.2s done
+#7 DONE 0.2s
+
+#10 [build 2/8] WORKDIR /app
+#10 CACHED
+
+#11 [build 5/8] COPY mvnw pom.xml ./
+#11 CACHED
+
+#12 [build 7/8] COPY src/ src/
+#12 CACHED
+
+#13 [build 8/8] RUN sed -i 's/\r$//' mvnw     && chmod +x mvnw     && ./mvnw -B -ntp -DskipTests package
+#13 CACHED
+
+#14 [build 4/8] COPY .mvn/ .mvn/
+#14 CACHED
+
+#15 [build 6/8] COPY checkstyle.xml ./
+#15 CACHED
+
+#16 [stage-1 2/3] WORKDIR /app
+#16 CACHED
+
+#17 [build 3/8] RUN apt-get update     && apt-get install -y --no-install-recommends curl unzip     && rm -rf /var/lib/apt/lists/*
+#17 CACHED
+
+#18 [stage-1 3/3] COPY --from=build /app/target/backend-0.0.1-SNAPSHOT.jar app.jar
+#18 CACHED
+
+#19 exporting to image
+#19 exporting layers 0.0s done
+#19 exporting manifest sha256:759d93ebf698ae81c844b8142562eed647c96e612d46fbd15156db290f224887 done
+#19 exporting config sha256:a5e617d9cfce1fa522b2ae9784215796a1f27100b1a6536fded5b69b536edb3e done
+#19 exporting attestation manifest sha256:521d7eea635cdd9f2988cffa72e61a9b9fc432fcc42901c9ee35de7b96d3980c
+#19 exporting attestation manifest sha256:521d7eea635cdd9f2988cffa72e61a9b9fc432fcc42901c9ee35de7b96d3980c 0.1s done
+#19 exporting manifest list sha256:d7b8b2b8092ea59394887f2e247a8dd5162096e86bf350200812b1e2ae66c891 0.1s done
+#19 naming to docker.io/library/clinicalstudypb-e2e-backend:latest
+#19 naming to docker.io/library/clinicalstudypb-e2e-backend:latest 0.0s done
+#19 unpacking to docker.io/library/clinicalstudypb-e2e-backend:latest 0.0s done
+#19 DONE 0.4s
+
+#20 resolving provenance for metadata file
+#20 DONE 0.1s
+ Image clinicalstudypb-e2e-backend Built 
+ Network clinicalstudypb-e2e_default Creating 
+ Network clinicalstudypb-e2e_default Created 
+ Container clinicalstudypb-e2e-db-1 Creating 
+ Container clinicalstudypb-e2e-db-1 Created 
+ Container clinicalstudypb-e2e-backend-1 Creating 
+ Container clinicalstudypb-e2e-backend-1 Created 
+ Container clinicalstudypb-e2e-db-1 Starting 
+ Container clinicalstudypb-e2e-db-1 Started 
+ Container clinicalstudypb-e2e-db-1 Waiting 
+ Container clinicalstudypb-e2e-db-1 Healthy 
+ Container clinicalstudypb-e2e-backend-1 Starting 
+ Container clinicalstudypb-e2e-backend-1 Started 
+ Container clinicalstudypb-e2e-backend-1 Waiting 
+ Container clinicalstudypb-e2e-db-1 Waiting 
+ Container clinicalstudypb-e2e-db-1 Healthy 
+ Container clinicalstudypb-e2e-backend-1 Healthy 
+ Container clinicalstudypb-e2e-db-1 Running 
+ Container clinicalstudypb-e2e-backend-1 Running 
+ Container clinicalstudypb-e2e-db-1 Waiting 
+ Container clinicalstudypb-e2e-db-1 Healthy 
+ Container clinicalstudypb-e2e-backend-1 Waiting 
+ Container clinicalstudypb-e2e-backend-1 Healthy 
+ Container clinicalstudypb-e2e-seed-run-ca33f64da8d7 Creating 
+ Container clinicalstudypb-e2e-seed-run-ca33f64da8d7 Created 
+INSERT 0 4
+psql:/seed/seed_demo_studies.sql:200: NOTICE:  Estudos de demonstração criados: 6 (já existiam: 0).
+DO
+psql:/seed/seed_demo_recruitment.sql:250: NOTICE:  Estudos que receberam dados de recrutamento: 6 (já tinham dados: 0).
+DO
+DO
+psql:/seed/seed_demo_followup.sql:267: NOTICE:  Acompanhamento de demonstração: 3 candidaturas e 9 agendamentos criados.
+DO
+psql:/seed/seed_demo_sprint4.sql:248: NOTICE:  Sprint 4 de demonstração: 3 contas, 3 candidaturas, 3 agendamentos e 2 solicitações criados.
+DO
+
+> e2e:warmup
+> node scripts/e2e-warmup.mjs
+
+[e2e:warmup] Aguardando http://127.0.0.1:18080
+[e2e:warmup] Primeiro login: 1855 ms
+[e2e:warmup] Rodada 1: login mais lento em 652 ms (1/3)
+[e2e:warmup] Rodada 2: login mais lento em 965 ms (2/3)
+[e2e:warmup] Rodada 3: login mais lento em 652 ms (3/3)
+[e2e:warmup] Aquecimento concluído.

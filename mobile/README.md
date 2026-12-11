@@ -56,7 +56,7 @@ Partindo da **raiz do repositório** (`ClinicalStudyPB-project/`):
    docker compose logs -f backend
    ```
 
-   Aguarde o Flyway aplicar as migrações (V1–V15) e o Spring Boot iniciar (pressione `Ctrl+C` para sair dos logs; os contêineres continuam ativos). Confirme que `/v3/api-docs` responde HTTP `200`:
+   Aguarde o Flyway aplicar as migrações (V1–V18) e o Spring Boot iniciar (pressione `Ctrl+C` para sair dos logs; os contêineres continuam ativos). Confirme que `/v3/api-docs` responde HTTP `200`:
 
    ```powershell
    (Invoke-WebRequest -UseBasicParsing http://localhost:8080/v3/api-docs).StatusCode
@@ -64,27 +64,29 @@ Partindo da **raiz do repositório** (`ClinicalStudyPB-project/`):
 
    *(Em macOS/Linux: `curl -f http://localhost:8080/v3/api-docs`.)*
 
-4. **Carregue os quatro scripts de seed na ordem abaixo** (obrigatório após o backend subir):
+4. **Carregue os cinco scripts de seed na ordem abaixo** (obrigatório após o backend subir):
 
    ```powershell
    docker compose cp backend/dev/. db:/tmp/seed
-   docker compose exec db psql -U clinicalstudypb -d clinicalstudypb -v ON_ERROR_STOP=1 -f /tmp/seed/seed_demo_users.sql -f /tmp/seed/seed_demo_studies.sql -f /tmp/seed/seed_demo_recruitment.sql -f /tmp/seed/seed_demo_followup.sql
+   docker compose exec db psql -U clinicalstudypb -d clinicalstudypb -v ON_ERROR_STOP=1 -f /tmp/seed/seed_demo_users.sql -f /tmp/seed/seed_demo_studies.sql -f /tmp/seed/seed_demo_recruitment.sql -f /tmp/seed/seed_demo_followup.sql -f /tmp/seed/seed_demo_sprint4.sql
    ```
 
    Se você alterou `DB_USER` no `.env`, substitua `clinicalstudypb` após `-U` pelo valor configurado.
 
-   > **Repetibilidade e validade do código:** os quatro scripts não duplicam registros se forem executados novamente. Reexecutar `seed_demo_followup.sql` renova a validade de **72 horas** do código `CONVITE-DEMO-2026` enquanto ele ainda não tiver sido utilizado. Para apagar o banco e recomeçar uma demonstração limpa, rode `docker compose down -v` e repita os passos 3 e 4.
+   > **Repetibilidade e validade do código:** os cinco scripts não duplicam registros se forem executados novamente. Reexecutar `seed_demo_followup.sql` renova a validade de **72 horas** do código `CONVITE-DEMO-2026` enquanto ele ainda não tiver sido utilizado. Para apagar o banco e recomeçar uma demonstração limpa, rode `docker compose down -v` e repita os passos 3 e 4.
 
 ---
 
 ## 2. Contas fictícias de participante da seed
 
-**Não utilize credenciais reais.** Todas as contas e códigos de ativação usados na demonstração vêm dos scripts `backend/dev/seed_demo_users.sql` e `backend/dev/seed_demo_followup.sql`:
+**Não utilize credenciais reais.** Todas as contas e códigos de ativação usados na demonstração vêm dos scripts `backend/dev/seed_demo_users.sql`, `backend/dev/seed_demo_followup.sql` e `backend/dev/seed_demo_sprint4.sql`:
 
 | Conta | E-mail | Credencial / código | O que existe na seed e para que usar no app |
 | --- | --- | --- | --- |
 | **Candidato com convite pendente** (`Rosa Helena Prates`) | `convite@clinicalstudypb.test` | Sem senha inicial; código **`CONVITE-DEMO-2026`** (uso único, válido por 72 h a partir da carga) | Criada por `seed_demo_followup.sql` ainda sem ativação. Possui convite elegível (`CONSENT_PENDING`) em **Vacina contra influenza em idosos**. Demonstra ativação por código, troca obrigatória de senha e decisão de consentimento (`RF02`, `RF03`, `RF10`). |
-| **Participante ativo** (`Participante Demo`) | `participante@clinicalstudypb.test` | Senha **`Demo@Clinical2026`** | Conta já ativa de `seed_demo_users.sql` vinculada por `seed_demo_followup.sql`. Participa de **Controle glicêmico no diabetes tipo 2** (`Em execução`) com 1 visita em **Próximas** (*Acompanhamento de 3 meses*, `05/01/2027`) e 1 visita em **Histórico** (*Avaliação inicial*, `05/10/2026`), além de 1 convite `CONSENT_PENDING` em **Vacina contra influenza em idosos**. Demonstra `RF10`, `RF17` e `RF18` diretamente. |
+| **Participante ativo** (`Participante Demo`) | `participante@clinicalstudypb.test` | Senha **`Demo@Clinical2026`** | Conta já ativa de `seed_demo_users.sql` vinculada por `seed_demo_followup.sql`. Participa de **Controle glicêmico no diabetes tipo 2** (`Em execução`) com 2 visitas em **Próximas** (*Acompanhamento de 3 meses*, `05/01/2027`, pronta para confirmar ou reagendar, e *Acompanhamento de 6 meses*, `05/04/2027`, com presença já confirmada) e 1 visita em **Histórico** (*Avaliação inicial*, `05/10/2026`), além de 1 convite `CONSENT_PENDING` em **Vacina contra influenza em idosos**. Demonstra `RF10`, `RF17`, `RF18` e `RF19` diretamente. |
+| **Participante com reagendamento pendente** (`Marta Ribeiro Lins`) | `reagendamento@clinicalstudypb.test` | Senha **`Demo@Clinical2026`** | Criada por `seed_demo_sprint4.sql`. Visita de `05/01/2027` com pedido de reagendamento pendente (sugestão `12/01/2027`). Demonstra o estado do pedido no app (`RF19`). |
+| **Participante com retirada pendente** (`Paulo Sérgio Nunes`) | `retirada@clinicalstudypb.test` | Senha **`Demo@Clinical2026`** | Criada por `seed_demo_sprint4.sql`. Solicitação de retirada voluntária pendente no estudo de diabetes (`RF20`). |
 | **Perfis da equipe** (uso apenas Web) | `coordenador@clinicalstudypb.test`, `pesquisador@clinicalstudypb.test`, `administrador@clinicalstudypb.test` | Senha **`Demo@Clinical2026`** | Criadas por `seed_demo_users.sql`. O aplicativo **recusa perfis não participantes** sem criar sessão (`RF03`); use `coordenador@clinicalstudypb.test` na Web (`http://localhost:5173`) apenas se quiser incluir o candidato após o aceite no app. |
 
 > **Nota:** os demais candidatos sintéticos da carga (`demo-candidate-…@clinicalstudypb.invalid`) não são contas ativas para login no aplicativo.
@@ -185,7 +187,7 @@ Este roteiro percorre todo o fluxo do participante no emulador usando **exclusiv
    - Na lista **Meus estudos**, confira o cartão **Controle glicêmico no diabetes tipo 2** exibindo em selos separados o estado do estudo (**Em execução**) e a situação da participação (**Participação ativa**), com a data de inclusão.
    - Toque no cartão para abrir o detalhe: confira objetivo, pesquisador responsável, período civil (`03/08/2026 a 30/07/2027`) e o protocolo das três visitas previstas (**Avaliação inicial**, **Acompanhamento de 3 meses** e **Acompanhamento de 6 meses**), identificadas pelo rótulo **Data prevista** e suas atividades.
 4. **Visitas e histórico (`RF18`):** volte ao início e toque em **Ver visitas**:
-   - Na aba **Próximas**, confira **Acompanhamento de 3 meses** (`Agendada`, `05/01/2027`, `Estudo: Controle glicêmico no diabetes tipo 2`). Toque no cartão para abrir **Detalhes da visita**, conferir **Atividades previstas** (*Hemoglobina glicada — Coleta de sangue em jejum*) e o bloco informativo reservado para **RF19** (sem botões ativos para confirmar presença ou solicitar reagendamento).
+   - Na aba **Próximas**, confira **Acompanhamento de 3 meses** (`Agendada`, `05/01/2027`, `Estudo: Controle glicêmico no diabetes tipo 2`). Toque no cartão para abrir **Detalhes da visita**, conferir **Atividades previstas** (*Hemoglobina glicada — Coleta de sangue em jejum*) e as ações do **RF19**, **Confirmar presença** e **Solicitar reagendamento**, oferecidas para visitas agendadas futuras.
    - Volte à lista e alterne para a aba **Histórico**: confira **Avaliação inicial** (`Realizada`, `05/10/2026`) e abra o detalhe para ver **Desfecho registrado em**, **Atividades previstas** (*Hemoglobina glicada* e *Orientação nutricional*) e o aviso de registro finalizado.
 5. *(Opcional)* Volte ao início e confira **Ver convites** (convite `Aguardando sua decisão` em **Vacina contra influenza em idosos**), valide **Trocar senha** (modo de conta ativa exige senha atual) ou teste a recusa de perfil não participante tentando entrar com `coordenador@clinicalstudypb.test` / `Demo@Clinical2026`.
 
@@ -198,7 +200,7 @@ docker compose down -v
 docker compose up -d --build
 ```
 
-Aguarde o backend iniciar (`/v3/api-docs` retornar `200`) e execute novamente os comandos de carga das 4 seeds da seção [1. Subir o backend e carregar as seeds fictícias](#1-subir-o-backend-e-carregar-as-seeds-fictícias). Não registre senhas, códigos de ativação, JWTs ou dados reais em capturas ou logs.
+Aguarde o backend iniciar (`/v3/api-docs` retornar `200`) e execute novamente os comandos de carga das cinco seeds da seção [1. Subir o backend e carregar as seeds fictícias](#1-subir-o-backend-e-carregar-as-seeds-fictícias). Não registre senhas, códigos de ativação, JWTs ou dados reais em capturas ou logs.
 
 ---
 
@@ -231,7 +233,7 @@ Os avisos são [GHSA-86w9-cpqp-85rv](https://github.com/advisories/GHSA-86w9-cpq
 
 ## Testes E2E (Maestro)
 
-O fluxo [`e2e/maestro/login-proximas-visitas.yaml`](e2e/maestro/login-proximas-visitas.yaml) (`E2E-MOB-01`, RF02 e RF18) executa o APK de release no emulador Android contra o backend e o PostgreSQL reais da stack isolada [`../compose.e2e.yaml`](../compose.e2e.yaml) (porta `18080`, banco descartável em memória com a seed padrão). O teste entra com `participante@clinicalstudypb.test`, confere a saudação inicial, abre **Ver visitas** e valida **Acompanhamento de 3 meses** em **Próximas** e **Avaliação inicial** em **Histórico**, salvando capturas de cada aba. Rastreabilidade e resultados completos: [`docs/tests/rastreabilidade-e2e-mobile.md`](../docs/tests/rastreabilidade-e2e-mobile.md).
+O fluxo [`e2e/maestro/login-proximas-visitas.yaml`](e2e/maestro/login-proximas-visitas.yaml) (`E2E-MOB-01`, RF02 e RF18) executa o APK de release no emulador Android contra o backend e o PostgreSQL reais da stack isolada [`../compose.e2e.yaml`](../compose.e2e.yaml) (porta `18080`, banco descartável em memória com a seed padrão). O teste entra com `participante@clinicalstudypb.test`, confere a saudação inicial, abre **Ver visitas** e valida **Acompanhamento de 3 meses** em **Próximas** e **Avaliação inicial** em **Histórico**, salvando capturas de cada aba. A T34.3 acrescentou na mesma pasta os fluxos de RF19 e RF20 (`E2E-MOB-02` a `E2E-MOB-05`): confirmação de presença, pedido de reagendamento e solicitação de retirada, com as contas da seed da Sprint 4. Cenários, contas e resultados: [`docs/tests/rastreabilidade-e2e-mobile.md`](../docs/tests/rastreabilidade-e2e-mobile.md).
 
 ### Decisão de ferramenta: Maestro
 
@@ -270,7 +272,7 @@ Pré-requisitos: Android Studio com um emulador (API 34, `x86_64`), JDK 17, Dock
 
    `CLINICALSTUDYPB_E2E=1` ativa o plugin [`plugins/withE2eCleartextTraffic.js`](plugins/withE2eCleartextTraffic.js), que libera HTTP sem TLS no Android apenas nesse build; um APK de release comum bloqueia HTTP sem HTTPS. Caso volte a gerar um build nativo comum depois do E2E, rode `expo prebuild --clean` sem `CLINICALSTUDYPB_E2E=1` (ou apague `mobile/android/`) para não manter `usesCleartextTraffic="true"` no manifesto local. Além disso, o `prebuild` pode reescrever os scripts `android` e `ios` do `package.json`: desfaça essa alteração antes de commitar (`git checkout package.json`).
 
-3. Execute o fluxo Maestro (na pasta `mobile/`):
+3. Execute os fluxos Maestro (na pasta `mobile/`):
 
    ```powershell
    npm.cmd run test:e2e
@@ -291,7 +293,7 @@ Pré-requisitos: Android Studio com um emulador (API 34, `x86_64`), JDK 17, Dock
    docker compose -f compose.e2e.yaml down
    ```
 
-A seed é repetível e `login-proximas-visitas.yaml` apenas lê dados (usando `clearState: true`), podendo ser executado novamente sem recriar o banco.
+`E2E-MOB-02` (confirmação de presença e pedido de reagendamento) e `E2E-MOB-04` (solicitação de retirada) gravam dados e falham se forem repetidos no mesmo banco, porque a presença já estará confirmada e os pedidos já existirão. Antes de rodar a suíte de novo, recrie a stack de E2E: o banco fica em memória, então basta o passo 4 seguido do passo 1. Os demais fluxos só leem dados.
 
 ### Na CI
 
@@ -323,8 +325,8 @@ Alterações de configuração e empacotamento realizadas no projeto Expo após 
 - `src/app/change-password.tsx` define a senha inicial de uma sessão restrita (`mustChangePassword = true`) ou troca a senha de uma conta já ativa (`PUT auth/password`).
 - `src/app/index.tsx` é o início autenticado, exibindo saudação, dados públicos do participante, aviso de persistência e atalhos para convites, estudos, visitas, troca de senha e saída.
 - `src/app/invitations/` (`index.tsx` e `[candidateId].tsx`) lista os convites da própria conta e exibe detalhe com protocolo, datas civis (`YYYY-MM-DD` sem deslocamento de fuso), termo simulado e decisão única (`GRANTED` ou `DECLINED`) via confirmação.
-- `src/app/studies/` (`index.tsx` e `[participantId].tsx`) lista os estudos incluídos via `GET /api/me/studies`, mantendo rótulos e selos independentes para `studyStatus` e `participationStatus` (`src/theme/colors.ts`), e exibe detalhe com período civil e visitas previstas (`PlannedVisitCard`).
-- `src/app/visits/` (`index.tsx` e `[visitId].tsx`) lista **Próximas** (`SCHEDULED`) e **Histórico** (`DONE`, `ABSENT`, `CANCELLED` com motivo) a partir de `GET /api/me/visits`, e exibe detalhe com atividades previstas do protocolo, desfecho registrado e bloco reservado para `RF19` (fora desta sprint, sem botões ativos).
+- `src/app/studies/` (`index.tsx` e `[participantId].tsx`) lista os estudos incluídos via `GET /api/me/studies`, mantendo rótulos e selos independentes para `studyStatus` e `participationStatus` (`src/theme/colors.ts`), e exibe detalhe com período civil e visitas previstas (`PlannedVisitCard`); em participação ativa de estudo não encerrado, permite solicitar a retirada voluntária (RF20), com motivo opcional e confirmação.
+- `src/app/visits/` (`index.tsx` e `[visitId].tsx`) lista **Próximas** (`SCHEDULED`) e **Histórico** (`DONE`, `ABSENT`, `CANCELLED` com motivo) a partir de `GET /api/me/visits`, e exibe detalhe com atividades previstas do protocolo, desfecho registrado e, em visita `SCHEDULED` futura, as ações do RF19: confirmar a presença prevista e solicitar reagendamento, com a situação do pedido mais recente.
 - `src/auth/AuthProvider.tsx` mantém a sessão em memória, restaura do armazenamento, centraliza `runAuthenticated` e aplica expiração por tempo/primeiro plano e tratamento único de `401` e `403 PASSWORD_CHANGE_REQUIRED`.
 - `src/auth/secureSessionStorage.ts` grava apenas token, validade absoluta e dados públicos mínimos do usuário na chave versionada `clinicalstudypb.session.v1` do `expo-secure-store` (senhas e códigos nunca são armazenados; gravação falha mantém sessão apenas em memória com aviso; web sem SecureStore segue ao login).
 - `src/services/api/apiClient.ts` executa `apiRequest<T>(path, options)` adicionando `Accept: application/json`, serializando JSON e convertendo respostas fora de 2xx (inclusive corpos vazios ou texto) em `ApiError`.

@@ -45,8 +45,9 @@ export function PainelParticipantesVagas({
         <section
             className="overflow-hidden rounded-xl border border-[var(--color-border)] bg-white"
             aria-labelledby="participantes-vagas-heading"
+            aria-describedby="participantes-vagas-contexto"
         >
-            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--color-border)] px-5 py-4">
+            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--color-border)] px-5 py-3.5">
                 <div className="flex min-w-0 items-center gap-3">
                     <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--color-primary-soft)] text-[var(--color-primary)]">
                         <Users size={20} aria-hidden="true" />
@@ -58,9 +59,8 @@ export function PainelParticipantesVagas({
                         >
                             Participantes e vagas do estudo
                         </h2>
-                        <p className="mt-0.5 text-xs text-[var(--color-muted)]">
-                            Acompanhamento de inclusões confirmadas e limite de vagas de{" "}
-                            {estudoTitulo}
+                        <p id="participantes-vagas-contexto" className="sr-only">
+                            Estudo: {estudoTitulo}
                         </p>
                     </div>
                 </div>
@@ -68,16 +68,16 @@ export function PainelParticipantesVagas({
                 <div
                     role="status"
                     aria-label="Indicador de vagas do estudo"
-                    className="flex flex-wrap items-center gap-3"
+                    className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs"
                 >
-                    <div className="rounded-lg border border-[var(--color-border)] bg-[#F8FAFC] px-3.5 py-2 text-xs">
+                    <div>
                         <span className="text-[var(--color-muted)]">Vagas ocupadas: </span>
                         <strong className="font-bold text-[var(--color-title)]">
                             {vagasOcupadas} de {limiteVagas}
                         </strong>
                     </div>
 
-                    <div className="rounded-lg border border-[var(--color-border)] bg-[#F8FAFC] px-3.5 py-2 text-xs">
+                    <div>
                         <span className="text-[var(--color-muted)]">Saldo disponível: </span>
                         <strong
                             className={`font-bold ${
@@ -91,7 +91,7 @@ export function PainelParticipantesVagas({
                     </div>
 
                     <span
-                        className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold ${
+                        className={`inline-flex items-center rounded-full px-2.5 py-1 font-semibold ${
                             estudoLotado
                                 ? "bg-[var(--color-warning-soft)] text-[var(--color-warning)]"
                                 : "bg-[var(--color-info-soft)] text-[var(--color-info)]"
@@ -102,13 +102,15 @@ export function PainelParticipantesVagas({
                 </div>
             </div>
 
-            <div className="border-b border-[var(--color-border)] bg-[#F8FAFC] px-5 py-3">
-                <div className="mb-1.5 flex items-center justify-between text-xs text-[var(--color-muted)]">
-                    <span>Ocupação de vagas do estudo</span>
-                    <span className="font-semibold text-[var(--color-title)]">
-                        {percentualOcupacao}% ({vagasOcupadas}/{limiteVagas})
-                    </span>
-                </div>
+            <div
+                className="border-b border-[var(--color-border)] bg-[#F8FAFC] px-5 py-3"
+                aria-label="Ocupação de vagas"
+                role="progressbar"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={percentualOcupacao}
+                aria-valuetext={`${vagasOcupadas} de ${limiteVagas} vagas ocupadas`}
+            >
                 <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200">
                     <div
                         className={`h-full rounded-full transition-all ${

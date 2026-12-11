@@ -34,7 +34,7 @@ it("renderiza indicadores reais sem dados de protótipo", async () => {
         "5"
     );
     const pendencias = screen.getByRole("region", { name: "Pendências que exigem atenção" });
-    expect(within(pendencias).getByText("Visitas vencidas")).toBeVisible();
+    expect(within(pendencias).getByText("Visitas pendentes")).toBeVisible();
     expect(within(pendencias).getByText("Avaliações pendentes")).toBeVisible();
     expect(screen.getByRole("region", { name: "Acompanhamento por estudo" })).toBeVisible();
     expect(screen.getByText("30/11/2026, 09:00")).toBeVisible();
@@ -65,7 +65,13 @@ it("filtra por estudo e dispara nova consulta à API", async () => {
     fireEvent.click(await screen.findByRole("button", { name: painel.studies[0].studyTitle }));
     const resumo = await screen.findByRole("region", { name: "Resumo do estudo" });
     expect(within(resumo).getByRole("article", { name: "Candidatos" })).toHaveTextContent("2");
-    expect(screen.getByRole("heading", { name: painel.studies[0].studyTitle })).toBeVisible();
+    expect(screen.getByRole("combobox", { name: "Estudo" })).toHaveValue(
+        painel.studies[0].studyTitle
+    );
+    expect(screen.queryByRole("region", { name: "Acompanhamento por estudo" })).toBeNull();
+    fireEvent.click(screen.getByText("Detalhes do estudo selecionado"));
+    expect(screen.getByText(/2026.*2027/)).toBeVisible();
+    expect(screen.getByText("20")).toBeVisible();
     expect(http).toHaveBeenCalledTimes(2);
     expect(http.mock.calls[1][0]).toBe(`${urlPainel}?studyId=10`);
 });
@@ -105,7 +111,7 @@ it("mostra o atalho para visitas e o estado sem pendências", async () => {
     renderFluxo(<VisaoGeralPage />);
     await screen.findByRole("region", { name: "Resumo operacional" });
     expect(screen.getByRole("link", { name: "Visitas" })).toHaveAttribute("href", "/visitas");
-    expect(screen.getByText("Nenhuma pendência requer atenção no momento.")).toBeVisible();
+    expect(screen.getByText("Nenhuma pendência encontrada")).toBeVisible();
 });
 
 it("orienta quando a API retorna lista vazia", async () => {

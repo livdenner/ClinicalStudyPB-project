@@ -2,7 +2,7 @@ import { criarAcaoRetirada } from "../../components/participantes/AcaoRegistrarR
 import { calcularVagasDisponiveis } from "../../utils/estudos";
 import { SeloEstadoEstudo } from "../../components/estudos/SeloEstadoEstudo";
 import { useEffect, useState } from "react";
-import { Plus, Search } from "lucide-react";
+import { Plus, RefreshCw, Search } from "lucide-react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { AvaliacaoElegibilidade } from "../../components/candidatos/AvaliacaoElegibilidade";
 import { ModalConfirmarInclusao } from "../../components/candidatos/ModalConfirmarInclusao";
@@ -12,6 +12,7 @@ import { PainelParticipantesVagas } from "../../components/candidatos/PainelPart
 import { VisitasParticipante } from "../../components/visitas/VisitasParticipante";
 import { HistoricoParticipante } from "../../components/estudos/HistoricoParticipante";
 import { ListaCandidatos } from "../../components/candidatos/ListaCandidatos";
+import { NavegacaoFluxoEstudo } from "../../components/estudos/NavegacaoFluxoEstudo";
 import { Button } from "../../components/ui/Button";
 import { ErrorMessage } from "../../components/ui/ErrorMessage";
 import { useAuth } from "../../context/AuthContext";
@@ -29,7 +30,6 @@ import {
 } from "../../services/participantes";
 import type { UserRole } from "../../types/auth";
 import {
-    STATUS_ESTUDO_LABELS,
     type CandidatoApi,
     type DadosCandidatoApi,
     type EstudoComStatusApi,
@@ -485,16 +485,13 @@ function GestaoCandidatos({
                     >
                         Candidatos e recrutamento
                     </h1>
-                    <p className="mt-2 text-sm text-[var(--color-muted)]">
-                        Acompanhe a situação dos candidatos. O consentimento é decidido pelo próprio
-                        candidato no aplicativo; atualize a lista para consultar mudanças.
-                    </p>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-3">
                     <Button
                         type="button"
                         variant="secondary"
+                        className="monitoramento__atalho order-2"
                         disabled={
                             !estudoSelecionado ||
                             carregandoEstudos ||
@@ -503,6 +500,7 @@ function GestaoCandidatos({
                         }
                         onClick={atualizarListas}
                     >
+                        <RefreshCw size={16} aria-hidden="true" />
                         Atualizar lista
                     </Button>
                     {podeCadastrar && (
@@ -514,7 +512,7 @@ function GestaoCandidatos({
                                 setMensagemSucesso("");
                                 setModalAberto(true);
                             }}
-                            className="btn button--create"
+                            className="btn button--create order-1 shadow-sm"
                         >
                             <Plus aria-hidden="true" size={18} />
                             Novo candidato
@@ -522,6 +520,15 @@ function GestaoCandidatos({
                     )}
                 </div>
             </header>
+
+            {estudoSelecionado && (
+                <NavegacaoFluxoEstudo
+                    studyId={estudoSelecionado.id}
+                    studyTitle={estudoSelecionado.title}
+                    etapa="recrutamento"
+                    mostrarParticipantes={!carregandoEstudos && !erroEstudos}
+                />
+            )}
 
             {mensagemSucesso && (
                 <div
@@ -533,7 +540,7 @@ function GestaoCandidatos({
             )}
 
             <section
-                className="flex flex-col gap-4 rounded-xl border border-[var(--color-border)] bg-white p-5"
+                className="flex flex-col gap-3 rounded-xl border border-[var(--color-border)] bg-white p-4"
                 aria-label="Seleção de estudo e filtros"
             >
                 {estudoSolicitado !== null &&
@@ -661,9 +668,7 @@ function GestaoCandidatos({
                         role="note"
                         className="rounded-lg border border-[var(--color-warning-border)] bg-[var(--color-warning-soft)] px-3.5 py-2.5 text-xs font-medium text-[var(--color-warning)]"
                     >
-                        O cadastro de novos candidatos só é permitido quando o estudo está em
-                        recrutamento. Estado atual:{" "}
-                        <strong>{STATUS_ESTUDO_LABELS[statusEstudo]}</strong>.
+                        O cadastro de novos candidatos só é permitido durante o recrutamento.
                     </p>
                 )}
             </section>
@@ -680,11 +685,11 @@ function GestaoCandidatos({
                         >
                             Candidatos do estudo
                         </h2>
-                        <p className="mt-1 text-xs text-[var(--color-muted)]">
-                            {estudoSelecionado
-                                ? `Acompanhamento de candidatos vinculados a ${estudoSelecionado.title}`
-                                : "Selecione um estudo para visualizar seus candidatos"}
-                        </p>
+                        {!estudoSelecionado && (
+                            <p className="mt-1 text-xs text-[var(--color-muted)]">
+                                Selecione um estudo para visualizar seus candidatos.
+                            </p>
+                        )}
                     </div>
                 </div>
 
@@ -773,37 +778,39 @@ function GestaoCandidatos({
                         pendentes={solicitacoesRetirada.pendentes}
                         onAtualizar={solicitacoesRetirada.atualizar}
                     />
-                    <PainelParticipantesVagas
-                        estudoTitulo={estudoSelecionado.title}
-                        acoes={criarAcaoRetirada({
-                            perfil: role,
-                            estadoEstudo: statusEstudo,
-                            estudoId: estudoSelecionado.id,
-                            estudoTitulo: estudoSelecionado.title,
-                            token,
-                            onRetiradaRegistrada: handleRetiradaRegistrada,
-                            solicitacoes: solicitacoesRetirada.porParticipante,
-                            desabilitada: solicitacoesRetirada.carregando,
-                        })}
-                        limiteVagas={limiteVagas}
-                        participantes={participantes}
-                        solicitacoesRetirada={solicitacoesRetirada.porParticipante}
-                        carregando={carregandoParticipantes}
-                        erro={erroParticipantes}
-                        onVerVisitas={(participante) => abrirAgenda(participante, false)}
-                        onVerHistorico={setHistoricoSelecionado}
-                        onAgendarVisita={
-                            podeCadastrar &&
-                            (statusEstudo === "RECRUITMENT" || statusEstudo === "EXECUTION")
-                                ? (participante) => abrirAgenda(participante, true)
-                                : undefined
-                        }
-                        onTentarNovamente={() => {
-                            setCarregandoParticipantes(true);
-                            setErroParticipantes("");
-                            setTentativaParticipantes((atual) => atual + 1);
-                        }}
-                    />
+                    <div id="participantes-do-estudo" className="scroll-mt-5 min-w-0">
+                        <PainelParticipantesVagas
+                            estudoTitulo={estudoSelecionado.title}
+                            acoes={criarAcaoRetirada({
+                                perfil: role,
+                                estadoEstudo: statusEstudo,
+                                estudoId: estudoSelecionado.id,
+                                estudoTitulo: estudoSelecionado.title,
+                                token,
+                                onRetiradaRegistrada: handleRetiradaRegistrada,
+                                solicitacoes: solicitacoesRetirada.porParticipante,
+                                desabilitada: solicitacoesRetirada.carregando,
+                            })}
+                            limiteVagas={limiteVagas}
+                            participantes={participantes}
+                            solicitacoesRetirada={solicitacoesRetirada.porParticipante}
+                            carregando={carregandoParticipantes}
+                            erro={erroParticipantes}
+                            onVerVisitas={(participante) => abrirAgenda(participante, false)}
+                            onVerHistorico={setHistoricoSelecionado}
+                            onAgendarVisita={
+                                podeCadastrar &&
+                                (statusEstudo === "RECRUITMENT" || statusEstudo === "EXECUTION")
+                                    ? (participante) => abrirAgenda(participante, true)
+                                    : undefined
+                            }
+                            onTentarNovamente={() => {
+                                setCarregandoParticipantes(true);
+                                setErroParticipantes("");
+                                setTentativaParticipantes((atual) => atual + 1);
+                            }}
+                        />
+                    </div>
                 </>
             )}
 

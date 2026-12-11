@@ -1,4 +1,5 @@
-<mxfile host="drawio-plugin" agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/144.0.0.0 Safari/537.36" modified="2026-11-23T21:28:03.934Z" version="22.1.22" etag="YzWHnCAt0DiMmgI1x-zx" type="embed" pages="7">
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="Electron" agent="ClinicalStudyPB" version="30.0.2">
   <diagram name="Autenticação e logout (RF02)" id="seq-auth">
     <mxGraphModel dx="676" dy="100" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2340" pageHeight="1430" background="#ffffff" math="0" shadow="0">
       <root>
@@ -256,6 +257,9 @@
       </root>
     </mxGraphModel>
   </diagram>
+  
+  
+  
   <diagram name="Cadastro de estudo (RF04)" id="seq-study">
     <mxGraphModel dx="676" dy="100" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2340" pageHeight="1190" background="#ffffff" math="0" shadow="0">
       <root>
@@ -474,6 +478,9 @@
       </root>
     </mxGraphModel>
   </diagram>
+  
+  
+  
   <diagram name="Critérios, visitas e estados (RF05-RF07)" id="seq-protocolo">
     <mxGraphModel dx="676" dy="100" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2005" pageHeight="1680" background="#ffffff" math="0" shadow="0">
       <root>
@@ -713,6 +720,9 @@
       </root>
     </mxGraphModel>
   </diagram>
+  
+  
+  
   <diagram name="Candidato e elegibilidade (RF08-RF09)" id="seq-elegibilidade">
     <mxGraphModel dx="676" dy="227" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2535" pageHeight="1647" background="#ffffff" math="0" shadow="0">
       <root>
@@ -965,6 +975,9 @@
       </root>
     </mxGraphModel>
   </diagram>
+  
+  
+  
   <diagram name="Consentimento pelo candidato (RF10)" id="seq-consentimento">
     <mxGraphModel dx="676" dy="227" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1960" pageHeight="1285" background="#ffffff" math="0" shadow="0">
       <root>
@@ -1147,6 +1160,9 @@
       </root>
     </mxGraphModel>
   </diagram>
+  
+  
+  
   <diagram name="Inclusão atômica de participante (RF11)" id="seq-inclusao">
     <mxGraphModel dx="676" dy="227" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2005" pageHeight="1365" background="#ffffff" math="0" shadow="0">
       <root>
@@ -1338,6 +1354,9 @@
       </root>
     </mxGraphModel>
   </diagram>
+  
+  
+  
   <diagram name="Agendamento e desfecho (RF12-RF13)" id="seq-agendamento">
     <mxGraphModel dx="676" dy="100" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1960" pageHeight="1775" background="#ffffff" math="0" shadow="0">
       <root>
@@ -1555,6 +1574,448 @@
         </mxCell>
         <mxCell id="rules" value="Agendamento e desfecho pertencem ao COORDINATOR; RESEARCHER e COORDINATOR consultam a agenda do estudo e do participante. O período do estudo é avaliado em America/Fortaleza.&lt;br/&gt;Os bloqueios do estudo e do participante serializam operações concorrentes; a retirada (RF16) cancela as visitas futuras e impede novos agendamentos.&lt;br/&gt;Dados inválidos, data passada ou fora do período, desfecho inválido ou CANCELLED sem justificativa: 400. Estado do estudo, participante retirado, duplicidade, versão divergente ou desfecho final: 409." style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontColor=#000000;fontSize=15;" parent="1" vertex="1">
           <mxGeometry x="60" y="1625" width="1840" height="90" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+
+  
+  
+  <diagram name="Presença e reagendamento (RF19)" id="seq-rf19-reagendamento">
+    <mxGraphModel dx="676" dy="100" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1960" pageHeight="1815" background="#ffffff" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="frame" value="sd Confirmação de presença e reagendamento (RF19)" style="shape=umlFrame;whiteSpace=wrap;html=1;width=650;height=30;boundedLbl=1;verticalAlign=middle;align=left;spacingLeft=8;fontSize=17;fillColor=none;strokeColor=#000000;" parent="1" vertex="1">
+          <mxGeometry x="20" y="20" width="1920" height="1770" as="geometry" />
+        </mxCell>
+        <mxCell id="head-0" value="Participante&lt;br/&gt;(App)" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fontSize=15;labelWidth=200;" parent="1" vertex="1">
+          <mxGeometry x="105" y="95" width="40" height="65" as="geometry" />
+        </mxCell>
+        <mxCell id="lifeline-0" value="" style="endArrow=none;dashed=1;html=1;dashPattern=8 8;strokeColor=#000000;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="125" y="205" as="sourcePoint" />
+            <mxPoint x="125" y="1645" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="head-1" value="Coordenador&lt;br/&gt;(Web)" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fontSize=15;labelWidth=200;" parent="1" vertex="1">
+          <mxGeometry x="370" y="95" width="40" height="65" as="geometry" />
+        </mxCell>
+        <mxCell id="lifeline-1" value="" style="endArrow=none;dashed=1;html=1;dashPattern=8 8;strokeColor=#000000;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="390" y="205" as="sourcePoint" />
+            <mxPoint x="390" y="1645" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="head-2" value="ParticipantSelfController /&lt;br/&gt;VisitRescheduleController" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=14;" parent="1" vertex="1">
+          <mxGeometry x="537" y="90" width="236" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="lifeline-2" value="" style="endArrow=none;dashed=1;html=1;dashPattern=8 8;strokeColor=#000000;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="655" y="205" as="sourcePoint" />
+            <mxPoint x="655" y="1645" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="head-3" value="ParticipantSelfService" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=14;" parent="1" vertex="1">
+          <mxGeometry x="802" y="90" width="236" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="lifeline-3" value="" style="endArrow=none;dashed=1;html=1;dashPattern=8 8;strokeColor=#000000;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="920" y="205" as="sourcePoint" />
+            <mxPoint x="920" y="1645" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="head-4" value="VisitRescheduleService" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=14;" parent="1" vertex="1">
+          <mxGeometry x="1067" y="90" width="236" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="lifeline-4" value="" style="endArrow=none;dashed=1;html=1;dashPattern=8 8;strokeColor=#000000;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1185" y="205" as="sourcePoint" />
+            <mxPoint x="1185" y="1645" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="head-5" value="StudyService /&lt;br/&gt;ParticipantLookup" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=14;" parent="1" vertex="1">
+          <mxGeometry x="1332" y="90" width="236" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="lifeline-5" value="" style="endArrow=none;dashed=1;html=1;dashPattern=8 8;strokeColor=#000000;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1450" y="205" as="sourcePoint" />
+            <mxPoint x="1450" y="1645" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="head-6" value="Repositories /&lt;br/&gt;PostgreSQL" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=14;" parent="1" vertex="1">
+          <mxGeometry x="1597" y="90" width="236" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="lifeline-6" value="" style="endArrow=none;dashed=1;html=1;dashPattern=8 8;strokeColor=#000000;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1715" y="205" as="sourcePoint" />
+            <mxPoint x="1715" y="1645" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="act-1" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=16;" parent="1" vertex="1">
+          <mxGeometry x="650" y="248" width="10" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="msg-1" value="POST /api/me/visits/{visitId}/confirmation" style="html=1;strokeColor=#000000;fontColor=#000000;fontSize=14;verticalAlign=bottom;labelBackgroundColor=#FFFFFF;spacingBottom=6;endArrow=block;endFill=1;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="125" y="250" as="sourcePoint" />
+            <mxPoint x="655" y="250" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="act-2" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=16;" parent="1" vertex="1">
+          <mxGeometry x="915" y="313" width="10" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="msg-2" value="confirmVisitPresence(visitId)" style="html=1;strokeColor=#000000;fontColor=#000000;fontSize=14;verticalAlign=bottom;labelBackgroundColor=#FFFFFF;spacingBottom=6;endArrow=block;endFill=1;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="655" y="315" as="sourcePoint" />
+            <mxPoint x="920" y="315" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="act-3" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=16;" parent="1" vertex="1">
+          <mxGeometry x="1180" y="378" width="10" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="msg-3" value="confirmPresence(studyId, participantId, visitId)" style="html=1;strokeColor=#000000;fontColor=#000000;fontSize=14;verticalAlign=bottom;labelBackgroundColor=#FFFFFF;spacingBottom=6;endArrow=block;endFill=1;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="920" y="380" as="sourcePoint" />
+            <mxPoint x="1185" y="380" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="act-4" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=16;" parent="1" vertex="1">
+          <mxGeometry x="1445" y="443" width="10" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="msg-4" value="lockForScheduling(studyId, participantId)" style="html=1;strokeColor=#000000;fontColor=#000000;fontSize=14;verticalAlign=bottom;labelBackgroundColor=#FFFFFF;spacingBottom=6;endArrow=block;endFill=1;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1185" y="445" as="sourcePoint" />
+            <mxPoint x="1450" y="445" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="guard-5" value="Estudo não CLOSED/CANCELLED; visita SCHEDULED futura (idempotente)" style="text;html=1;whiteSpace=wrap;verticalAlign=middle;fontColor=#000000;fontSize=13;align=center;fillColor=#FFFFFF;strokeColor=#000000;" parent="1" vertex="1">
+          <mxGeometry x="965" y="510" width="440" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="act-6" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=16;" parent="1" vertex="1">
+          <mxGeometry x="1710" y="598" width="10" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="msg-6" value="saveAndFlush(presenceConfirmedAt)" style="html=1;strokeColor=#000000;fontColor=#000000;fontSize=14;verticalAlign=bottom;labelBackgroundColor=#FFFFFF;spacingBottom=6;endArrow=block;endFill=1;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1185" y="600" as="sourcePoint" />
+            <mxPoint x="1715" y="600" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="msg-7" value="200 ScheduledVisitResponse (presenceConfirmedAt)" style="html=1;strokeColor=#000000;fontColor=#000000;fontSize=14;verticalAlign=bottom;labelBackgroundColor=#FFFFFF;spacingBottom=6;dashed=1;endArrow=open;endFill=0;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="655" y="665" as="sourcePoint" />
+            <mxPoint x="125" y="665" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="act-8" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=16;" parent="1" vertex="1">
+          <mxGeometry x="650" y="728" width="10" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="msg-8" value="POST /api/me/visits/{visitId}/reschedule-request" style="html=1;strokeColor=#000000;fontColor=#000000;fontSize=14;verticalAlign=bottom;labelBackgroundColor=#FFFFFF;spacingBottom=6;endArrow=block;endFill=1;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="125" y="730" as="sourcePoint" />
+            <mxPoint x="655" y="730" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="act-9" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=16;" parent="1" vertex="1">
+          <mxGeometry x="915" y="793" width="10" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="msg-9" value="requestVisitReschedule(visitId, reason, suggestedAt)" style="html=1;strokeColor=#000000;fontColor=#000000;fontSize=14;verticalAlign=bottom;labelBackgroundColor=#FFFFFF;spacingBottom=6;endArrow=block;endFill=1;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="655" y="795" as="sourcePoint" />
+            <mxPoint x="920" y="795" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="act-10" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=16;" parent="1" vertex="1">
+          <mxGeometry x="1180" y="858" width="10" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="msg-10" value="createRequest(...)" style="html=1;strokeColor=#000000;fontColor=#000000;fontSize=14;verticalAlign=bottom;labelBackgroundColor=#FFFFFF;spacingBottom=6;endArrow=block;endFill=1;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="920" y="860" as="sourcePoint" />
+            <mxPoint x="1185" y="860" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="act-11" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=16;" parent="1" vertex="1">
+          <mxGeometry x="1445" y="923" width="10" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="msg-11" value="lockForScheduling(studyId, participantId)" style="html=1;strokeColor=#000000;fontColor=#000000;fontSize=14;verticalAlign=bottom;labelBackgroundColor=#FFFFFF;spacingBottom=6;endArrow=block;endFill=1;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1185" y="925" as="sourcePoint" />
+            <mxPoint x="1450" y="925" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="guard-12" value="Sem pedido PENDING na visita; data sugerida futura no período do estudo" style="text;html=1;whiteSpace=wrap;verticalAlign=middle;fontColor=#000000;fontSize=13;align=center;fillColor=#FFFFFF;strokeColor=#000000;" parent="1" vertex="1">
+          <mxGeometry x="955" y="990" width="460" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="act-13" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=16;" parent="1" vertex="1">
+          <mxGeometry x="1710" y="1078" width="10" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="msg-13" value="saveAndFlush(VisitRescheduleRequest PENDING)" style="html=1;strokeColor=#000000;fontColor=#000000;fontSize=14;verticalAlign=bottom;labelBackgroundColor=#FFFFFF;spacingBottom=6;endArrow=block;endFill=1;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1185" y="1080" as="sourcePoint" />
+            <mxPoint x="1715" y="1080" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="msg-14" value="201 ParticipantRescheduleRequestResponse" style="html=1;strokeColor=#000000;fontColor=#000000;fontSize=14;verticalAlign=bottom;labelBackgroundColor=#FFFFFF;spacingBottom=6;dashed=1;endArrow=open;endFill=0;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="655" y="1145" as="sourcePoint" />
+            <mxPoint x="125" y="1145" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="act-15" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=16;" parent="1" vertex="1">
+          <mxGeometry x="650" y="1208" width="10" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="msg-15" value="POST /api/studies/{studyId}/reschedule-requests/{id}/decision + If-Match" style="html=1;strokeColor=#000000;fontColor=#000000;fontSize=14;verticalAlign=bottom;labelBackgroundColor=#FFFFFF;spacingBottom=6;endArrow=block;endFill=1;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="390" y="1210" as="sourcePoint" />
+            <mxPoint x="655" y="1210" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="act-16" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=16;" parent="1" vertex="1">
+          <mxGeometry x="1180" y="1273" width="10" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="msg-16" value="decide(studyId, requestId, version, decision)" style="html=1;strokeColor=#000000;fontColor=#000000;fontSize=14;verticalAlign=bottom;labelBackgroundColor=#FFFFFF;spacingBottom=6;endArrow=block;endFill=1;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="655" y="1275" as="sourcePoint" />
+            <mxPoint x="1185" y="1275" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="act-17" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=16;" parent="1" vertex="1">
+          <mxGeometry x="1445" y="1338" width="10" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="msg-17" value="lockForScheduling(studyId, participantId)" style="html=1;strokeColor=#000000;fontColor=#000000;fontSize=14;verticalAlign=bottom;labelBackgroundColor=#FFFFFF;spacingBottom=6;endArrow=block;endFill=1;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1185" y="1340" as="sourcePoint" />
+            <mxPoint x="1450" y="1340" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="guard-18" value="Pedido PENDING; versão == If-Match; ACCEPTED exige nova data futura válida" style="text;html=1;whiteSpace=wrap;verticalAlign=middle;fontColor=#000000;fontSize=13;align=center;fillColor=#FFFFFF;strokeColor=#000000;" parent="1" vertex="1">
+          <mxGeometry x="955" y="1405" width="460" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="act-19" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=16;" parent="1" vertex="1">
+          <mxGeometry x="1710" y="1493" width="10" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="msg-19" value="ACCEPTED: cancela visita original,&lt;br/&gt;cria nova ScheduledVisit e aceita pedido" style="html=1;strokeColor=#000000;fontColor=#000000;fontSize=14;verticalAlign=bottom;labelBackgroundColor=#FFFFFF;spacingBottom=6;endArrow=block;endFill=1;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1185" y="1495" as="sourcePoint" />
+            <mxPoint x="1715" y="1495" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="msg-20" value="200 RescheduleRequestDecisionResponse + nova ETag" style="html=1;strokeColor=#000000;fontColor=#000000;fontSize=14;verticalAlign=bottom;labelBackgroundColor=#FFFFFF;spacingBottom=6;dashed=1;endArrow=open;endFill=0;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="655" y="1560" as="sourcePoint" />
+            <mxPoint x="390" y="1560" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="rules" value="Ações do participante pertencem a PARTICIPANT via /api/me; decisão pertence ao COORDINATOR e consultas em /reschedule-requests atendem COORDINATOR e RESEARCHER.&lt;br/&gt;Períodos avaliados em America/Fortaleza. DECLINED exige justificativa e preserva a visita original; ACCEPTED cancela a visita original na mesma transação.&lt;br/&gt;Data passada/fora do período ou justificativa ausente: 400. Pedido duplicado, versão divergente (If-Match), estudo somente leitura ou participante retirado: 409." style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontColor=#000000;fontSize=15;" parent="1" vertex="1">
+          <mxGeometry x="60" y="1670" width="1840" height="90" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram name="Retirada voluntária (RF20 e RF16)" id="seq-rf20-retirada">
+    <mxGraphModel dx="676" dy="100" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1960" pageHeight="1595" background="#ffffff" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="frame" value="sd Solicitação de retirada voluntária e efetivação (RF20 e RF16)" style="shape=umlFrame;whiteSpace=wrap;html=1;width=650;height=30;boundedLbl=1;verticalAlign=middle;align=left;spacingLeft=8;fontSize=17;fillColor=none;strokeColor=#000000;" parent="1" vertex="1">
+          <mxGeometry x="20" y="20" width="1920" height="1550" as="geometry" />
+        </mxCell>
+        <mxCell id="head-0" value="Participante&lt;br/&gt;(App)" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fontSize=15;labelWidth=200;" parent="1" vertex="1">
+          <mxGeometry x="105" y="95" width="40" height="65" as="geometry" />
+        </mxCell>
+        <mxCell id="lifeline-0" value="" style="endArrow=none;dashed=1;html=1;dashPattern=8 8;strokeColor=#000000;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="125" y="205" as="sourcePoint" />
+            <mxPoint x="125" y="1425" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="head-1" value="Coordenador&lt;br/&gt;(Web)" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fontSize=15;labelWidth=200;" parent="1" vertex="1">
+          <mxGeometry x="370" y="95" width="40" height="65" as="geometry" />
+        </mxCell>
+        <mxCell id="lifeline-1" value="" style="endArrow=none;dashed=1;html=1;dashPattern=8 8;strokeColor=#000000;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="390" y="205" as="sourcePoint" />
+            <mxPoint x="390" y="1425" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="head-2" value="ParticipantSelfController /&lt;br/&gt;WithdrawalController /&lt;br/&gt;ParticipantController" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=14;" parent="1" vertex="1">
+          <mxGeometry x="537" y="90" width="236" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="lifeline-2" value="" style="endArrow=none;dashed=1;html=1;dashPattern=8 8;strokeColor=#000000;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="655" y="205" as="sourcePoint" />
+            <mxPoint x="655" y="1425" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="head-3" value="ParticipantSelfService" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=14;" parent="1" vertex="1">
+          <mxGeometry x="802" y="90" width="236" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="lifeline-3" value="" style="endArrow=none;dashed=1;html=1;dashPattern=8 8;strokeColor=#000000;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="920" y="205" as="sourcePoint" />
+            <mxPoint x="920" y="1425" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="head-4" value="WithdrawalRequestService" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=14;" parent="1" vertex="1">
+          <mxGeometry x="1067" y="90" width="236" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="lifeline-4" value="" style="endArrow=none;dashed=1;html=1;dashPattern=8 8;strokeColor=#000000;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1185" y="205" as="sourcePoint" />
+            <mxPoint x="1185" y="1425" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="head-5" value="ParticipantService /&lt;br/&gt;StudyService" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=14;" parent="1" vertex="1">
+          <mxGeometry x="1332" y="90" width="236" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="lifeline-5" value="" style="endArrow=none;dashed=1;html=1;dashPattern=8 8;strokeColor=#000000;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1450" y="205" as="sourcePoint" />
+            <mxPoint x="1450" y="1425" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="head-6" value="Repositories /&lt;br/&gt;PostgreSQL" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=14;" parent="1" vertex="1">
+          <mxGeometry x="1597" y="90" width="236" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="lifeline-6" value="" style="endArrow=none;dashed=1;html=1;dashPattern=8 8;strokeColor=#000000;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1715" y="205" as="sourcePoint" />
+            <mxPoint x="1715" y="1425" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="act-1" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=16;" parent="1" vertex="1">
+          <mxGeometry x="650" y="248" width="10" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="msg-1" value="POST /api/me/studies/{participantId}/withdrawal-request" style="html=1;strokeColor=#000000;fontColor=#000000;fontSize=14;verticalAlign=bottom;labelBackgroundColor=#FFFFFF;spacingBottom=6;endArrow=block;endFill=1;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="125" y="250" as="sourcePoint" />
+            <mxPoint x="655" y="250" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="act-2" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=16;" parent="1" vertex="1">
+          <mxGeometry x="915" y="313" width="10" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="msg-2" value="requestVoluntaryWithdrawal(participantId, reason?)" style="html=1;strokeColor=#000000;fontColor=#000000;fontSize=14;verticalAlign=bottom;labelBackgroundColor=#FFFFFF;spacingBottom=6;endArrow=block;endFill=1;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="655" y="315" as="sourcePoint" />
+            <mxPoint x="920" y="315" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="act-3" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=16;" parent="1" vertex="1">
+          <mxGeometry x="1180" y="378" width="10" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="msg-3" value="requestVoluntaryWithdrawal(participantId, reason)" style="html=1;strokeColor=#000000;fontColor=#000000;fontSize=14;verticalAlign=bottom;labelBackgroundColor=#FFFFFF;spacingBottom=6;endArrow=block;endFill=1;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="920" y="380" as="sourcePoint" />
+            <mxPoint x="1185" y="380" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="act-4" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=16;" parent="1" vertex="1">
+          <mxGeometry x="1445" y="443" width="10" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="msg-4" value="lockForParticipantWithdrawal(studyId)" style="html=1;strokeColor=#000000;fontColor=#000000;fontSize=14;verticalAlign=bottom;labelBackgroundColor=#FFFFFF;spacingBottom=6;endArrow=block;endFill=1;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1185" y="445" as="sourcePoint" />
+            <mxPoint x="1450" y="445" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="guard-5" value="Estudo não CLOSED/CANCELLED; participante ACTIVE; sem pedido PENDING" style="text;html=1;whiteSpace=wrap;verticalAlign=middle;fontColor=#000000;fontSize=13;align=center;fillColor=#FFFFFF;strokeColor=#000000;" parent="1" vertex="1">
+          <mxGeometry x="955" y="510" width="460" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="act-6" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=16;" parent="1" vertex="1">
+          <mxGeometry x="1710" y="598" width="10" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="msg-6" value="saveAndFlush(WithdrawalRequest PENDING)" style="html=1;strokeColor=#000000;fontColor=#000000;fontSize=14;verticalAlign=bottom;labelBackgroundColor=#FFFFFF;spacingBottom=6;endArrow=block;endFill=1;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1185" y="600" as="sourcePoint" />
+            <mxPoint x="1715" y="600" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="msg-7" value="201 ParticipantWithdrawalRequestViewResponse (participação segue ACTIVE)" style="html=1;strokeColor=#000000;fontColor=#000000;fontSize=14;verticalAlign=bottom;labelBackgroundColor=#FFFFFF;spacingBottom=6;dashed=1;endArrow=open;endFill=0;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="655" y="665" as="sourcePoint" />
+            <mxPoint x="125" y="665" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="act-8" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=16;" parent="1" vertex="1">
+          <mxGeometry x="650" y="728" width="10" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="msg-8" value="GET /api/studies/{studyId}/withdrawal-requests" style="html=1;strokeColor=#000000;fontColor=#000000;fontSize=14;verticalAlign=bottom;labelBackgroundColor=#FFFFFF;spacingBottom=6;endArrow=block;endFill=1;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="390" y="730" as="sourcePoint" />
+            <mxPoint x="655" y="730" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="act-9" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=16;" parent="1" vertex="1">
+          <mxGeometry x="1180" y="793" width="10" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="msg-9" value="listByStudy(studyId, status?)" style="html=1;strokeColor=#000000;fontColor=#000000;fontSize=14;verticalAlign=bottom;labelBackgroundColor=#FFFFFF;spacingBottom=6;endArrow=block;endFill=1;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="655" y="795" as="sourcePoint" />
+            <mxPoint x="1185" y="795" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="act-10" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=16;" parent="1" vertex="1">
+          <mxGeometry x="1710" y="858" width="10" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="msg-10" value="findByStudyIdOrderByRequestedAtAsc(studyId)" style="html=1;strokeColor=#000000;fontColor=#000000;fontSize=14;verticalAlign=bottom;labelBackgroundColor=#FFFFFF;spacingBottom=6;endArrow=block;endFill=1;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1185" y="860" as="sourcePoint" />
+            <mxPoint x="1715" y="860" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="msg-11" value="200 List&amp;lt;WithdrawalRequestResponse&amp;gt;" style="html=1;strokeColor=#000000;fontColor=#000000;fontSize=14;verticalAlign=bottom;labelBackgroundColor=#FFFFFF;spacingBottom=6;dashed=1;endArrow=open;endFill=0;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="655" y="925" as="sourcePoint" />
+            <mxPoint x="390" y="925" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="act-12" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=16;" parent="1" vertex="1">
+          <mxGeometry x="650" y="988" width="10" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="msg-12" value="POST /api/studies/{studyId}/participants/{participantId}/withdrawal" style="html=1;strokeColor=#000000;fontColor=#000000;fontSize=14;verticalAlign=bottom;labelBackgroundColor=#FFFFFF;spacingBottom=6;endArrow=block;endFill=1;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="390" y="990" as="sourcePoint" />
+            <mxPoint x="655" y="990" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="act-13" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=16;" parent="1" vertex="1">
+          <mxGeometry x="1445" y="1053" width="10" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="msg-13" value="withdraw(studyId, participantId, reason)" style="html=1;strokeColor=#000000;fontColor=#000000;fontSize=14;verticalAlign=bottom;labelBackgroundColor=#FFFFFF;spacingBottom=6;endArrow=block;endFill=1;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="655" y="1055" as="sourcePoint" />
+            <mxPoint x="1450" y="1055" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="guard-14" value="Estudo não CLOSED/CANCELLED; participante ACTIVE; motivo obrigatório" style="text;html=1;whiteSpace=wrap;verticalAlign=middle;fontColor=#000000;fontSize=13;align=center;fillColor=#FFFFFF;strokeColor=#000000;" parent="1" vertex="1">
+          <mxGeometry x="1230" y="1120" width="440" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="act-15" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=16;" parent="1" vertex="1">
+          <mxGeometry x="1710" y="1208" width="10" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="msg-15" value="cancela visitas futuras e reagendamentos PENDING;&lt;br/&gt;grava participante WITHDRAWN" style="html=1;strokeColor=#000000;fontColor=#000000;fontSize=14;verticalAlign=bottom;labelBackgroundColor=#FFFFFF;spacingBottom=6;endArrow=block;endFill=1;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1450" y="1210" as="sourcePoint" />
+            <mxPoint x="1715" y="1210" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="act-16" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=16;" parent="1" vertex="1">
+          <mxGeometry x="1710" y="1273" width="10" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="msg-16" value="completePendingByParticipant(COMPLETED)&lt;br/&gt;na mesma transação" style="html=1;strokeColor=#000000;fontColor=#000000;fontSize=14;verticalAlign=bottom;labelBackgroundColor=#FFFFFF;spacingBottom=6;endArrow=block;endFill=1;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1450" y="1275" as="sourcePoint" />
+            <mxPoint x="1715" y="1275" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="msg-17" value="200 ParticipantWithdrawalResponse (vaga continua ocupada)" style="html=1;strokeColor=#000000;fontColor=#000000;fontSize=14;verticalAlign=bottom;labelBackgroundColor=#FFFFFF;spacingBottom=6;dashed=1;endArrow=open;endFill=0;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="655" y="1340" as="sourcePoint" />
+            <mxPoint x="390" y="1340" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="rules" value="Não há recusa de solicitação de retirada voluntária (RF20): o coordenador efetiva a saída pelo fluxo de retirada (RF16); pesquisador e coordenador consultam pedidos.&lt;br/&gt;Ao encerrar (CLOSED) ou cancelar (CANCELLED) o estudo, solicitações PENDING pendentes são canceladas automaticamente (CANCELLED).&lt;br/&gt;Motivo da retirada ausente/inválido: 400. WITHDRAWAL_REQUEST_ALREADY_PENDING, PARTICIPANT_ALREADY_WITHDRAWN ou STUDY_READ_ONLY: 409." style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontColor=#000000;fontSize=15;" parent="1" vertex="1">
+          <mxGeometry x="60" y="1450" width="1840" height="90" as="geometry" />
         </mxCell>
       </root>
     </mxGraphModel>

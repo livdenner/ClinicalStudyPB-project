@@ -40,6 +40,17 @@ afterEach(() => {
 });
 
 describe("Participantes e vagas (RF11)", () => {
+    it("T33.3: mantém contexto acessível do estudo e o progresso sem duplicar o título na tela", () => {
+        renderPainel();
+
+        const painel = screen.getByRole("region", { name: "Participantes e vagas do estudo" });
+        expect(painel).toHaveAccessibleDescription("Estudo: Estudo Cardiovascular Fase II");
+        expect(
+            within(painel).getByRole("progressbar", { name: "Ocupação de vagas" })
+        ).toHaveAttribute("aria-valuetext", "0 de 3 vagas ocupadas");
+        expect(within(painel).queryByText(/Acompanhamento de inclusões confirmadas/)).toBeNull();
+    });
+
     it("mostra o estudo sem participantes e com todas as vagas livres", () => {
         renderPainel();
 

@@ -180,7 +180,7 @@ export function FormularioResultadoAtividade({ atividade, podeEditar, ocupado, o
                         {!podeEditar && rascunhoAlterado
                             ? "Rascunho não salvo; confira o resultado registrado acima."
                             : podeEditar
-                              ? "Texto fictício de até 200 caracteres."
+                              ? "Resultado de até 200 caracteres."
                               : atividade.result
                                 ? "Resultado registrado na API."
                                 : "Resultado ainda não registrado."}

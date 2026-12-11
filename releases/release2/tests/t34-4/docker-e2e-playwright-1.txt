@@ -1,0 +1,760 @@
+
+> test:e2e
+> playwright test --workers=1 --reporter=line
+
+[WebServer] [plugin builtin:vite-reporter] 
+[WebServer] (!) Some chunks are larger than 500 kB after minification. Consider:
+[WebServer] - Using dynamic import() to code-split the application
+[WebServer] - Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+[WebServer] - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+
+[WebServer] [PLUGIN_TIMINGS] JavaScript callbacks ran for 9.6s of this 38.5s build (25%).
+[WebServer] The slowest callbacks, timed inside each callback (the wait before a callback starts is excluded, the time it awaits is included):
+[WebServer]   - plugin @tailwindcss/vite:generate:build transform (18%, 7.0s, 1 call)
+[WebServer]   - plugin vite:asset load (17%, 6.6s, 2 calls)
+[WebServer]   - plugin vite:css-post renderChunk (5%, 2.0s, 1 call)
+[WebServer] These rows add up to more than the total. Callbacks can overlap, so the same time counts for more than one row.
+[WebServer] See https://rolldown.rs/reference/InputOptions.checks#bundlertimings for more details.
+[WebServer] 
+
+
+Running 35 tests using 1 worker
+
+[1/35] [chromium] › e2e\auth\login.spec.ts:6:5 › login › CA-02.1: pesquisador entra com credenciais válidas e vai para estudos
+  1) [chromium] › e2e\auth\login.spec.ts:6:5 › login › CA-02.1: pesquisador entra com credenciais válidas e vai para estudos 
+
+    Error: status do login
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 200
+    Received: 401
+
+       at support\auth.ts:42
+
+      40 | export async function loginExpecting(page: Page, email: string, url: RegExp, heading: string) {
+      41 |     const response = await submitLogin(page, email, DEMO_PASSWORD);
+    > 42 |     expect(response.status(), "status do login").toBe(200);
+         |                                                  ^
+      43 |     await expect(page).toHaveURL(url, { timeout: LOGIN_TIMEOUT });
+      44 |     await expect(page.getByRole("heading", { name: heading })).toBeVisible({
+      45 |         timeout: LOGIN_TIMEOUT,
+        at loginExpecting (<worktree>\web\e2e\support\auth.ts:42:50)
+        at loginAsResearcher (<worktree>\web\e2e\support\auth.ts:51:5)
+        at <worktree>\web\e2e\auth\login.spec.ts:9:9
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\auth-login-login-CA-02-1-p-76e09--válidas-e-vai-para-estudos-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\auth-login-login-CA-02-1-p-76e09--válidas-e-vai-para-estudos-chromium\error-context.md
+
+
+[2/35] [chromium] › e2e\auth\login.spec.ts:12:5 › login › CA-02.2: senha errada mostra mensagem genérica e mantém na tela de login
+  2) [chromium] › e2e\auth\login.spec.ts:12:5 › login › CA-02.2: senha errada mostra mensagem genérica e mantém na tela de login 
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: getByRole('alert')
+    Expected substring: "E-mail ou senha inválidos"
+    Received string:    "Token ausente ou inválido."
+    Timeout: 5000ms
+
+    Call log:
+      - Expect "toContainText" getByRole('alert') with timeout 5000ms
+      - waiting for getByRole('alert')
+        14 × locator resolved to <div role="alert" class="flex items-start gap-2.5 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700">…</div>
+           - unexpected value "Token ausente ou inválido."
+
+
+      16 |
+      17 |         expect(response.status()).toBe(401);
+    > 18 |         await expect(page.getByRole("alert")).toContainText("E-mail ou senha inválidos");
+         |                                               ^
+      19 |         await expect(page).toHaveURL(/\/login$/);
+      20 |     });
+      21 |
+        at <worktree>\web\e2e\auth\login.spec.ts:18:47
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\auth-login-login-CA-02-2-s-28c1d-a-e-mantém-na-tela-de-login-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\auth-login-login-CA-02-2-s-28c1d-a-e-mantém-na-tela-de-login-chromium\error-context.md
+
+
+[3/35] [chromium] › e2e\auth\login.spec.ts:22:5 › login › CA-02.2: e-mail inexistente mostra a mesma mensagem genérica
+  3) [chromium] › e2e\auth\login.spec.ts:22:5 › login › CA-02.2: e-mail inexistente mostra a mesma mensagem genérica 
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: getByRole('alert')
+    Expected substring: "E-mail ou senha inválidos"
+    Received string:    "Token ausente ou inválido."
+    Timeout: 5000ms
+
+    Call log:
+      - Expect "toContainText" getByRole('alert') with timeout 5000ms
+      - waiting for getByRole('alert')
+        13 × locator resolved to <div role="alert" class="flex items-start gap-2.5 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700">…</div>
+           - unexpected value "Token ausente ou inválido."
+
+
+      24 |
+      25 |         expect(response.status()).toBe(401);
+    > 26 |         await expect(page.getByRole("alert")).toContainText("E-mail ou senha inválidos");
+         |                                               ^
+      27 |         await expect(page).toHaveURL(/\/login$/);
+      28 |     });
+      29 |
+        at <worktree>\web\e2e\auth\login.spec.ts:26:47
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\auth-login-login-CA-02-2-e-6c81c-a-a-mesma-mensagem-genérica-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\auth-login-login-CA-02-2-e-6c81c-a-a-mesma-mensagem-genérica-chromium\error-context.md
+
+
+[4/35] [chromium] › e2e\auth\login.spec.ts:30:5 › login › rota protegida sem sessão redireciona para o login
+[5/35] [chromium] › e2e\auth\tab-session.spec.ts:22:1 › T24.5 — Perfis por aba: login e logout não substituem a outra sessão no mesmo contexto
+  4) [chromium] › e2e\auth\tab-session.spec.ts:22:1 › T24.5 — Perfis por aba: login e logout não substituem a outra sessão no mesmo contexto 
+
+    Error: status do login
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 200
+    Received: 401
+
+       at support\auth.ts:42
+
+      40 | export async function loginExpecting(page: Page, email: string, url: RegExp, heading: string) {
+      41 |     const response = await submitLogin(page, email, DEMO_PASSWORD);
+    > 42 |     expect(response.status(), "status do login").toBe(200);
+         |                                                  ^
+      43 |     await expect(page).toHaveURL(url, { timeout: LOGIN_TIMEOUT });
+      44 |     await expect(page.getByRole("heading", { name: heading })).toBeVisible({
+      45 |         timeout: LOGIN_TIMEOUT,
+        at loginExpecting (<worktree>\web\e2e\support\auth.ts:42:50)
+        at <worktree>\web\e2e\auth\tab-session.spec.ts:26:5
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\auth-tab-session-T24-5-—-P-d3b51-ra-sessão-no-mesmo-contexto-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\auth-tab-session-T24-5-—-P-d3b51-ra-sessão-no-mesmo-contexto-chromium\error-context.md
+
+
+[6/35] [chromium] › e2e\auth\tab-session.spec.ts:67:1 › T24.5 — Expiração por aba: o redirecionamento preserva a outra sessão
+  5) [chromium] › e2e\auth\tab-session.spec.ts:67:1 › T24.5 — Expiração por aba: o redirecionamento preserva a outra sessão 
+
+    Error: status do login
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 200
+    Received: 401
+
+       at support\auth.ts:42
+
+      40 | export async function loginExpecting(page: Page, email: string, url: RegExp, heading: string) {
+      41 |     const response = await submitLogin(page, email, DEMO_PASSWORD);
+    > 42 |     expect(response.status(), "status do login").toBe(200);
+         |                                                  ^
+      43 |     await expect(page).toHaveURL(url, { timeout: LOGIN_TIMEOUT });
+      44 |     await expect(page.getByRole("heading", { name: heading })).toBeVisible({
+      45 |         timeout: LOGIN_TIMEOUT,
+        at loginExpecting (<worktree>\web\e2e\support\auth.ts:42:50)
+        at <worktree>\web\e2e\auth\tab-session.spec.ts:71:5
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\auth-tab-session-T24-5-—-E-83390-nto-preserva-a-outra-sessão-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\auth-tab-session-T24-5-—-E-83390-nto-preserva-a-outra-sessão-chromium\error-context.md
+
+
+[7/35] [chromium] › e2e\auth\tab-session.spec.ts:99:1 › T24.5 — Perfis distintos: dois contextos continuam operando após logout em um deles
+  6) [chromium] › e2e\auth\tab-session.spec.ts:99:1 › T24.5 — Perfis distintos: dois contextos continuam operando após logout em um deles 
+
+    Error: status do login
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 200
+    Received: 401
+
+       at support\auth.ts:42
+
+      40 | export async function loginExpecting(page: Page, email: string, url: RegExp, heading: string) {
+      41 |     const response = await submitLogin(page, email, DEMO_PASSWORD);
+    > 42 |     expect(response.status(), "status do login").toBe(200);
+         |                                                  ^
+      43 |     await expect(page).toHaveURL(url, { timeout: LOGIN_TIMEOUT });
+      44 |     await expect(page.getByRole("heading", { name: heading })).toBeVisible({
+      45 |         timeout: LOGIN_TIMEOUT,
+        at loginExpecting (<worktree>\web\e2e\support\auth.ts:42:50)
+        at <worktree>\web\e2e\auth\tab-session.spec.ts:107:9
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\auth-tab-session-T24-5-—-P-a3ab4-ndo-após-logout-em-um-deles-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\auth-tab-session-T24-5-—-P-a3ab4-ndo-após-logout-em-um-deles-chromium\test-failed-2.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\auth-tab-session-T24-5-—-P-a3ab4-ndo-após-logout-em-um-deles-chromium\error-context.md
+
+
+[8/35] [chromium] › e2e\flows\full-recruitment.spec.ts:227:5 › fluxo completo de recrutamento › protocolo, candidato, elegibilidade, aceite do candidato e inclusão
+  7) [chromium] › e2e\flows\full-recruitment.spec.ts:227:5 › fluxo completo de recrutamento › protocolo, candidato, elegibilidade, aceite do candidato e inclusão › pesquisador cadastra o estudo 
+
+    Error: status do login
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 200
+    Received: 401
+
+       at support\auth.ts:42
+
+      40 | export async function loginExpecting(page: Page, email: string, url: RegExp, heading: string) {
+      41 |     const response = await submitLogin(page, email, DEMO_PASSWORD);
+    > 42 |     expect(response.status(), "status do login").toBe(200);
+         |                                                  ^
+      43 |     await expect(page).toHaveURL(url, { timeout: LOGIN_TIMEOUT });
+      44 |     await expect(page.getByRole("heading", { name: heading })).toBeVisible({
+      45 |         timeout: LOGIN_TIMEOUT,
+        at loginExpecting (<worktree>\web\e2e\support\auth.ts:42:50)
+        at loginAsResearcher (<worktree>\web\e2e\support\auth.ts:51:5)
+        at <worktree>\web\e2e\flows\full-recruitment.spec.ts:93:9
+        at prepareRecruitingStudy (<worktree>\web\e2e\flows\full-recruitment.spec.ts:92:5)
+        at <worktree>\web\e2e\flows\full-recruitment.spec.ts:234:25
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\flows-full-recruitment-flu-53886-ite-do-candidato-e-inclusão-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\flows-full-recruitment-flu-53886-ite-do-candidato-e-inclusão-chromium\error-context.md
+
+
+[9/35] [chromium] › e2e\flows\full-recruitment.spec.ts:289:5 › fluxo completo de recrutamento › recusa do candidato impede a inclusão
+  8) [chromium] › e2e\flows\full-recruitment.spec.ts:289:5 › fluxo completo de recrutamento › recusa do candidato impede a inclusão › pesquisador cadastra o estudo 
+
+    Error: status do login
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 200
+    Received: 401
+
+       at support\auth.ts:42
+
+      40 | export async function loginExpecting(page: Page, email: string, url: RegExp, heading: string) {
+      41 |     const response = await submitLogin(page, email, DEMO_PASSWORD);
+    > 42 |     expect(response.status(), "status do login").toBe(200);
+         |                                                  ^
+      43 |     await expect(page).toHaveURL(url, { timeout: LOGIN_TIMEOUT });
+      44 |     await expect(page.getByRole("heading", { name: heading })).toBeVisible({
+      45 |         timeout: LOGIN_TIMEOUT,
+        at loginExpecting (<worktree>\web\e2e\support\auth.ts:42:50)
+        at loginAsResearcher (<worktree>\web\e2e\support\auth.ts:51:5)
+        at <worktree>\web\e2e\flows\full-recruitment.spec.ts:93:9
+        at prepareRecruitingStudy (<worktree>\web\e2e\flows\full-recruitment.spec.ts:92:5)
+        at <worktree>\web\e2e\flows\full-recruitment.spec.ts:292:25
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\flows-full-recruitment-flu-e783f-candidato-impede-a-inclusão-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\flows-full-recruitment-flu-e783f-candidato-impede-a-inclusão-chromium\error-context.md
+
+
+[10/35] [chromium] › e2e\flows\reference-flow.spec.ts:70:5 › fluxo de referência: incluir, agendar e registrar desfecho › coordenador inclui o participante, agenda a visita e registra que foi realizada
+  9) [chromium] › e2e\flows\reference-flow.spec.ts:70:5 › fluxo de referência: incluir, agendar e registrar desfecho › coordenador inclui o participante, agenda a visita e registra que foi realizada › estudo em recrutamento com candidato que aceitou (API) 
+
+    Error: login de pesquisador@clinicalstudypb.test: {"code":"UNAUTHORIZED","message":"Token ausente ou inválido."}
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 200
+    Received: 401
+
+       at support\reference-flow-api.ts:34
+
+      32 |
+      33 | async function json<T>(response: APIResponse, expected: number, step: string): Promise<T> {
+    > 34 |     expect(response.status(), `${step}: ${await response.text()}`).toBe(expected);
+         |                                                                    ^
+      35 |     return (await response.json()) as T;
+      36 | }
+      37 |
+        at json (<worktree>\web\e2e\support\reference-flow-api.ts:34:68)
+        at createRecruitingStudyWithGrantedCandidate (<worktree>\web\e2e\support\reference-flow-api.ts:66:24)
+        at <worktree>\web\e2e\flows\reference-flow.spec.ts:78:21
+        at <worktree>\web\e2e\flows\reference-flow.spec.ts:77:9
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\flows-reference-flow-fluxo-dea6a--registra-que-foi-realizada-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\flows-reference-flow-fluxo-dea6a--registra-que-foi-realizada-chromium\error-context.md
+
+
+[11/35] [chromium] › e2e\flows\reference-flow.spec.ts:151:5 › fluxo de referência: incluir, agendar e registrar desfecho › agendar a mesma visita duas vezes mostra o erro da API
+  10) [chromium] › e2e\flows\reference-flow.spec.ts:151:5 › fluxo de referência: incluir, agendar e registrar desfecho › agendar a mesma visita duas vezes mostra o erro da API › participante incluído com a visita já agendada (API) 
+
+    Error: login de pesquisador@clinicalstudypb.test: {"code":"UNAUTHORIZED","message":"Token ausente ou inválido."}
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 200
+    Received: 401
+
+       at support\reference-flow-api.ts:34
+
+      32 |
+      33 | async function json<T>(response: APIResponse, expected: number, step: string): Promise<T> {
+    > 34 |     expect(response.status(), `${step}: ${await response.text()}`).toBe(expected);
+         |                                                                    ^
+      35 |     return (await response.json()) as T;
+      36 | }
+      37 |
+        at json (<worktree>\web\e2e\support\reference-flow-api.ts:34:68)
+        at createRecruitingStudyWithGrantedCandidate (<worktree>\web\e2e\support\reference-flow-api.ts:66:24)
+        at <worktree>\web\e2e\flows\reference-flow.spec.ts:160:21
+        at <worktree>\web\e2e\flows\reference-flow.spec.ts:159:9
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\flows-reference-flow-fluxo-d6d36--vezes-mostra-o-erro-da-API-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\flows-reference-flow-fluxo-d6d36--vezes-mostra-o-erro-da-API-chromium\error-context.md
+
+
+[12/35] [chromium] › e2e\layout\cards-layout.spec.ts:125:5 › T24.3: estudos com nomes curtos e extensos ficam alinhados em 1366px
+[13/35] [chromium] › e2e\layout\cards-layout.spec.ts:144:5 › T24.3: candidatos e participantes ficam alinhados em 1366px
+[14/35] [chromium] › e2e\layout\cards-layout.spec.ts:188:5 › T24.3: aba de participantes adapta a listagem em 1366px
+[15/35] [chromium] › e2e\layout\cards-layout.spec.ts:125:5 › T24.3: estudos com nomes curtos e extensos ficam alinhados em 375px
+[16/35] [chromium] › e2e\layout\cards-layout.spec.ts:144:5 › T24.3: candidatos e participantes ficam alinhados em 375px
+[17/35] [chromium] › e2e\layout\cards-layout.spec.ts:188:5 › T24.3: aba de participantes adapta a listagem em 375px
+[18/35] [chromium] › e2e\participants\withdrawal.spec.ts:49:5 › T22.3: registra retirada em recrutamento sem liberar vaga (1366px)
+[19/35] [chromium] › e2e\participants\withdrawal.spec.ts:49:5 › T22.3: registra retirada em recrutamento sem liberar vaga (375px)
+[20/35] [chromium] › e2e\participants\withdrawal.spec.ts:49:5 › T22.3: registra retirada em participantes do estudo sem liberar vaga (1366px)
+[21/35] [chromium] › e2e\participants\withdrawal.spec.ts:49:5 › T22.3: registra retirada em participantes do estudo sem liberar vaga (375px)
+[22/35] [chromium] › e2e\smoke.spec.ts:3:1 › a aplicação carrega e leva o visitante à tela de login
+[23/35] [chromium] › e2e\sprint4\rf19-reschedule-request.spec.ts:58:5 › RF19: solicitação de reagendamento de visita › o pedido do participante chega pendente ao coordenador sem alterar a visita
+  11) [chromium] › e2e\sprint4\rf19-reschedule-request.spec.ts:58:5 › RF19: solicitação de reagendamento de visita › o pedido do participante chega pendente ao coordenador sem alterar a visita 
+
+    Error: login de pesquisador@clinicalstudypb.test: {"code":"UNAUTHORIZED","message":"Token ausente ou inválido."}
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 200
+    Received: 401
+
+       at support\reference-flow-api.ts:34
+
+      32 |
+      33 | async function json<T>(response: APIResponse, expected: number, step: string): Promise<T> {
+    > 34 |     expect(response.status(), `${step}: ${await response.text()}`).toBe(expected);
+         |                                                                    ^
+      35 |     return (await response.json()) as T;
+      36 | }
+      37 |
+        at json (<worktree>\web\e2e\support\reference-flow-api.ts:34:68)
+        at createRecruitingStudyWithGrantedCandidate (<worktree>\web\e2e\support\reference-flow-api.ts:66:24)
+        at createParticipantWithFutureVisit (<worktree>\web\e2e\support\sprint4-api.ts:119:19)
+        at setup (<worktree>\web\e2e\sprint4\rf19-reschedule-request.spec.ts:33:22)
+        at <worktree>\web\e2e\sprint4\rf19-reschedule-request.spec.ts:62:41
+
+    Error Context: test-results\sprint4-rf19-reschedule-re-ead83-enador-sem-alterar-a-visita-chromium\error-context.md
+
+
+[24/35] [chromium] › e2e\sprint4\rf19-reschedule-request.spec.ts:81:5 › RF19: solicitação de reagendamento de visita › coordenador aceita o reagendamento na web
+  12) [chromium] › e2e\sprint4\rf19-reschedule-request.spec.ts:81:5 › RF19: solicitação de reagendamento de visita › coordenador aceita o reagendamento na web 
+
+    Error: login de pesquisador@clinicalstudypb.test: {"code":"UNAUTHORIZED","message":"Token ausente ou inválido."}
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 200
+    Received: 401
+
+       at support\reference-flow-api.ts:34
+
+      32 |
+      33 | async function json<T>(response: APIResponse, expected: number, step: string): Promise<T> {
+    > 34 |     expect(response.status(), `${step}: ${await response.text()}`).toBe(expected);
+         |                                                                    ^
+      35 |     return (await response.json()) as T;
+      36 | }
+      37 |
+        at json (<worktree>\web\e2e\support\reference-flow-api.ts:34:68)
+        at createRecruitingStudyWithGrantedCandidate (<worktree>\web\e2e\support\reference-flow-api.ts:66:24)
+        at createParticipantWithFutureVisit (<worktree>\web\e2e\support\sprint4-api.ts:119:19)
+        at setup (<worktree>\web\e2e\sprint4\rf19-reschedule-request.spec.ts:33:22)
+        at <worktree>\web\e2e\sprint4\rf19-reschedule-request.spec.ts:83:41
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\sprint4-rf19-reschedule-re-12843-eita-o-reagendamento-na-web-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\sprint4-rf19-reschedule-re-12843-eita-o-reagendamento-na-web-chromium\error-context.md
+
+
+[25/35] [chromium] › e2e\sprint4\rf19-reschedule-request.spec.ts:114:5 › RF19: solicitação de reagendamento de visita › coordenador recusa o reagendamento na web
+  13) [chromium] › e2e\sprint4\rf19-reschedule-request.spec.ts:114:5 › RF19: solicitação de reagendamento de visita › coordenador recusa o reagendamento na web 
+
+    Error: login de pesquisador@clinicalstudypb.test: {"code":"UNAUTHORIZED","message":"Token ausente ou inválido."}
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 200
+    Received: 401
+
+       at support\reference-flow-api.ts:34
+
+      32 |
+      33 | async function json<T>(response: APIResponse, expected: number, step: string): Promise<T> {
+    > 34 |     expect(response.status(), `${step}: ${await response.text()}`).toBe(expected);
+         |                                                                    ^
+      35 |     return (await response.json()) as T;
+      36 | }
+      37 |
+        at json (<worktree>\web\e2e\support\reference-flow-api.ts:34:68)
+        at createRecruitingStudyWithGrantedCandidate (<worktree>\web\e2e\support\reference-flow-api.ts:66:24)
+        at createParticipantWithFutureVisit (<worktree>\web\e2e\support\sprint4-api.ts:119:19)
+        at setup (<worktree>\web\e2e\sprint4\rf19-reschedule-request.spec.ts:33:22)
+        at <worktree>\web\e2e\sprint4\rf19-reschedule-request.spec.ts:116:41
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\sprint4-rf19-reschedule-re-30444-cusa-o-reagendamento-na-web-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\sprint4-rf19-reschedule-re-30444-cusa-o-reagendamento-na-web-chromium\error-context.md
+
+
+[26/35] [chromium] › e2e\sprint4\rf20-withdrawal-request.spec.ts:40:5 › RF20: retirada voluntária solicitada pelo participante › coordenador efetiva a solicitação na web e as visitas futuras são canceladas
+  14) [chromium] › e2e\sprint4\rf20-withdrawal-request.spec.ts:40:5 › RF20: retirada voluntária solicitada pelo participante › coordenador efetiva a solicitação na web e as visitas futuras são canceladas › participante ativo com visita futura pede a retirada (API) 
+
+    Error: login de pesquisador@clinicalstudypb.test: {"code":"UNAUTHORIZED","message":"Token ausente ou inválido."}
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 200
+    Received: 401
+
+       at support\reference-flow-api.ts:34
+
+      32 |
+      33 | async function json<T>(response: APIResponse, expected: number, step: string): Promise<T> {
+    > 34 |     expect(response.status(), `${step}: ${await response.text()}`).toBe(expected);
+         |                                                                    ^
+      35 |     return (await response.json()) as T;
+      36 | }
+      37 |
+        at json (<worktree>\web\e2e\support\reference-flow-api.ts:34:68)
+        at createRecruitingStudyWithGrantedCandidate (<worktree>\web\e2e\support\reference-flow-api.ts:66:24)
+        at createParticipantWithFutureVisit (<worktree>\web\e2e\support\sprint4-api.ts:119:19)
+        at <worktree>\web\e2e\sprint4\rf20-withdrawal-request.spec.ts:48:24
+        at <worktree>\web\e2e\sprint4\rf20-withdrawal-request.spec.ts:47:9
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\sprint4-rf20-withdrawal-re-9ef76-itas-futuras-são-canceladas-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\sprint4-rf20-withdrawal-re-9ef76-itas-futuras-são-canceladas-chromium\error-context.md
+
+
+[27/35] [chromium] › e2e\sprint4\rf21-dashboard.spec.ts:33:5 › RF21: painel de acompanhamento › o painel filtrado reflete o estudo criado no banco real
+  15) [chromium] › e2e\sprint4\rf21-dashboard.spec.ts:33:5 › RF21: painel de acompanhamento › o painel filtrado reflete o estudo criado no banco real 
+
+    Error: login de pesquisador@clinicalstudypb.test: {"code":"UNAUTHORIZED","message":"Token ausente ou inválido."}
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 200
+    Received: 401
+
+       at support\reference-flow-api.ts:34
+
+      32 |
+      33 | async function json<T>(response: APIResponse, expected: number, step: string): Promise<T> {
+    > 34 |     expect(response.status(), `${step}: ${await response.text()}`).toBe(expected);
+         |                                                                    ^
+      35 |     return (await response.json()) as T;
+      36 | }
+      37 |
+        at json (<worktree>\web\e2e\support\reference-flow-api.ts:34:68)
+        at createRecruitingStudyWithGrantedCandidate (<worktree>\web\e2e\support\reference-flow-api.ts:66:24)
+        at createParticipantWithFutureVisit (<worktree>\web\e2e\support\sprint4-api.ts:119:19)
+        at <worktree>\web\e2e\sprint4\rf21-dashboard.spec.ts:35:26
+
+    Error Context: test-results\sprint4-rf21-dashboard-RF2-ebcc4-estudo-criado-no-banco-real-chromium\error-context.md
+
+
+[28/35] [chromium] › e2e\sprint4\rf21-dashboard.spec.ts:68:5 › RF21: painel de acompanhamento › o Administrador não acessa o painel pela API
+  16) [chromium] › e2e\sprint4\rf21-dashboard.spec.ts:68:5 › RF21: painel de acompanhamento › o Administrador não acessa o painel pela API 
+
+    Error: login de administrador@clinicalstudypb.test: {"code":"UNAUTHORIZED","message":"Token ausente ou inválido."}
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 200
+    Received: 401
+
+       at support\sprint4-api.ts:88
+
+      86 |
+      87 | async function json<T>(response: APIResponse, expected: number, step: string): Promise<T> {
+    > 88 |     expect(response.status(), `${step}: ${await response.text()}`).toBe(expected);
+         |                                                                    ^
+      89 |     return (await response.json()) as T;
+      90 | }
+      91 |
+        at json (<worktree>\web\e2e\support\sprint4-api.ts:88:68)
+        at tokenFor (<worktree>\web\e2e\support\sprint4-api.ts:97:21)
+        at <worktree>\web\e2e\sprint4\rf21-dashboard.spec.ts:71:13
+
+    Error Context: test-results\sprint4-rf21-dashboard-RF2-8cd3a-ão-acessa-o-painel-pela-API-chromium\error-context.md
+
+
+[29/35] [chromium] › e2e\sprint4\rf21-dashboard.spec.ts:76:5 › RF21: painel de acompanhamento › coordenador vê na web as métricas reais do estudo
+  17) [chromium] › e2e\sprint4\rf21-dashboard.spec.ts:76:5 › RF21: painel de acompanhamento › coordenador vê na web as métricas reais do estudo 
+
+    Error: login de pesquisador@clinicalstudypb.test: {"code":"UNAUTHORIZED","message":"Token ausente ou inválido."}
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 200
+    Received: 401
+
+       at support\reference-flow-api.ts:34
+
+      32 |
+      33 | async function json<T>(response: APIResponse, expected: number, step: string): Promise<T> {
+    > 34 |     expect(response.status(), `${step}: ${await response.text()}`).toBe(expected);
+         |                                                                    ^
+      35 |     return (await response.json()) as T;
+      36 | }
+      37 |
+        at json (<worktree>\web\e2e\support\reference-flow-api.ts:34:68)
+        at createRecruitingStudyWithGrantedCandidate (<worktree>\web\e2e\support\reference-flow-api.ts:66:24)
+        at createParticipantWithFutureVisit (<worktree>\web\e2e\support\sprint4-api.ts:119:19)
+        at <worktree>\web\e2e\sprint4\rf21-dashboard.spec.ts:78:26
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\sprint4-rf21-dashboard-RF2-d09fa-as-métricas-reais-do-estudo-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\sprint4-rf21-dashboard-RF2-d09fa-as-métricas-reais-do-estudo-chromium\error-context.md
+
+
+[30/35] [chromium] › e2e\sprint4\rf21-dashboard.spec.ts:123:5 › RF21: painel de acompanhamento › o Administrador é bloqueado no /dashboard da web
+  18) [chromium] › e2e\sprint4\rf21-dashboard.spec.ts:123:5 › RF21: painel de acompanhamento › o Administrador é bloqueado no /dashboard da web 
+
+    Error: expect(page).toHaveURL(expected) failed
+
+    Expected pattern: /\/usuarios$/
+    Received string:  "http://localhost:4173/login"
+    Timeout: 15000ms
+
+    Call log:
+      - Expect "toHaveURL" with timeout 15000ms
+        33 × locator resolved to <html lang="pt-BR">…</html>
+           - unexpected value "http://localhost:4173/login"
+
+
+      123 |     test("o Administrador é bloqueado no /dashboard da web", async ({ page }) => {
+      124 |         await submitLogin(page, accounts.administrator, DEMO_PASSWORD);
+    > 125 |         await expect(page).toHaveURL(/\/usuarios$/);
+          |                            ^
+      126 |         await expect(page.getByRole("link", { name: "Visão geral" })).toHaveCount(0);
+      127 |
+      128 |         await page.goto("/dashboard");
+        at <worktree>\web\e2e\sprint4\rf21-dashboard.spec.ts:125:28
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\sprint4-rf21-dashboard-RF2-a0fcf-oqueado-no-dashboard-da-web-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\sprint4-rf21-dashboard-RF2-a0fcf-oqueado-no-dashboard-da-web-chromium\error-context.md
+
+
+[31/35] [chromium] › e2e\sprint4\rf22-report.spec.ts:58:5 › RF22: relatório do estudo e exportação CSV › a API gera o relatório e o CSV do estudo e bloqueia o Administrador
+  19) [chromium] › e2e\sprint4\rf22-report.spec.ts:58:5 › RF22: relatório do estudo e exportação CSV › a API gera o relatório e o CSV do estudo e bloqueia o Administrador 
+
+    Error: login de pesquisador@clinicalstudypb.test: {"code":"UNAUTHORIZED","message":"Token ausente ou inválido."}
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 200
+    Received: 401
+
+       at support\reference-flow-api.ts:34
+
+      32 |
+      33 | async function json<T>(response: APIResponse, expected: number, step: string): Promise<T> {
+    > 34 |     expect(response.status(), `${step}: ${await response.text()}`).toBe(expected);
+         |                                                                    ^
+      35 |     return (await response.json()) as T;
+      36 | }
+      37 |
+        at json (<worktree>\web\e2e\support\reference-flow-api.ts:34:68)
+        at createRecruitingStudyWithGrantedCandidate (<worktree>\web\e2e\support\reference-flow-api.ts:66:24)
+        at createParticipantWithFutureVisit (<worktree>\web\e2e\support\sprint4-api.ts:119:19)
+        at <worktree>\web\e2e\sprint4\rf22-report.spec.ts:62:26
+
+    Error Context: test-results\sprint4-rf22-report-RF22-r-23985--e-bloqueia-o-Administrador-chromium\error-context.md
+
+
+[32/35] [chromium] › e2e\sprint4\rf22-report.spec.ts:90:5 › RF22: relatório do estudo e exportação CSV › coordenador consulta o relatório e baixa o CSV do estudo
+  20) [chromium] › e2e\sprint4\rf22-report.spec.ts:90:5 › RF22: relatório do estudo e exportação CSV › coordenador consulta o relatório e baixa o CSV do estudo 
+
+    Error: login de pesquisador@clinicalstudypb.test: {"code":"UNAUTHORIZED","message":"Token ausente ou inválido."}
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 200
+    Received: 401
+
+       at support\reference-flow-api.ts:34
+
+      32 |
+      33 | async function json<T>(response: APIResponse, expected: number, step: string): Promise<T> {
+    > 34 |     expect(response.status(), `${step}: ${await response.text()}`).toBe(expected);
+         |                                                                    ^
+      35 |     return (await response.json()) as T;
+      36 | }
+      37 |
+        at json (<worktree>\web\e2e\support\reference-flow-api.ts:34:68)
+        at createRecruitingStudyWithGrantedCandidate (<worktree>\web\e2e\support\reference-flow-api.ts:66:24)
+        at createParticipantWithFutureVisit (<worktree>\web\e2e\support\sprint4-api.ts:119:19)
+        at <worktree>\web\e2e\sprint4\rf22-report.spec.ts:92:26
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\sprint4-rf22-report-RF22-r-245b4-rio-e-baixa-o-CSV-do-estudo-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\sprint4-rf22-report-RF22-r-245b4-rio-e-baixa-o-CSV-do-estudo-chromium\error-context.md
+
+
+[33/35] [chromium] › e2e\sprint4\rf22-report.spec.ts:135:5 › RF22: relatório do estudo e exportação CSV › o Administrador é bloqueado em /relatorios
+  21) [chromium] › e2e\sprint4\rf22-report.spec.ts:135:5 › RF22: relatório do estudo e exportação CSV › o Administrador é bloqueado em /relatorios 
+
+    Error: expect(page).toHaveURL(expected) failed
+
+    Expected pattern: /\/usuarios$/
+    Received string:  "http://localhost:4173/login"
+    Timeout: 15000ms
+
+    Call log:
+      - Expect "toHaveURL" with timeout 15000ms
+        33 × locator resolved to <html lang="pt-BR">…</html>
+           - unexpected value "http://localhost:4173/login"
+
+
+      135 |     test("o Administrador é bloqueado em /relatorios", async ({ page }) => {
+      136 |         await submitLogin(page, accounts.administrator, DEMO_PASSWORD);
+    > 137 |         await expect(page).toHaveURL(/\/usuarios$/);
+          |                            ^
+      138 |         await expect(page.getByRole("link", { name: "Relatórios" })).toHaveCount(0);
+      139 |
+      140 |         await page.goto("/relatorios");
+        at <worktree>\web\e2e\sprint4\rf22-report.spec.ts:137:28
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\sprint4-rf22-report-RF22-r-f4901-r-é-bloqueado-em-relatorios-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\sprint4-rf22-report-RF22-r-f4901-r-é-bloqueado-em-relatorios-chromium\error-context.md
+
+
+[34/35] [chromium] › e2e\studies\create-study.spec.ts:16:5 › cadastro de estudo › CA-04.1: pesquisador cadastra um estudo e ele persiste na listagem
+  22) [chromium] › e2e\studies\create-study.spec.ts:16:5 › cadastro de estudo › CA-04.1: pesquisador cadastra um estudo e ele persiste na listagem 
+
+    Error: status do login
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 200
+    Received: 401
+
+       at support\auth.ts:42
+
+      40 | export async function loginExpecting(page: Page, email: string, url: RegExp, heading: string) {
+      41 |     const response = await submitLogin(page, email, DEMO_PASSWORD);
+    > 42 |     expect(response.status(), "status do login").toBe(200);
+         |                                                  ^
+      43 |     await expect(page).toHaveURL(url, { timeout: LOGIN_TIMEOUT });
+      44 |     await expect(page.getByRole("heading", { name: heading })).toBeVisible({
+      45 |         timeout: LOGIN_TIMEOUT,
+        at loginExpecting (<worktree>\web\e2e\support\auth.ts:42:50)
+        at loginAsResearcher (<worktree>\web\e2e\support\auth.ts:51:5)
+        at <worktree>\web\e2e\studies\create-study.spec.ts:13:9
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\studies-create-study-cadas-ea236--e-ele-persiste-na-listagem-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\studies-create-study-cadas-ea236--e-ele-persiste-na-listagem-chromium\error-context.md
+
+
+[35/35] [chromium] › e2e\studies\create-study.spec.ts:39:5 › cadastro de estudo › valida campos obrigatórios antes de enviar
+  23) [chromium] › e2e\studies\create-study.spec.ts:39:5 › cadastro de estudo › valida campos obrigatórios antes de enviar 
+
+    Error: status do login
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 200
+    Received: 401
+
+       at support\auth.ts:42
+
+      40 | export async function loginExpecting(page: Page, email: string, url: RegExp, heading: string) {
+      41 |     const response = await submitLogin(page, email, DEMO_PASSWORD);
+    > 42 |     expect(response.status(), "status do login").toBe(200);
+         |                                                  ^
+      43 |     await expect(page).toHaveURL(url, { timeout: LOGIN_TIMEOUT });
+      44 |     await expect(page.getByRole("heading", { name: heading })).toBeVisible({
+      45 |         timeout: LOGIN_TIMEOUT,
+        at loginExpecting (<worktree>\web\e2e\support\auth.ts:42:50)
+        at loginAsResearcher (<worktree>\web\e2e\support\auth.ts:51:5)
+        at <worktree>\web\e2e\studies\create-study.spec.ts:13:9
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\studies-create-study-cadas-e9a21-brigatórios-antes-de-enviar-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\studies-create-study-cadas-e9a21-brigatórios-antes-de-enviar-chromium\error-context.md
+
+
+  23 failed
+    [chromium] › e2e\auth\login.spec.ts:6:5 › login › CA-02.1: pesquisador entra com credenciais válidas e vai para estudos 
+    [chromium] › e2e\auth\login.spec.ts:12:5 › login › CA-02.2: senha errada mostra mensagem genérica e mantém na tela de login 
+    [chromium] › e2e\auth\login.spec.ts:22:5 › login › CA-02.2: e-mail inexistente mostra a mesma mensagem genérica 
+    [chromium] › e2e\auth\tab-session.spec.ts:22:1 › T24.5 — Perfis por aba: login e logout não substituem a outra sessão no mesmo contexto 
+    [chromium] › e2e\auth\tab-session.spec.ts:67:1 › T24.5 — Expiração por aba: o redirecionamento preserva a outra sessão 
+    [chromium] › e2e\auth\tab-session.spec.ts:99:1 › T24.5 — Perfis distintos: dois contextos continuam operando após logout em um deles 
+    [chromium] › e2e\flows\full-recruitment.spec.ts:227:5 › fluxo completo de recrutamento › protocolo, candidato, elegibilidade, aceite do candidato e inclusão 
+    [chromium] › e2e\flows\full-recruitment.spec.ts:289:5 › fluxo completo de recrutamento › recusa do candidato impede a inclusão 
+    [chromium] › e2e\flows\reference-flow.spec.ts:70:5 › fluxo de referência: incluir, agendar e registrar desfecho › coordenador inclui o participante, agenda a visita e registra que foi realizada 
+    [chromium] › e2e\flows\reference-flow.spec.ts:151:5 › fluxo de referência: incluir, agendar e registrar desfecho › agendar a mesma visita duas vezes mostra o erro da API 
+    [chromium] › e2e\sprint4\rf19-reschedule-request.spec.ts:58:5 › RF19: solicitação de reagendamento de visita › o pedido do participante chega pendente ao coordenador sem alterar a visita 
+    [chromium] › e2e\sprint4\rf19-reschedule-request.spec.ts:81:5 › RF19: solicitação de reagendamento de visita › coordenador aceita o reagendamento na web 
+    [chromium] › e2e\sprint4\rf19-reschedule-request.spec.ts:114:5 › RF19: solicitação de reagendamento de visita › coordenador recusa o reagendamento na web 
+    [chromium] › e2e\sprint4\rf20-withdrawal-request.spec.ts:40:5 › RF20: retirada voluntária solicitada pelo participante › coordenador efetiva a solicitação na web e as visitas futuras são canceladas 
+    [chromium] › e2e\sprint4\rf21-dashboard.spec.ts:33:5 › RF21: painel de acompanhamento › o painel filtrado reflete o estudo criado no banco real 
+    [chromium] › e2e\sprint4\rf21-dashboard.spec.ts:68:5 › RF21: painel de acompanhamento › o Administrador não acessa o painel pela API 
+    [chromium] › e2e\sprint4\rf21-dashboard.spec.ts:76:5 › RF21: painel de acompanhamento › coordenador vê na web as métricas reais do estudo 
+    [chromium] › e2e\sprint4\rf21-dashboard.spec.ts:123:5 › RF21: painel de acompanhamento › o Administrador é bloqueado no /dashboard da web 
+    [chromium] › e2e\sprint4\rf22-report.spec.ts:58:5 › RF22: relatório do estudo e exportação CSV › a API gera o relatório e o CSV do estudo e bloqueia o Administrador 
+    [chromium] › e2e\sprint4\rf22-report.spec.ts:90:5 › RF22: relatório do estudo e exportação CSV › coordenador consulta o relatório e baixa o CSV do estudo 
+    [chromium] › e2e\sprint4\rf22-report.spec.ts:135:5 › RF22: relatório do estudo e exportação CSV › o Administrador é bloqueado em /relatorios 
+    [chromium] › e2e\studies\create-study.spec.ts:16:5 › cadastro de estudo › CA-04.1: pesquisador cadastra um estudo e ele persiste na listagem 
+    [chromium] › e2e\studies\create-study.spec.ts:39:5 › cadastro de estudo › valida campos obrigatórios antes de enviar 
+  12 passed (5.7m)

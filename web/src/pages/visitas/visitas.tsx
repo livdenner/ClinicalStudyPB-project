@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Navigate, useSearchParams } from "react-router-dom";
 import { RefreshCw } from "lucide-react";
 import { ListaVisitasAgendadas } from "../../components/visitas/ListaVisitasAgendadas";
+import { NavegacaoFluxoEstudo } from "../../components/estudos/NavegacaoFluxoEstudo";
 import { ModalDesfechoVisita } from "../../components/visitas/ModalDesfechoVisita";
 import { ModalResultadosVisita } from "../../components/visitas/ModalResultadosVisita";
 import { SolicitacoesReagendamento } from "../../components/visitas/SolicitacoesReagendamento";
@@ -29,6 +30,8 @@ import {
 import { podeRegistrarDesfecho } from "../../utils/desfecho-visita";
 import { pesquisadorPodeRegistrarResultados } from "../../utils/resultados-atividades";
 import type { ResultadoDecisaoReagendamento } from "../../types/solicitacao-reagendamento";
+
+type GrupoVisitas = "todas" | "pendentes" | "concluidas";
 
 function mensagemErro(error: unknown, padrao: string): string {
     return error instanceof ApiClientError ? error.message : padrao;
@@ -126,12 +129,15 @@ function EstudosVisitas({
                 >
                     Visitas agendadas
                 </h1>
-                <p className="mt-1 text-sm text-[var(--color-muted)]">
-                    Consulte a agenda e confirme os desfechos. Realizada, ausente e cancelada são
-                    situações finais.
-                </p>
             </header>
-            <div className="flex flex-col gap-1.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5">
+            {selecionado && (
+                <NavegacaoFluxoEstudo
+                    studyId={selecionado.id}
+                    studyTitle={selecionado.title}
+                    etapa="visitas"
+                />
+            )}
+            <div className="flex flex-col gap-1.5 rounded-xl border border-[var(--color-border)] bg-white p-4">
                 <label
                     htmlFor="visitas-estudo"
                     className="text-sm font-medium text-[var(--color-title)]"
@@ -217,6 +223,7 @@ function AgendaEstudo({
     onEstudoAtualizado: (estudo: EstudoApi) => void;
 }) {
     const [status, setStatus] = useState<StatusVisitaAgendada | "">("");
+    const [grupoVisitas, setGrupoVisitas] = useState<GrupoVisitas>("todas");
     const [participantId, setParticipantId] = useState("");
     const [participantes, setParticipantes] = useState<ParticipanteApi[]>([]);
     const [carregandoParticipantes, setCarregandoParticipantes] = useState(true);
@@ -381,6 +388,14 @@ function AgendaEstudo({
     }
 
     const estudoEditavel = estudo.status !== "CLOSED" && estudo.status !== "CANCELLED";
+    const visitasPendentes = visitas.filter((visita) => visita.status === "SCHEDULED");
+    const visitasConcluidas = visitas.filter((visita) => visita.status !== "SCHEDULED");
+    const visitasExibidas =
+        grupoVisitas === "pendentes"
+            ? visitasPendentes
+            : grupoVisitas === "concluidas"
+              ? visitasConcluidas
+              : visitas;
     const filtrosBloqueados =
         registrando || Boolean(selecao) || Boolean(visitaResultados) || reagendamentoAberto;
 
@@ -424,6 +439,7 @@ function AgendaEstudo({
                         disabled={filtrosBloqueados}
                         onChange={(event) => {
                             prepararConsulta();
+                            setGrupoVisitas("todas");
                             setStatus(event.target.value as StatusVisitaAgendada | "");
                         }}
                         className="h-10 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-sm focus-visible:outline-2 focus-visible:outline-[var(--color-primary)]"
@@ -450,6 +466,7 @@ function AgendaEstudo({
                         }
                         onChange={(event) => {
                             prepararConsulta();
+                            setGrupoVisitas("todas");
                             setParticipantId(event.target.value);
                         }}
                         className="h-10 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-sm focus-visible:outline-2 focus-visible:outline-[var(--color-primary)]"
@@ -496,6 +513,34 @@ function AgendaEstudo({
                     </Button>
                 </div>
             )}
+            {!carregando && !erro && visitas.length > 0 && (
+                <div className="visitas__grupos" role="group" aria-label="Agrupar visitas">
+                    <button
+                        type="button"
+                        aria-pressed={grupoVisitas === "todas"}
+                        onClick={() => setGrupoVisitas("todas")}
+                        className={`visitas__grupo${grupoVisitas === "todas" ? " visitas__grupo--ativo" : ""}`}
+                    >
+                        Todas <span>{visitas.length}</span>
+                    </button>
+                    <button
+                        type="button"
+                        aria-pressed={grupoVisitas === "pendentes"}
+                        onClick={() => setGrupoVisitas("pendentes")}
+                        className={`visitas__grupo visitas__grupo--pendente${grupoVisitas === "pendentes" ? " visitas__grupo--ativo" : ""}`}
+                    >
+                        Pendentes <span>{visitasPendentes.length}</span>
+                    </button>
+                    <button
+                        type="button"
+                        aria-pressed={grupoVisitas === "concluidas"}
+                        onClick={() => setGrupoVisitas("concluidas")}
+                        className={`visitas__grupo visitas__grupo--concluida${grupoVisitas === "concluidas" ? " visitas__grupo--ativo" : ""}`}
+                    >
+                        Concluídas <span>{visitasConcluidas.length}</span>
+                    </button>
+                </div>
+            )}
             <div className="overflow-hidden rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)]">
                 {carregando ? (
                     <p role="status" className="p-8 text-center text-sm text-[var(--color-muted)]">
@@ -520,7 +565,7 @@ function AgendaEstudo({
                 ) : (
                     <>
                         <ListaVisitasAgendadas
-                            visitas={visitas}
+                            visitas={visitasExibidas}
                             exibirParticipante
                             exibirPresenca
                             onDesfecho={
@@ -533,9 +578,11 @@ function AgendaEstudo({
                             )}
                         />
                         <p className="border-t border-[var(--color-border)] px-5 py-3 text-xs text-[var(--color-muted)]">
-                            {visitas.length}{" "}
-                            {visitas.length === 1 ? "visita encontrada" : "visitas encontradas"}.
-                            Horários de Fortaleza.
+                            {visitasExibidas.length}{" "}
+                            {visitasExibidas.length === 1
+                                ? "visita encontrada"
+                                : "visitas encontradas"}
+                            . Horários de Fortaleza.
                         </p>
                     </>
                 )}
