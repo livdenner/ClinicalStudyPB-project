@@ -1,17 +1,20 @@
+import { ParticipantesEstudo } from "../../components/estudos/ParticipantesEstudo";
 import { useState } from "react";
 import { Button, Card, Link, Spinner, Tabs, Surface } from "@heroui/react";
-import { ArrowLeft, Info } from "lucide-react";
+import { Info } from "lucide-react";
 import { Link as RouterLink, Navigate, useParams } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { ModalEditarEstudo } from "../../components/estudos/ModalEditarEstudo";
 import { ModalTransicaoEstudo } from "../../components/estudos/ModalTransicaoEstudo";
 import { CabecalhoEstudo } from "../../components/estudos/CabecalhoEstudo";
 import { ResumoEstudo } from "../../components/estudos/ResumoEstudo";
+import { NavegacaoFluxoEstudo } from "../../components/estudos/NavegacaoFluxoEstudo";
 import { ehEstadoEstudo, ESTADOS_ESTUDO } from "../../config/estados-estudo";
 import { ErrorMessage } from "../../components/ui/ErrorMessage";
 import type { AuthenticatedUser } from "../../types/auth";
 import type { EstadoEstudo } from "../../types/estudo";
 import { podeEditarEstudo, podeAlterarEstadoEstudo } from "../../utils/estudos";
+import { useRequisitosTransicao } from "./useRequisitosTransicao";
 import { useDetalhesEstudo } from "./useDetalhesEstudo";
 import { CriteriosEstudo } from "./criterios";
 import { VisitasPrevistasEstudo } from "./visitas-previstas";
@@ -42,19 +45,6 @@ export function VisualizarEstudoPage() {
     );
     return (
         <div className="flex flex-col gap-4">
-            <Link
-                href="/estudos"
-                render={(props) =>
-                    "href" in props ? (
-                        <RouterLink {...props} to={props.href} />
-                    ) : (
-                        <span {...props} />
-                    )
-                }
-                className="inline-flex min-h-11 items-center gap-2 self-start rounded-lg px-3 text-sm font-medium text-[var(--color-primary)] hover:bg-[var(--color-primary-soft)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)]"
-            >
-                <ArrowLeft size={18} aria-hidden="true" /> Voltar para estudos
-            </Link>
             {idValido ? (
                 <DetalhesEstudo
                     key={`${id}:${session.accessToken}`}
@@ -106,10 +96,16 @@ function DetalhesEstudo({
         transicionar,
         atualizarEstudo,
     } = useDetalhesEstudo({ id, token, pesquisador });
+    const [participantesMontados, setParticipantesMontados] = useState(false);
     const [criteriosMontados, setCriteriosMontados] = useState(false);
     const [criteriosEmProcessamento, setCriteriosEmProcessamento] = useState(false);
     const [visitasMontadas, setVisitasMontadas] = useState(false);
     const [visitasEmProcessamento, setVisitasEmProcessamento] = useState(false);
+    const requisitosTransicao = useRequisitosTransicao(
+        estudo,
+        token,
+        estudo !== null && podeAlterarEstadoEstudo(estudo, pesquisador)
+    );
 
     if (carregando) {
         return (
@@ -173,6 +169,11 @@ function DetalhesEstudo({
                 estudo={estudo}
                 edicaoPermitida={edicaoPermitida}
                 mensagemBloqueio={mensagemBloqueio}
+                recrutamentoHref={
+                    pesquisador.role === "COORDINATOR" && estudo.status === "RECRUITMENT"
+                        ? "/recrutamento?studyId=" + estudo.id
+                        : undefined
+                }
                 emProcessamento={visitasEmProcessamento || criteriosEmProcessamento}
                 alteracaoEstadoPermitida={podeAlterarEstadoEstudo(estudo, pesquisador)}
                 origemCancelamento={origemCancelamento}
@@ -181,9 +182,11 @@ function DetalhesEstudo({
                         ? { estado: estado.proximo, rotulo: estado.acao }
                         : null
                 }
+                requisitosTransicao={requisitosTransicao}
                 onEditar={() => setEditando(true)}
                 onTransicionar={setTransicao}
             />
+            <NavegacaoFluxoEstudo studyId={estudo.id} studyTitle={estudo.title} etapa="estudo" />
             {estudo.status === "CANCELLED" &&
                 podeAlterarEstadoEstudo(estudo, pesquisador) &&
                 (carregandoHistorico || erroHistorico) && (
@@ -230,6 +233,7 @@ function DetalhesEstudo({
                 variant="secondary"
                 defaultSelectedKey="visao-geral"
                 onSelectionChange={(aba) => {
+                    if (aba === "participantes") setParticipantesMontados(true);
                     if (aba === "criterios") setCriteriosMontados(true);
                     if (aba === "visitas-previstas") setVisitasMontadas(true);
                 }}
@@ -237,7 +241,7 @@ function DetalhesEstudo({
             >
                 <Tabs.List
                     aria-label="Seções do estudo"
-                    className="mb-5 w-full min-w-0 gap-5 overflow-x-auto border-b border-[var(--color-border)] p-0"
+                    className="mb-5 w-full min-w-0 gap-5 overflow-x-auto max-[760px]:grid max-[760px]:grid-cols-2 max-[760px]:overflow-visible border-b border-[var(--color-border)] p-0"
                 >
                     <Tabs.Tab
                         id="visao-geral"
@@ -258,6 +262,13 @@ function DetalhesEstudo({
                         className="min-h-12 w-auto shrink-0 rounded-none px-1 text-sm font-medium data-[selected=true]:text-[var(--color-primary)]"
                     >
                         Visitas previstas
+                        <Tabs.Indicator className="top-auto bottom-0 h-0.5 rounded-none bg-[var(--color-primary)] shadow-none" />
+                    </Tabs.Tab>
+                    <Tabs.Tab
+                        id="participantes"
+                        className="min-h-12 w-auto shrink-0 rounded-none px-1 text-sm font-medium data-[selected=true]:text-[var(--color-primary)]"
+                    >
+                        Participantes
                         <Tabs.Indicator className="top-auto bottom-0 h-0.5 rounded-none bg-[var(--color-primary)] shadow-none" />
                     </Tabs.Tab>
                 </Tabs.List>
@@ -310,6 +321,18 @@ function DetalhesEstudo({
                         token={token}
                         onAtualizarEstudo={sincronizarEstudo}
                         onProcessamentoChange={setVisitasEmProcessamento}
+                    />
+                </Tabs.Panel>
+                <Tabs.Panel
+                    id="participantes"
+                    shouldForceMount={participantesMontados}
+                    className="m-0 p-0 data-[inert=true]:hidden"
+                >
+                    <ParticipantesEstudo
+                        key={`${estudo.id}:${token}`}
+                        estudo={estudo}
+                        token={token}
+                        perfil={pesquisador.role}
                     />
                 </Tabs.Panel>
             </Tabs>

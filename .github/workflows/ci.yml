@@ -1,21 +1,49 @@
 name: CI
 
+# O paths-ignore cobre pushes e PRs que só mexem em docs/test-ci/. No pull_request ele olha o diff
+# inteiro do PR; o commit do bot num PR com código é tratado pelo job `decidir` (T27.5).
 on:
   pull_request:
     branches: [development, main]
+    paths-ignore: ['docs/test-ci/**']
   push:
     branches: [development, main]
+    paths-ignore: ['docs/test-ci/**']
 
 concurrency:
-  group: ci-${{ github.ref }}
+  # PRs cancelam a execução anterior do mesmo PR. Pushes (cada integração na development
+  # ou na main) têm grupo próprio, por commit, para que todo merge gere o seu relatório.
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: true
 
 permissions:
   contents: read
 
 jobs:
+  decidir:
+    name: Decidir se a CI completa é necessária
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      executar: ${{ steps.decisao.outputs.executar }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - id: decisao
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/ci/decidir-execucao.mjs
+
+  # Nos jobs seguintes, `!= 'false'` faz a CI rodar também se `decidir` falhar.
   backend:
     name: Backend (Maven, Checkstyle, JUnit, JaCoCo)
+    needs: decidir
+    if: ${{ !cancelled() && needs.decidir.outputs.executar != 'false' }}
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -27,6 +55,14 @@ jobs:
           distribution: temurin
           java-version: "21"
           cache: maven
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      # Falha em erro de sintaxe ou de estrutura do contrato (regras em redocly.yaml, T27.6).
+      # A aderência às rotas reais do Swagger é verificada pelo OpenApiContractIntegrationTest no verify.
+      - name: Lint do contrato OpenAPI (Redocly)
+        working-directory: .
+        run: npx --yes @redocly/cli@2.88.0 lint backend/openapi.yaml
       - name: Verificar (Checkstyle, testes e cobertura mínima de 80%)
         run: sh ./mvnw -B -ntp verify
       - name: Relatório de cobertura JaCoCo
@@ -43,9 +79,18 @@ jobs:
           name: junit-report
           path: backend/target/surefire-reports
           if-no-files-found: ignore
+      - name: Resultados para o relatório de execução (T25.1)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: resultados-backend
+          path: backend/target/surefire-reports/TEST-*.xml
+          if-no-files-found: ignore
 
   web:
     name: Web (ESLint, Vitest, build)
+    needs: decidir
+    if: ${{ !cancelled() && needs.decidir.outputs.executar != 'false' }}
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -69,10 +114,19 @@ jobs:
           name: web-coverage
           path: web/coverage
           if-no-files-found: ignore
+      - name: Resultados para o relatório de execução (T25.1)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: resultados-web
+          path: web/test-reports/vitest.json
+          if-no-files-found: ignore
 
   e2e:
     name: E2E Web (Playwright)
-    # O E2E roda em todos os PRs e pushes para a development e a main (os gatilhos do workflow).
+    needs: decidir
+    if: ${{ !cancelled() && needs.decidir.outputs.executar != 'false' }}
+    # Roda sempre que a CI completa é necessária, nos PRs e pushes para a development e a main.
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -101,12 +155,21 @@ jobs:
             web/playwright-report
             web/test-results
           if-no-files-found: ignore
+      - name: Resultados para o relatório de execução (T25.1)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: resultados-e2e
+          path: web/test-reports/playwright.json
+          if-no-files-found: ignore
       - name: Derrubar a stack de teste
         if: always()
         run: npm run e2e:stack:down
 
   mobile:
     name: Mobile (Jest)
+    needs: decidir
+    if: ${{ !cancelled() && needs.decidir.outputs.executar != 'false' }}
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -126,7 +189,8 @@ jobs:
       - if: steps.app.outputs.exists == 'true'
         run: npm ci
       - if: steps.app.outputs.exists == 'true'
-        run: npm test -- --ci --coverage
+        # test:report cria test-reports/ (o Jest não cria a pasta do --outputFile) e grava o JSON.
+        run: npm run test:report -- --coverage
       - name: Relatório de cobertura Jest
         if: always() && steps.app.outputs.exists == 'true'
         uses: actions/upload-artifact@v4
@@ -134,3 +198,56 @@ jobs:
           name: mobile-coverage
           path: mobile/coverage
           if-no-files-found: ignore
+      - name: Resultados para o relatório de execução (T25.1)
+        if: always() && steps.app.outputs.exists == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: resultados-mobile
+          path: mobile/test-reports/jest.json
+          if-no-files-found: ignore
+
+  relatorio-testes:
+    name: Relatório de execução dos testes
+    # Roda mesmo com falhas nos outros jobs: o relatório também registra as falhas.
+    needs: [decidir, backend, web, e2e, mobile]
+    if: ${{ !cancelled() && needs.decidir.outputs.executar != 'false' }}
+    runs-on: ubuntu-latest
+    env:
+      SAIDA: docs/test-ci/${{ github.event_name == 'push' && github.ref_name || format('pull-requests/{0}', github.event.pull_request.number) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Testar o gerador do relatório
+        run: node --test scripts/relatorio-testes/gerar.test.mjs
+      - name: Testar a decisão da CI
+        run: node --test scripts/ci/decidir-execucao.test.mjs
+      - name: Baixar os resultados dos jobs
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: resultados-*
+          path: resultados
+      - name: Gerar o relatório
+        id: relatorio
+        env:
+          TEST_REPORT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          TEST_REPORT_BRANCH: ${{ github.head_ref || github.ref_name }}
+          # Num push, a mensagem do merge identifica o PR integrado; num PR, usa número e título.
+          TEST_REPORT_MENSAGEM: ${{ github.event.head_commit.message || github.event.pull_request.title }}
+          TEST_REPORT_PR: ${{ github.event.pull_request.number }}
+        run: >-
+          node scripts/relatorio-testes/gerar.mjs
+          --saida "$SAIDA"
+          --backend resultados/resultados-backend
+          --vitest resultados/resultados-web/vitest.json
+          --playwright resultados/resultados-e2e/playwright.json
+          --jest resultados/resultados-mobile/jest.json
+      - name: Mostrar no resumo da execução
+        run: head -c 900000 "${{ steps.relatorio.outputs.arquivo }}" >> "$GITHUB_STEP_SUMMARY"
+      - name: Publicar o relatório como artefato
+        uses: actions/upload-artifact@v4
+        with:
+          name: relatorio-execucao-testes
+          path: ${{ steps.relatorio.outputs.arquivo }}

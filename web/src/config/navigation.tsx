@@ -15,7 +15,7 @@ export const navigationItems: NavigationItem[] = [
         label: "Visão geral",
         path: "/dashboard",
         icon: "dashboard",
-        allowedRoles: ["ADMINISTRATOR", "RESEARCHER", "COORDINATOR"],
+        allowedRoles: ["RESEARCHER", "COORDINATOR"],
     },
     {
         label: "Estudos clínicos",
@@ -28,6 +28,12 @@ export const navigationItems: NavigationItem[] = [
         path: "/usuarios",
         icon: "users",
         allowedRoles: ["ADMINISTRATOR"],
+    },
+    {
+        label: "Pacientes",
+        path: "/pacientes",
+        icon: "users",
+        allowedRoles: ["COORDINATOR"],
     },
     {
         label: "Recrutamento",
@@ -45,7 +51,7 @@ export const navigationItems: NavigationItem[] = [
         label: "Relatórios",
         path: "/relatorios",
         icon: "reports",
-        allowedRoles: ["ADMINISTRATOR", "RESEARCHER", "COORDINATOR"],
+        allowedRoles: ["RESEARCHER", "COORDINATOR"],
     },
 ];
 

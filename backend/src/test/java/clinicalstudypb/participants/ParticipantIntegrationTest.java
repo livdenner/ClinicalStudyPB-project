@@ -12,6 +12,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import clinicalstudypb.candidates.domain.EligibilityStatus;
 import clinicalstudypb.consent.domain.ConsentDecision;
+import clinicalstudypb.consent.domain.SimulatedConsent;
 import clinicalstudypb.participants.domain.Participant;
 import clinicalstudypb.studies.domain.Study;
 import clinicalstudypb.studies.domain.StudyStatus;
@@ -43,9 +44,11 @@ class ParticipantIntegrationTest extends ParticipantIntegrationSupport {
                 .andExpect(jsonPath("$.studyId").value(study.getId()))
                 .andExpect(jsonPath("$.candidateId").value(candidateId))
                 .andExpect(jsonPath("$.candidateName").value("Ana Silva"))
-                .andExpect(jsonPath("$.includedAt").value(NOW.toString()));
+                .andExpect(jsonPath("$.includedAt").value(NOW.toString()))
+                .andExpect(jsonPath("$.status").value("ACTIVE"))
+                .andExpect(jsonPath("$.withdrawal").doesNotExist());
         JsonNode payload = objectMapper.readTree(response.andReturn().getResponse().getContentAsString());
-        assertEquals(5, payload.size());
+        assertEquals(6, payload.size());
         Long id = payload.get("id").asLong();
         String location = studyPath(study.getId()) + "/participants/" + id;
         response.andExpect(header().string(HttpHeaders.LOCATION, location));
@@ -68,7 +71,9 @@ class ParticipantIntegrationTest extends ParticipantIntegrationSupport {
     @EnumSource(value = EligibilityStatus.class, names = {"PENDING", "INELIGIBLE"})
     void incompleteOrNegativeEligibilityReturnsConflictAndPreservesAllRecords(EligibilityStatus eligibility)
             throws Exception {
-        Long rejected = candidate(study, "Candidata pendente", eligibility, ConsentDecision.GRANTED);
+        Long rejected = candidate(study, "Candidata pendente", eligibility, null);
+        Long participantUserId = candidateRepository.findById(rejected).orElseThrow().getUserId();
+        consentRepository.saveAndFlush(new SimulatedConsent(rejected, ConsentDecision.GRANTED, NOW, participantUserId));
         DatabaseSnapshot before = snapshot();
         include(study.getId(), rejected).andExpect(status().isConflict());
         assertEquals(before, snapshot());
@@ -155,7 +160,10 @@ class ParticipantIntegrationTest extends ParticipantIntegrationSupport {
         evaluate(study.getId(), candidateId, false).andExpect(status().isConflict());
         mockMvc.perform(post(studyPath(study.getId()) + "/candidates")
                         .header(HttpHeaders.AUTHORIZATION, bearer(coordinatorToken))
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"Nova candidata\",\"age\":42}"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Nova candidata\",\"age\":42,"
+                                + "\"email\":\"nova.candidata@clinicalstudypb.test\","
+                                + "\"phone\":\"(83) 99999-0000\"}"))
                 .andExpect(status().isConflict());
         assertEquals(included, snapshot());
     }
@@ -263,6 +271,30 @@ class ParticipantIntegrationTest extends ParticipantIntegrationSupport {
     }
 
     @Test
+    void cancelledCandidateCannotBeIncludedAndIncludedCandidateCannotBeCancelled() throws Exception {
+        Long cancelled = candidate(study, "Carla Mendes", EligibilityStatus.ELIGIBLE, ConsentDecision.GRANTED);
+        mockMvc.perform(post(studyPath(study.getId()) + "/candidates/" + cancelled + "/cancellation")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(coordinatorToken))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"reason\":\"Desistiu do estudo\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("CANCELLED"));
+
+        mockMvc.perform(post(inclusionPath(study.getId(), cancelled))
+                        .header(HttpHeaders.AUTHORIZATION, bearer(coordinatorToken)))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("CANDIDATE_CANCELLED"));
+
+        includeSuccessfully(study.getId(), candidateId);
+        mockMvc.perform(post(studyPath(study.getId()) + "/candidates/" + candidateId + "/cancellation")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(coordinatorToken))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"reason\":\"Tentativa após inclusão\"}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("CANDIDATE_ALREADY_INCLUDED"));
+    }
+
+    @Test
     void swaggerDocumentsAllParticipantOperationsAndResponseSchema() throws Exception {
         mockMvc.perform(get("/v3/api-docs")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.paths['/api/studies/{studyId}/candidates/{candidateId}/inclusion'].post")
@@ -273,7 +305,13 @@ class ParticipantIntegrationTest extends ParticipantIntegrationSupport {
                         + ".post.requestBody").doesNotExist())
                 .andExpect(jsonPath("$.paths['/api/studies/{studyId}/participants'].get").exists())
                 .andExpect(jsonPath("$.paths['/api/studies/{studyId}/participants/{participantId}'].get").exists())
+                .andExpect(jsonPath("$.paths['/api/studies/{studyId}/participants/{participantId}/withdrawal']"
+                        + ".post").exists())
                 .andExpect(jsonPath("$.components.schemas.Participant.properties.candidateName").exists())
-                .andExpect(jsonPath("$.components.schemas.Participant.required.length()").value(5));
+                .andExpect(jsonPath("$.components.schemas.Participant.properties.status").exists())
+                .andExpect(jsonPath("$.components.schemas.Participant.properties.withdrawal").exists())
+                .andExpect(jsonPath("$.components.schemas.Participant.required.length()").value(6))
+                .andExpect(jsonPath("$.components.schemas.ParticipantWithdrawalRequest.required[0]")
+                        .value("reason"));
     }
 }

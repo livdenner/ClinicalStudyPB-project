@@ -53,7 +53,7 @@ public class AuthService {
                 .orElseThrow(InvalidCredentialsException::new);
 
         boolean passwordMatches = passwordEncoder.matches(password, user.getPasswordHash());
-        if (!user.isActive() || !passwordMatches) {
+        if (!user.isActive() || user.isArchived() || !passwordMatches) {
             throw new InvalidCredentialsException();
         }
 

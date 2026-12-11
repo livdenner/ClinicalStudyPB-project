@@ -135,7 +135,37 @@
                                     <includes>
                                         <include>*ParticipantService</include>
                                         <include>*ParticipantQueryService</include>
+                                        <include>*ParticipantSelfService</include>
+                                        <include>*WithdrawalRequestService</include>
+                                        <include>*ParticipantWithdrawalRequestStudyLifecycle</include>
                                         <include>*IntegratedStudyReadiness</include>
+                                        <include>*ScheduledVisitService</include>
+                                        <include>*VisitRescheduleService</include>
+                                        <include>*ScheduledVisitParticipantWithdrawal</include>
+                                        <include>*MonitoringService</include>
+                                        <include>*MonitoringMetricsRepository</include>
+                                        <include>*PatientService</include>
+                                        <include>*PatientQueryRepository</include>
+                                    </includes>
+                                    <limits>
+                                        <limit>
+                                            <counter>LINE</counter>
+                                            <value>COVEREDRATIO</value>
+                                            <minimum>0.80</minimum>
+                                        </limit>
+                                    </limits>
+                                </rule>
+                                <rule>
+                                    <!-- Participantes (RF11/RF16/RF20), agendamento/reagendamento (RF12/RF13/RF19), /api/me (RF17/RF18/RF19/RF20), histórico (RF15), resultados (RF14), monitoramento (RF21) e gestão de pacientes (Backlog 2.2–2.4): cada pacote. -->
+                                    <element>PACKAGE</element>
+                                    <includes>
+                                        <include>*participants*</include>
+                                        <include>*scheduling*</include>
+                                        <include>*me*</include>
+                                        <include>*history*</include>
+                                        <include>*results*</include>
+                                        <include>*monitoring*</include>
+                                        <include>*patients*</include>
                                     </includes>
                                     <limits>
                                         <limit>

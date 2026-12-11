@@ -5,8 +5,11 @@ import { AuthProvider } from "../../context/AuthContext";
 import { AUTH_STORAGE_KEY } from "../../services/auth";
 import type { UserRole } from "../../types/auth";
 import type { CandidatoApi, EstudoComStatusApi } from "../../types/candidato";
-import type { StatusConsentimentoApi } from "../../types/consentimento";
 import { RecrutamentoPage } from "./recrutamento";
+import { cadastroConvidado } from "../../test/fixtures/fluxos-web";
+import { listarSolicitacoesRetirada } from "../../services/solicitacoes-retirada";
+
+vi.mock("../../services/solicitacoes-retirada", () => ({ listarSolicitacoesRetirada: vi.fn() }));
 
 const estudoRecrutamento: EstudoComStatusApi = {
     id: 10,
@@ -37,7 +40,12 @@ const candidatoPendente: CandidatoApi = {
     studyId: 10,
     name: "Candidato 014",
     age: 42,
+    email: "candidato014@exemplo.test",
+    phone: "(83) 99999-0014",
+    userId: 201,
+    status: "ACTIVE",
     eligibilityStatus: "PENDING",
+    consentStatus: "PENDING",
 };
 
 const candidatoElegivel: CandidatoApi = {
@@ -45,15 +53,22 @@ const candidatoElegivel: CandidatoApi = {
     studyId: 10,
     name: "Candidato 021",
     age: 55,
+    email: "candidato021@exemplo.test",
+    phone: "(83) 99999-0021",
+    userId: 202,
+    status: "CONSENT_PENDING",
     eligibilityStatus: "ELIGIBLE",
+    consentStatus: "PENDING",
+};
+
+const candidatoAceitou: CandidatoApi = {
+    ...candidatoElegivel,
+    status: "GRANTED",
+    consentStatus: "GRANTED",
 };
 
 function resposta(body: unknown, status = 200) {
     return new Response(JSON.stringify(body), { status });
-}
-
-function consentimento(studyId: number, candidateId: number, status: StatusConsentimentoApi) {
-    return resposta({ studyId, candidateId, status });
 }
 
 /**
@@ -77,23 +92,17 @@ function mockApiPorRota(rotas: Record<string, Response | Error | Array<Response 
     });
 }
 
-function rotasDoEstudo(candidatos: CandidatoApi[], status: StatusConsentimentoApi = "PENDING") {
+function rotasDoEstudo(candidatos: CandidatoApi[]) {
     return {
         "GET /api/studies": resposta([estudoRecrutamento]),
         "GET /api/studies/10/candidates": resposta(candidatos),
         "GET /api/studies/10/participants": resposta([]),
-        ...Object.fromEntries(
-            candidatos.map((c) => [
-                `GET /api/studies/10/candidates/${c.id}/consent`,
-                consentimento(10, c.id, status),
-            ])
-        ),
     };
 }
 
-function renderPage(role: UserRole = "COORDINATOR", autenticado = true) {
+function renderPage(role: UserRole = "COORDINATOR", autenticado = true, path = "/recrutamento") {
     if (autenticado) {
-        localStorage.setItem(
+        sessionStorage.setItem(
             AUTH_STORAGE_KEY,
             JSON.stringify({
                 accessToken: "token-coordenador",
@@ -112,7 +121,7 @@ function renderPage(role: UserRole = "COORDINATOR", autenticado = true) {
 
     return render(
         <AuthProvider>
-            <MemoryRouter initialEntries={["/recrutamento"]}>
+            <MemoryRouter initialEntries={[path]}>
                 <Routes>
                     <Route path="/recrutamento" element={<RecrutamentoPage />} />
                     <Route path="/login" element={<p>Tela de login</p>} />
@@ -123,12 +132,15 @@ function renderPage(role: UserRole = "COORDINATOR", autenticado = true) {
 }
 
 beforeEach(() => {
+    vi.mocked(listarSolicitacoesRetirada).mockReset().mockResolvedValue([]);
     localStorage.clear();
+    sessionStorage.clear();
 });
 
 afterEach(() => {
     cleanup();
     localStorage.clear();
+    sessionStorage.clear();
     vi.restoreAllMocks();
 });
 
@@ -167,7 +179,12 @@ describe("Tela de candidatos com filtro por estudo (RF08 - T12.3 / T12.4)", () =
             studyId: 20,
             name: "Candidato 099",
             age: 31,
+            email: "candidato099@exemplo.test",
+            phone: "(83) 99999-0099",
+            userId: 203,
+            status: "ACTIVE",
             eligibilityStatus: "INELIGIBLE",
+            consentStatus: "PENDING",
         };
 
         const fetchMock = mockApiPorRota({
@@ -175,7 +192,6 @@ describe("Tela de candidatos com filtro por estudo (RF08 - T12.3 / T12.4)", () =
             "GET /api/studies": resposta([estudoRecrutamento, estudoPlanejamento]),
             "GET /api/studies/20/candidates": resposta([candidatoOutroEstudo]),
             "GET /api/studies/20/participants": resposta([]),
-            "GET /api/studies/20/candidates/201/consent": consentimento(20, 201, "PENDING"),
         });
 
         renderPage();
@@ -204,11 +220,7 @@ describe("Tela de candidatos com filtro por estudo (RF08 - T12.3 / T12.4)", () =
         expect(await screen.findByText("Candidato 099")).toBeInTheDocument();
         expect(screen.getByText("Inelegível")).toBeInTheDocument();
         expect(fetchMock.mock.calls.map(([url]) => url)).toEqual(
-            expect.arrayContaining([
-                "/api/studies/20/candidates",
-                "/api/studies/20/participants",
-                "/api/studies/20/candidates/201/consent",
-            ])
+            expect.arrayContaining(["/api/studies/20/candidates", "/api/studies/20/participants"])
         );
     });
 
@@ -242,13 +254,11 @@ describe("Tela de candidatos com filtro por estudo (RF08 - T12.3 / T12.4)", () =
         const dialog = await screen.findByRole("dialog", { name: "Novo candidato" });
         fireEvent.click(within(dialog).getByRole("button", { name: "Cadastrar candidato" }));
 
-        expect(
-            await within(dialog).findByText("Informe a identificação do candidato.")
-        ).toBeInTheDocument();
+        expect(await within(dialog).findByText("Informe o nome do candidato.")).toBeInTheDocument();
         expect(within(dialog).getByText("Informe a idade do candidato.")).toBeInTheDocument();
         expect(fetchMock).toHaveBeenCalledTimes(3);
 
-        fireEvent.change(within(dialog).getByLabelText("Identificação do candidato"), {
+        fireEvent.change(within(dialog).getByLabelText("Nome do candidato"), {
             target: { value: "Candidato 050" },
         });
         fireEvent.change(within(dialog).getByLabelText("Idade"), {
@@ -268,42 +278,57 @@ describe("Tela de candidatos com filtro por estudo (RF08 - T12.3 / T12.4)", () =
             studyId: 10,
             name: "Candidato 050",
             age: 38,
+            email: "candidato050@exemplo.test",
+            phone: "(83) 99999-0050",
+            userId: 204,
+            status: "ACTIVE",
             eligibilityStatus: "PENDING",
+            consentStatus: "PENDING",
         };
 
-        const fetchMock = vi
-            .spyOn(globalThis, "fetch")
-            .mockResolvedValueOnce(resposta([estudoRecrutamento]))
-            .mockResolvedValueOnce(resposta([]))
-            .mockResolvedValueOnce(resposta([]))
-            .mockResolvedValueOnce(resposta(novoCandidato, 201));
-
+        const fetchMock = mockApiPorRota({
+            ...rotasDoEstudo([]),
+            "POST /api/studies/10/candidates": resposta(novoCandidato, 201),
+        });
         renderPage();
 
         await screen.findByText("Nenhum candidato encontrado");
         fireEvent.click(screen.getByRole("button", { name: "Novo candidato" }));
 
         const dialog = await screen.findByRole("dialog", { name: "Novo candidato" });
-        fireEvent.change(within(dialog).getByLabelText("Identificação do candidato"), {
+        fireEvent.change(within(dialog).getByLabelText("Nome do candidato"), {
             target: { value: "  Candidato 050  " },
         });
         fireEvent.change(within(dialog).getByLabelText("Idade"), {
             target: { value: "38" },
         });
+        fireEvent.change(within(dialog).getByLabelText("E-mail"), {
+            target: { value: "candidato050@exemplo.test" },
+        });
+        fireEvent.change(within(dialog).getByLabelText("Telefone"), {
+            target: { value: "(83) 99999-0050" },
+        });
         fireEvent.click(within(dialog).getByRole("button", { name: "Cadastrar candidato" }));
 
+        fireEvent.click(await screen.findByRole("button", { name: "Concluir cadastro" }));
         await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
 
-        const [url, options] = fetchMock.mock.calls[3];
+        const cadastro = fetchMock.mock.calls.find(([, options]) => options?.method === "POST");
+        expect(cadastro).toBeDefined();
+        const [url, options] = cadastro!;
         expect(url).toBe("/api/studies/10/candidates");
         expect(options?.method).toBe("POST");
         expect(JSON.parse(String(options?.body))).toEqual({
             name: "Candidato 050",
             age: 38,
+            email: "candidato050@exemplo.test",
+            phone: "(83) 99999-0050",
         });
 
-        expect(screen.getByText("Candidato cadastrado com sucesso.")).toBeInTheDocument();
-        expect(screen.getByText("Candidato 050")).toBeInTheDocument();
+        expect(
+            screen.getByText("Candidato cadastrado. Vinculado a conta existente.")
+        ).toBeInTheDocument();
+        expect(await screen.findByText("Candidato 050")).toBeInTheDocument();
         expect(screen.getByText("38 anos")).toBeInTheDocument();
         expect(screen.getByText("Exibindo 1 de 1 candidatos")).toBeInTheDocument();
     });
@@ -313,8 +338,8 @@ describe("Tela de candidatos com filtro por estudo (RF08 - T12.3 / T12.4)", () =
             ...rotasDoEstudo([candidatoPendente]),
             "POST /api/studies/10/candidates": resposta(
                 {
-                    code: "DUPLICATE_CANDIDATE",
-                    message: "Já existe um candidato com este nome neste estudo.",
+                    code: "CANDIDATE_ALREADY_IN_STUDY",
+                    message: "O candidato já está cadastrado no estudo.",
                 },
                 409
             ),
@@ -326,16 +351,22 @@ describe("Tela de candidatos com filtro por estudo (RF08 - T12.3 / T12.4)", () =
         fireEvent.click(screen.getByRole("button", { name: "Novo candidato" }));
 
         const dialog = await screen.findByRole("dialog", { name: "Novo candidato" });
-        fireEvent.change(within(dialog).getByLabelText("Identificação do candidato"), {
+        fireEvent.change(within(dialog).getByLabelText("Nome do candidato"), {
             target: { value: "Candidato 014" },
         });
         fireEvent.change(within(dialog).getByLabelText("Idade"), {
             target: { value: "42" },
         });
+        fireEvent.change(within(dialog).getByLabelText("E-mail"), {
+            target: { value: candidatoPendente.email },
+        });
+        fireEvent.change(within(dialog).getByLabelText("Telefone"), {
+            target: { value: candidatoPendente.phone },
+        });
         fireEvent.click(within(dialog).getByRole("button", { name: "Cadastrar candidato" }));
 
         expect(await within(dialog).findByRole("alert")).toHaveTextContent(
-            "Já existe um candidato com este nome neste estudo."
+            "O candidato já está cadastrado no estudo."
         );
         expect(screen.getByRole("dialog", { name: "Novo candidato" })).toBeInTheDocument();
     });
@@ -411,7 +442,24 @@ describe("Tela de candidatos com filtro por estudo (RF08 - T12.3 / T12.4)", () =
 describe("Consentimento na lista e inclusão de participante (RF10 e RF11)", () => {
     it("usa a decisão da API sem registro local e permite incluir o participante", async () => {
         const fetchMock = mockApiPorRota({
-            ...rotasDoEstudo([candidatoElegivel], "GRANTED"),
+            ...rotasDoEstudo([candidatoAceitou]),
+            "GET /api/studies/10/candidates": [
+                resposta([candidatoAceitou]),
+                resposta([{ ...candidatoAceitou, status: "INCLUDED" }]),
+            ],
+            "GET /api/studies/10/participants": [
+                resposta([]),
+                resposta([
+                    {
+                        id: 1,
+                        studyId: 10,
+                        candidateId: 102,
+                        candidateName: "Candidato 021",
+                        includedAt: "2026-11-09T12:00:00Z",
+                        status: "ACTIVE",
+                    },
+                ]),
+            ],
             "POST /api/studies/10/candidates/102/inclusion": resposta(
                 {
                     id: 1,
@@ -419,6 +467,7 @@ describe("Consentimento na lista e inclusão de participante (RF10 e RF11)", () 
                     candidateId: 102,
                     candidateName: "Candidato 021",
                     includedAt: "2026-11-09T12:00:00Z",
+                    status: "ACTIVE",
                 },
                 201
             ),
@@ -426,9 +475,9 @@ describe("Consentimento na lista e inclusão de participante (RF10 e RF11)", () 
 
         renderPage();
 
-        expect(await screen.findByText("Aceito")).toBeInTheDocument();
+        expect(await screen.findByText("Aceitou")).toBeInTheDocument();
         const incluir = screen.getByRole("button", { name: "Incluir participante: Candidato 021" });
-        expect(incluir).toBeEnabled();
+        await waitFor(() => expect(incluir).toBeEnabled());
 
         fireEvent.click(incluir);
         const dialog = await screen.findByRole("dialog", {
@@ -440,10 +489,14 @@ describe("Consentimento na lista e inclusão de participante (RF10 e RF11)", () 
         expect(
             await screen.findByText("Participante incluído no estudo com sucesso.")
         ).toBeInTheDocument();
-        expect(screen.getByLabelText("Paciente Incluído: Candidato 021")).toBeInTheDocument();
         expect(
-            screen.getByRole("status", { name: "Indicador de vagas do estudo" })
-        ).toHaveTextContent("1 de 50");
+            await within(await screen.findByLabelText("Lista de candidatos")).findByText("Incluído")
+        ).toBeInTheDocument();
+        await waitFor(() =>
+            expect(
+                screen.getByRole("status", { name: "Indicador de vagas do estudo" })
+            ).toHaveTextContent("1 de 50")
+        );
         expect(
             fetchMock.mock.calls.some(
                 ([url, init]) =>
@@ -457,45 +510,45 @@ describe("Consentimento na lista e inclusão de participante (RF10 e RF11)", () 
             "clinicalstudypb.consentimentos",
             JSON.stringify({ 102: { status: "GRANTED", termo: "TCLE-ANTIGO" } })
         );
-        mockApiPorRota(rotasDoEstudo([candidatoElegivel], "PENDING"));
+        mockApiPorRota(rotasDoEstudo([candidatoElegivel]));
 
         renderPage();
 
-        expect(await screen.findByText("Não registrado")).toBeInTheDocument();
+        expect(await screen.findByText("Aguardando decisão")).toBeInTheDocument();
         expect(
-            screen.getByRole("button", { name: "Incluir participante: Candidato 021" })
-        ).toBeDisabled();
+            screen.queryByRole("button", { name: "Incluir participante: Candidato 021" })
+        ).not.toBeInTheDocument();
     });
 
-    it("avisa quando o consentimento não pôde ser consultado e permite consultar de novo", async () => {
+    it("avisa quando a situação não pôde ser consultada e permite consultar de novo", async () => {
         mockApiPorRota({
-            ...rotasDoEstudo([candidatoElegivel]),
-            "GET /api/studies/10/candidates/102/consent": [
+            ...rotasDoEstudo([candidatoAceitou]),
+            "GET /api/studies/10/candidates": [
                 resposta({ message: "Falha interna" }, 500),
-                consentimento(10, 102, "GRANTED"),
+                resposta([candidatoAceitou]),
             ],
         });
 
         renderPage();
 
+        expect(await screen.findByRole("alert")).toHaveTextContent(
+            "Não foi possível carregar os candidatos."
+        );
         expect(
-            await screen.findByText(
-                /Não foi possível consultar o consentimento de alguns candidatos/
-            )
-        ).toBeInTheDocument();
-        expect(
-            screen.getByRole("button", { name: "Incluir participante: Candidato 021" })
-        ).toBeDisabled();
-
-        fireEvent.click(screen.getByRole("button", { name: "Consultar novamente" }));
-
-        expect(await screen.findByText("Aceito")).toBeInTheDocument();
-        expect(
-            screen.queryByText(/Não foi possível consultar o consentimento de alguns candidatos/)
+            screen.queryByRole("button", { name: "Incluir participante: Candidato 021" })
         ).not.toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole("button", { name: "Tentar novamente" }));
+
+        expect(await screen.findByText("Aceitou")).toBeInTheDocument();
         expect(
-            screen.getByRole("button", { name: "Incluir participante: Candidato 021" })
-        ).toBeEnabled();
+            screen.queryByText(/Não foi possível carregar os candidatos/)
+        ).not.toBeInTheDocument();
+        await waitFor(() =>
+            expect(
+                screen.getByRole("button", { name: "Incluir participante: Candidato 021" })
+            ).toBeEnabled()
+        );
     });
 
     it("mantém o botão de inclusão desabilitado quando o estudo já atingiu o limite de vagas", async () => {
@@ -505,7 +558,7 @@ describe("Consentimento na lista e inclusão de participante (RF10 e RF11)", () 
         };
 
         mockApiPorRota({
-            ...rotasDoEstudo([candidatoElegivel], "GRANTED"),
+            ...rotasDoEstudo([candidatoAceitou]),
             "GET /api/studies": resposta([estudoUmaVaga]),
             "GET /api/studies/10/participants": resposta([
                 {
@@ -514,13 +567,14 @@ describe("Consentimento na lista e inclusão de participante (RF10 e RF11)", () 
                     candidateId: 100,
                     candidateName: "Candidato 001",
                     includedAt: "2026-11-09T10:00:00Z",
+                    status: "ACTIVE",
                 },
             ]),
         });
 
         renderPage();
 
-        expect(await screen.findByText("Aceito")).toBeInTheDocument();
+        expect(await screen.findByText("Aceitou")).toBeInTheDocument();
 
         const indicadorVagas = screen.getByRole("status", {
             name: "Indicador de vagas do estudo",
@@ -541,7 +595,7 @@ describe("Consentimento na lista e inclusão de participante (RF10 e RF11)", () 
 
     it("exibe o motivo específico retornado pela API (HTTP 409) quando a última vaga esgota antes da resposta", async () => {
         mockApiPorRota({
-            ...rotasDoEstudo([candidatoElegivel], "GRANTED"),
+            ...rotasDoEstudo([candidatoAceitou]),
             "POST /api/studies/10/candidates/102/inclusion": resposta(
                 {
                     code: "INCLUSION_CONFLICT",
@@ -553,10 +607,10 @@ describe("Consentimento na lista e inclusão de participante (RF10 e RF11)", () 
 
         renderPage();
 
-        expect(await screen.findByText("Aceito")).toBeInTheDocument();
-        fireEvent.click(
-            screen.getByRole("button", { name: "Incluir participante: Candidato 021" })
-        );
+        expect(await screen.findByText("Aceitou")).toBeInTheDocument();
+        const incluir = screen.getByRole("button", { name: "Incluir participante: Candidato 021" });
+        await waitFor(() => expect(incluir).toBeEnabled());
+        fireEvent.click(incluir);
 
         const dialog = await screen.findByRole("dialog", {
             name: "Confirmar inclusão de participante",
@@ -577,11 +631,25 @@ describe("Consentimento na lista e inclusão de participante (RF10 e RF11)", () 
             concluirInclusao = resolve;
         });
 
-        const rotasBase = rotasDoEstudo([candidatoElegivel], "GRANTED");
+        const rotasBase = rotasDoEstudo([candidatoAceitou]);
         const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
             const rota = `${(init?.method ?? "GET").toUpperCase()} ${String(input)}`;
             if (rota === "POST /api/studies/10/candidates/102/inclusion") {
-                return pendenteInclusao;
+                const resultado = await pendenteInclusao;
+                rotasBase["GET /api/studies/10/candidates"] = resposta([
+                    { ...candidatoAceitou, status: "INCLUDED" },
+                ]);
+                rotasBase["GET /api/studies/10/participants"] = resposta([
+                    {
+                        id: 502,
+                        studyId: 10,
+                        candidateId: 102,
+                        candidateName: "Candidato 021",
+                        includedAt: "2026-11-09T17:00:00Z",
+                        status: "ACTIVE",
+                    },
+                ]);
+                return resultado;
             }
             const respostaRota = (rotasBase as Record<string, Response | undefined>)[rota];
             if (!respostaRota) {
@@ -592,10 +660,10 @@ describe("Consentimento na lista e inclusão de participante (RF10 e RF11)", () 
 
         renderPage();
 
-        expect(await screen.findByText("Aceito")).toBeInTheDocument();
-        fireEvent.click(
-            screen.getByRole("button", { name: "Incluir participante: Candidato 021" })
-        );
+        expect(await screen.findByText("Aceitou")).toBeInTheDocument();
+        const incluir = screen.getByRole("button", { name: "Incluir participante: Candidato 021" });
+        await waitFor(() => expect(incluir).toBeEnabled());
+        fireEvent.click(incluir);
 
         const dialog = await screen.findByRole("dialog", {
             name: "Confirmar inclusão de participante",
@@ -621,6 +689,7 @@ describe("Consentimento na lista e inclusão de participante (RF10 e RF11)", () 
                         candidateId: 102,
                         candidateName: "Candidato 021",
                         includedAt: "2026-11-09T17:00:00Z",
+                        status: "ACTIVE",
                     },
                     201
                 )
@@ -629,4 +698,420 @@ describe("Consentimento na lista e inclusão de participante (RF10 e RF11)", () 
 
         await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     });
+});
+
+it("T24.1: seleciona o estudo da URL mesmo quando não é o primeiro da lista", async () => {
+    const fetchMock = mockApiPorRota({
+        ...rotasDoEstudo([]),
+        "GET /api/studies": resposta([estudoPlanejamento, estudoRecrutamento]),
+    });
+    renderPage("COORDINATOR", true, "/recrutamento?studyId=10");
+    await screen.findByText("Nenhum candidato encontrado");
+    expect(screen.getByLabelText("Estudo clínico")).toHaveValue("10");
+    expect(fetchMock.mock.calls.some(([url]) => String(url) === "/api/studies/10/candidates")).toBe(
+        true
+    );
+    expect(fetchMock.mock.calls.some(([url]) => String(url).startsWith("/api/studies/20/"))).toBe(
+        false
+    );
+});
+
+it.each(["999", "abc", "0", "1e1"])(
+    "T24.1: não consulta outro estudo silenciosamente para studyId=%s",
+    async (id) => {
+        const fetchMock = mockApiPorRota(rotasDoEstudo([]));
+        renderPage("COORDINATOR", true, `/recrutamento?studyId=${id}`);
+        expect(await screen.findByRole("alert")).toHaveTextContent(
+            "O estudo solicitado não está disponível."
+        );
+        expect(screen.getByLabelText("Estudo clínico")).toHaveValue("");
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+        fireEvent.change(screen.getByLabelText("Estudo clínico"), { target: { value: "10" } });
+        await screen.findByText("Nenhum candidato encontrado");
+        expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    }
+);
+
+it("T24.3: preserva o cancelamento e a consulta de cancelados na lista de cards", async () => {
+    const cancelado: CandidatoApi = {
+        ...candidatoPendente,
+        status: "CANCELLED",
+        cancellation: {
+            reason: "E-mail incorreto",
+            cancelledAt: "2026-11-20T12:00:00Z",
+            cancelledByUserId: 9,
+        },
+    };
+    const fetchMock = mockApiPorRota({
+        ...rotasDoEstudo([candidatoPendente]),
+        "GET /api/studies/10/candidates": [resposta([candidatoPendente]), resposta([])],
+        "POST /api/studies/10/candidates/101/cancellation": resposta(cancelado),
+        "GET /api/studies/10/candidates?includeCancelled=true": resposta([cancelado]),
+    });
+    renderPage();
+    fireEvent.click(
+        await screen.findByRole("button", { name: "Cancelar candidatura: Candidato 014" })
+    );
+    const modal = screen.getByRole("dialog", { name: "Cancelar candidatura" });
+    fireEvent.change(within(modal).getByRole("textbox", { name: /Motivo do cancelamento/ }), {
+        target: { value: "  E-mail incorreto  " },
+    });
+    fireEvent.click(within(modal).getByRole("button", { name: "Confirmar cancelamento" }));
+    expect(await screen.findByText("Nenhum candidato encontrado")).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    fireEvent.click(screen.getByRole("checkbox", { name: "Exibir candidaturas canceladas" }));
+    const lista = await screen.findByRole("list", { name: "Lista de candidatos" });
+    expect(within(lista).getByText("Cancelado")).toBeInTheDocument();
+    expect(within(lista).getByText("Motivo: E-mail incorreto")).toBeInTheDocument();
+    expect(within(lista).queryByRole("button")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /consentimento/i })).not.toBeInTheDocument();
+    const envio = fetchMock.mock.calls.find(([, options]) => options?.method === "POST");
+    expect(envio?.[0]).toBe("/api/studies/10/candidates/101/cancellation");
+    expect(JSON.parse(String(envio?.[1]?.body))).toEqual({ reason: "E-mail incorreto" });
+    expect(fetchMock.mock.calls.some(([url]) => String(url).includes("/consent"))).toBe(false);
+});
+
+/** Regressões do convite, cancelamento e filtro acrescentados na Sprint 3. @author Lívia */
+describe("RF08 — andamento e cancelamento (T17.8)", () => {
+    it("RF08-P05: cancelamento mantém filtro ativo e mostra o histórico retornado pela API", async () => {
+        const cancelado: CandidatoApi = {
+            ...candidatoPendente,
+            status: "CANCELLED",
+            cancellation: {
+                reason: "E-mail incorreto",
+                cancelledAt: "2026-11-21T12:00:00Z",
+                cancelledByUserId: 9,
+            },
+        };
+        const http = mockApiPorRota({
+            ...rotasDoEstudo([candidatoPendente]),
+            "GET /api/studies/10/candidates?includeCancelled=true": [
+                resposta([candidatoPendente]),
+                resposta([cancelado]),
+            ],
+            "POST /api/studies/10/candidates/101/cancellation": resposta(cancelado),
+        });
+        renderPage();
+        await screen.findByRole("list", { name: "Lista de candidatos" });
+        fireEvent.click(screen.getByRole("checkbox", { name: "Exibir candidaturas canceladas" }));
+        const lista = await screen.findByRole("list", { name: "Lista de candidatos" });
+        fireEvent.click(
+            await within(lista).findByRole("button", {
+                name: "Cancelar candidatura: Candidato 014",
+            })
+        );
+        const dialog = await screen.findByRole("dialog");
+        fireEvent.change(within(dialog).getByLabelText(/Motivo do cancelamento/), {
+            target: { value: "E-mail incorreto" },
+        });
+        fireEvent.click(within(dialog).getByRole("button", { name: "Confirmar cancelamento" }));
+        const atualizada = await screen.findByRole("list", { name: "Lista de candidatos" });
+        expect(await within(atualizada).findByText("Cancelado")).toBeInTheDocument();
+        expect(within(atualizada).getByText("Motivo: E-mail incorreto")).toBeInTheDocument();
+        expect(
+            screen.getByRole("checkbox", { name: "Exibir candidaturas canceladas" })
+        ).toBeChecked();
+        expect(
+            http.mock.calls.filter(
+                ([url]) => url === "/api/studies/10/candidates?includeCancelled=true"
+            )
+        ).toHaveLength(2);
+    });
+
+    it("RF08-P01: concluir convite remove o código da tela e não o grava em nenhum storage", async () => {
+        mockApiPorRota({
+            ...rotasDoEstudo([]),
+            "POST /api/studies/10/candidates": resposta(cadastroConvidado, 201),
+        });
+        renderPage();
+        await screen.findByText("Nenhum candidato encontrado");
+        fireEvent.click(screen.getByRole("button", { name: "Novo candidato" }));
+        const modal = await screen.findByRole("dialog", { name: "Novo candidato" });
+        for (const [label, value] of [
+            [/Nome do candidato/, "Pessoa fictícia"],
+            [/E-mail/, "pessoa@example.test"],
+            [/Telefone/, "83999990000"],
+            [/Idade/, "42"],
+        ] as const) {
+            fireEvent.change(within(modal).getByLabelText(label), { target: { value } });
+        }
+        fireEvent.click(within(modal).getByRole("button", { name: "Cadastrar candidato" }));
+        expect(await screen.findByLabelText("Código de ativação")).toHaveTextContent("DEMO-1234");
+        fireEvent.click(screen.getByRole("button", { name: "Concluir cadastro" }));
+        const lista = await screen.findByRole("list", { name: "Lista de candidatos" });
+        expect(await within(lista).findByText("Convidado")).toBeInTheDocument();
+        expect(screen.queryByText("DEMO-1234")).not.toBeInTheDocument();
+        for (const storage of [localStorage, sessionStorage]) {
+            for (let i = 0; i < storage.length; i++)
+                expect(storage.getItem(storage.key(i)!)).not.toContain("DEMO-1234");
+        }
+    });
+
+    it("RF08-P02: filtro de cancelados persiste ao atualizar e pode voltar à lista padrão", async () => {
+        const cancelado: CandidatoApi = {
+            ...candidatoPendente,
+            status: "CANCELLED",
+            cancellation: {
+                reason: "Cadastro corrigido",
+                cancelledAt: "2026-11-20T12:00:00Z",
+                cancelledByUserId: 9,
+            },
+        };
+        const http = mockApiPorRota({
+            ...rotasDoEstudo([]),
+            "GET /api/studies/10/candidates?includeCancelled=true": resposta([cancelado]),
+        });
+        renderPage();
+        expect(await screen.findByText("Nenhum candidato encontrado")).toBeInTheDocument();
+        const filtro = screen.getByRole("checkbox", { name: "Exibir candidaturas canceladas" });
+        expect(filtro).not.toBeChecked();
+        fireEvent.click(filtro);
+        expect(
+            await within(
+                await screen.findByRole("list", { name: "Lista de candidatos" })
+            ).findByText("Cancelado")
+        ).toBeInTheDocument();
+        fireEvent.click(screen.getByRole("button", { name: "Atualizar lista" }));
+        expect(
+            await within(
+                await screen.findByRole("list", { name: "Lista de candidatos" })
+            ).findByText("Motivo: Cadastro corrigido")
+        ).toBeInTheDocument();
+        expect(filtro).toBeChecked();
+        expect(
+            http.mock.calls.filter(
+                ([url]) => url === "/api/studies/10/candidates?includeCancelled=true"
+            )
+        ).toHaveLength(2);
+        fireEvent.click(filtro);
+        expect(await screen.findByText("Nenhum candidato encontrado")).toBeInTheDocument();
+        expect(filtro).not.toBeChecked();
+    });
+
+    it.each([
+        [
+            "CANDIDATE_ALREADY_INCLUDED",
+            "INCLUDED",
+            "RECRUITMENT",
+            "Candidato incluído por outra pessoa.",
+        ],
+        [
+            "CANDIDATE_ALREADY_CANCELLED",
+            "CANCELLED",
+            "RECRUITMENT",
+            "Candidatura já cancelada por outra pessoa.",
+        ],
+        ["STUDY_NOT_RECRUITING", "ACTIVE", "EXECUTION", "O recrutamento foi encerrado."],
+    ] as const)(
+        "RF08-P03: conflito %s consulta candidato e estudo e bloqueia novo cancelamento",
+        async (code, status, studyStatus, message) => {
+            const atual = { ...candidatoPendente, status };
+            const http = mockApiPorRota({
+                ...rotasDoEstudo([candidatoPendente]),
+                "GET /api/studies/10/candidates": [
+                    resposta([candidatoPendente]),
+                    resposta(status === "CANCELLED" ? [] : [atual]),
+                ],
+                "POST /api/studies/10/candidates/101/cancellation": resposta(
+                    { code, message },
+                    409
+                ),
+                "GET /api/studies/10/candidates/101": resposta(atual),
+                "GET /api/studies/10": resposta({ ...estudoRecrutamento, status: studyStatus }),
+            });
+            renderPage();
+            fireEvent.click(
+                await screen.findByRole("button", { name: "Cancelar candidatura: Candidato 014" })
+            );
+            const dialog = await screen.findByRole("dialog", { name: "Cancelar candidatura" });
+            fireEvent.change(within(dialog).getByLabelText(/Motivo do cancelamento/), {
+                target: { value: "E-mail incorreto" },
+            });
+            fireEvent.click(within(dialog).getByRole("button", { name: "Confirmar cancelamento" }));
+            expect(await within(dialog).findByRole("alert")).toHaveTextContent(message);
+            await waitFor(() =>
+                expect(
+                    within(dialog).getByRole("button", { name: "Confirmar cancelamento" })
+                ).toBeDisabled()
+            );
+            expect(
+                await within(dialog).findByText(/Dados atualizados. Situação da candidatura:/)
+            ).toBeInTheDocument();
+            expect(
+                http.mock.calls.filter(([url]) => url === "/api/studies/10/candidates/101")
+            ).toHaveLength(1);
+            expect(http.mock.calls.filter(([url]) => url === "/api/studies/10")).toHaveLength(1);
+            expect(http.mock.calls.filter(([, init]) => init?.method === "POST")).toHaveLength(1);
+        }
+    );
+
+    it("RF09-P04: avaliação elegível recarrega a candidatura e não antecipa o aceite", async () => {
+        const criterios = [
+            { id: 1, studyId: 10, type: "INCLUSION", description: "Inclusão fictícia" },
+        ];
+        const avaliacao = { studyId: 10, candidateId: 101, status: "PENDING", answers: [] };
+        const http = mockApiPorRota({
+            ...rotasDoEstudo([candidatoPendente]),
+            "GET /api/studies/10/candidates": [
+                resposta([candidatoPendente]),
+                resposta([
+                    {
+                        ...candidatoPendente,
+                        status: "CONSENT_PENDING",
+                        eligibilityStatus: "ELIGIBLE",
+                    },
+                ]),
+            ],
+            "GET /api/studies/10/criteria": resposta(criterios),
+            "GET /api/studies/10/candidates/101/eligibility": resposta(avaliacao),
+            "PUT /api/studies/10/candidates/101/eligibility": resposta({
+                ...avaliacao,
+                status: "ELIGIBLE",
+                answers: [{ criterionId: 1, matches: true }],
+            }),
+        });
+        renderPage();
+        fireEvent.click(
+            await screen.findByRole("button", { name: "Avaliar elegibilidade: Candidato 014" })
+        );
+        fireEvent.change(await screen.findByLabelText("Inclusão fictícia"), {
+            target: { value: "true" },
+        });
+        fireEvent.click(screen.getByRole("button", { name: "Salvar avaliação" }));
+        expect(
+            await screen.findByText("Avaliação de elegibilidade registrada com sucesso.")
+        ).toBeInTheDocument();
+        await waitFor(() =>
+            expect(
+                http.mock.calls.filter(([url]) => url === "/api/studies/10/candidates")
+            ).toHaveLength(2)
+        );
+        fireEvent.click(screen.getByRole("button", { name: "Voltar para candidatos" }));
+        const lista = await screen.findByRole("list", { name: "Lista de candidatos" });
+        expect(within(lista).getByText("Aguardando decisão")).toBeInTheDocument();
+        expect(within(lista).getByText("Elegível")).toBeInTheDocument();
+        expect(
+            within(lista).queryByRole("button", { name: /^Incluir participante:/ })
+        ).not.toBeInTheDocument();
+        expect(http.mock.calls.some(([url]) => String(url).includes("/consent"))).toBe(false);
+    });
+});
+
+const candidatoIncluidoRetirada: CandidatoApi = {
+    ...candidatoAceitou,
+    status: "INCLUDED",
+};
+
+it("T22.3: registra retirada, oculta Agendar e mantém histórico e vaga ocupada", async () => {
+    const participante = {
+        id: 501,
+        studyId: 10,
+        candidateId: candidatoIncluidoRetirada.id,
+        candidateName: candidatoIncluidoRetirada.name,
+        includedAt: "2026-11-09T12:00:00Z",
+        status: "ACTIVE",
+    };
+    const retirado = {
+        ...participante,
+        status: "WITHDRAWN",
+        withdrawal: {
+            reason: "Desistência",
+            withdrawnAt: "2026-11-19T12:00:00Z",
+            withdrawnByUserId: 9,
+            cancelledVisitCount: 1,
+        },
+    };
+    const fetchMock = mockApiPorRota({
+        ...rotasDoEstudo([candidatoIncluidoRetirada]),
+        "GET /api/studies/10/participants": resposta([participante]),
+        "POST /api/studies/10/participants/501/withdrawal": resposta(retirado),
+    });
+    renderPage();
+    expect(
+        await screen.findByRole("button", {
+            name: `Agendar visita: ${candidatoIncluidoRetirada.name}`,
+        })
+    ).toBeInTheDocument();
+    expect(
+        screen.getByRole("button", { name: `Ver visitas: ${candidatoIncluidoRetirada.name}` })
+    ).toBeInTheDocument();
+    fireEvent.click(
+        await screen.findByRole("button", {
+            name: `Registrar retirada: ${candidatoIncluidoRetirada.name}`,
+        })
+    );
+    fireEvent.change(screen.getByRole("textbox", { name: "Motivo da retirada" }), {
+        target: { value: "  Desistência  " },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar retirada" }));
+    expect(await screen.findByText("Retirado")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Registrar retirada:/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Agendar visita:/ })).not.toBeInTheDocument();
+    expect(
+        screen.getByRole("button", { name: `Ver visitas: ${candidatoIncluidoRetirada.name}` })
+    ).toBeInTheDocument();
+    expect(
+        screen.queryByRole("button", { name: /^Incluir participante:/ })
+    ).not.toBeInTheDocument();
+    const indicador = screen.getByRole("status", { name: "Indicador de vagas do estudo" });
+    expect(indicador).toHaveTextContent("1 de 50");
+    expect(indicador).toHaveTextContent("49 vagas");
+    const lista = screen.getByRole("list", { name: "Lista de participantes incluídos" });
+    expect(within(lista).getByText(candidatoIncluidoRetirada.name)).toBeInTheDocument();
+    expect(
+        fetchMock.mock.calls.filter(
+            ([input, options]) =>
+                String(input) === "/api/studies/10/participants" && !options?.method
+        )
+    ).toHaveLength(1);
+    const envio = fetchMock.mock.calls.find(([_input, options]) => options?.method === "POST");
+    expect(envio?.[0]).toBe("/api/studies/10/participants/501/withdrawal");
+    expect(JSON.parse(String(envio?.[1]?.body))).toEqual({ reason: "Desistência" });
+});
+
+it("T22.3: mantém o participante ativo e mostra o erro da API no modal", async () => {
+    const participante = {
+        id: 501,
+        studyId: 10,
+        candidateId: candidatoIncluidoRetirada.id,
+        candidateName: candidatoIncluidoRetirada.name,
+        includedAt: "2026-11-09T12:00:00Z",
+        status: "ACTIVE",
+    };
+    mockApiPorRota({
+        ...rotasDoEstudo([candidatoIncluidoRetirada]),
+        "GET /api/studies/10/participants": resposta([participante]),
+        "POST /api/studies/10/participants/501/withdrawal": resposta(
+            {
+                detail: "O estudo está encerrado ou cancelado e não aceita retiradas.",
+                code: "STUDY_READ_ONLY",
+            },
+            409
+        ),
+    });
+    renderPage();
+    fireEvent.click(
+        await screen.findByRole("button", {
+            name: `Registrar retirada: ${candidatoIncluidoRetirada.name}`,
+        })
+    );
+    fireEvent.change(screen.getByRole("textbox", { name: "Motivo da retirada" }), {
+        target: { value: "Desistência" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar retirada" }));
+    const modal = screen.getByRole("dialog", { name: "Registrar retirada" });
+    expect(await within(modal).findByRole("alert")).toHaveTextContent(
+        "O estudo está encerrado ou cancelado e não aceita retiradas."
+    );
+    fireEvent.click(within(modal).getByRole("button", { name: "Voltar" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(
+        screen.getByRole("button", {
+            name: `Registrar retirada: ${candidatoIncluidoRetirada.name}`,
+        })
+    ).toBeInTheDocument();
+    expect(screen.getByText("Ativo")).toBeInTheDocument();
+    expect(
+        screen.getByRole("button", { name: `Agendar visita: ${candidatoIncluidoRetirada.name}` })
+    ).toBeInTheDocument();
 });

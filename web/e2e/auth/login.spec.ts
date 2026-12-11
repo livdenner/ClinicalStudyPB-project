@@ -12,15 +12,17 @@ test.describe("login", () => {
     test("CA-02.2: senha errada mostra mensagem genérica e mantém na tela de login", async ({
         page,
     }) => {
-        await submitLogin(page, accounts.researcher, "senha-errada");
+        const response = await submitLogin(page, accounts.researcher, "senha-errada");
 
+        expect(response.status()).toBe(401);
         await expect(page.getByRole("alert")).toContainText("E-mail ou senha inválidos");
         await expect(page).toHaveURL(/\/login$/);
     });
 
     test("CA-02.2: e-mail inexistente mostra a mesma mensagem genérica", async ({ page }) => {
-        await submitLogin(page, "ninguem@clinicalstudypb.test", DEMO_PASSWORD);
+        const response = await submitLogin(page, "ninguem@clinicalstudypb.test", DEMO_PASSWORD);
 
+        expect(response.status()).toBe(401);
         await expect(page.getByRole("alert")).toContainText("E-mail ou senha inválidos");
         await expect(page).toHaveURL(/\/login$/);
     });

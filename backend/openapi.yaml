@@ -1,10 +1,18 @@
 openapi: 3.0.3
 info:
   title: ClinicalStudyPB API
-  version: 1.2.0
+  version: 1.11.0
   description: |
-    Contrato da Release 1 (RF01 a RF11). As rotas dos RF05 a RF11 são o alvo
-    acordado para a Sprint 2; sua presença aqui não indica implementação pronta.
+    Contrato da Release 1 (RF01 a RF11) e da Release 2 em andamento. As rotas
+    da Sprint 3 (identidade, ativação e decisão de consentimento do candidato;
+    agendamento e desfecho de visitas, RF12 e RF13; resultados, histórico e
+    retirada, RF14 a RF16; estudos e visitas do participante no app, RF17 e
+    RF18) e da Sprint 4 em andamento (confirmação de presença prevista e
+    reagendamento, RF19; solicitação de retirada voluntária, RF20; painel de
+    acompanhamento e relatório simplificado com exportação CSV, RF21 e RF22;
+    gestão de contas de pacientes/candidatos, Backlog 2.2 a 2.4) são o alvo
+    acordado; sua presença aqui não indica implementação pronta, e novas rotas
+    só aparecem no Swagger UI gerado pela aplicação depois de implementadas.
 
     Convenções acordadas:
     - Os nomes JSON usam camelCase; os nomes do banco permanecem em snake_case.
@@ -15,9 +23,36 @@ info:
     - Todas as rotas da API usam /api, inclusive autenticação em /api/auth.
     - Códigos de enumeração são estáveis em inglês; a interface traduz os rótulos.
     - RESEARCHER responsável define critérios e visitas previstas e altera o estado.
-    - COORDINATOR cadastra candidatos, avalia elegibilidade, registra o
-      consentimento simulado e inclui participantes.
+    - COORDINATOR cadastra candidatos, avalia elegibilidade e inclui participantes.
+      Desde a Sprint 3, a decisão de consentimento simulado (GRANTED/DECLINED) é
+      registrada só pelo próprio candidato autenticado (PARTICIPANT), no aplicativo.
+    - Sessão com mustChangePassword=true só acessa a troca de senha e o logout;
+      as demais rotas respondem 403 com code PASSWORD_CHANGE_REQUIRED.
     - Mudanças de estado registram ator, instante e origem/destino em histórico.
+    - COORDINATOR agenda visitas e registra o desfecho; RESEARCHER consulta.
+    - RESEARCHER responsável registra os resultados fictícios (RF14); COORDINATOR
+      registra a retirada (RF16); ambos consultam o histórico do participante (RF15).
+    - PARTICIPANT consulta só os próprios estudos e visitas em /api/me (RF17/RF18);
+      a conta vem do token, nunca de parâmetro, e os demais perfis recebem 403.
+    - No RF19, PARTICIPANT confirma presença prevista (intenção, sem marcar
+      DONE) ou solicita reagendamento de visita futura da própria participação
+      ativa; COORDINATOR decide o pedido (ACCEPTED cancela a visita atual e
+      cria uma nova SCHEDULED atomicamente, ou DECLINED com justificativa), e
+      RESEARCHER apenas consulta os pedidos.
+    - No RF20, PARTICIPANT solicita retirada voluntária de participação ACTIVE
+      em /api/me/studies/{participantId}/withdrawal-request (motivo opcional,
+      sem ação de recusa); COORDINATOR consulta os pedidos e efetiva a saída
+      reutilizando POST /api/studies/{studyId}/participants/{participantId}/withdrawal
+      (RF16), enquanto RESEARCHER apenas consulta.
+    - No RF21 (/api/monitoring/dashboard) e no RF22 (/api/studies/{studyId}/report
+      e report.csv), apenas RESEARCHER e COORDINATOR têm acesso (ADMINISTRATOR e
+      PARTICIPANT recebem 403); ambos compartilham exatamente a mesma definição
+      matemática de métricas e não expõem lista nominal de participantes.
+    - Contas PARTICIPANT são gerenciadas exclusivamente pelo COORDINATOR em
+      /api/patients (consulta, desativação segura sem exclusão física e
+      arquivamento de contas nunca ativadas expiradas), mantendo /api/users
+      restrito à equipe (ADMINISTRATOR, RESEARCHER e COORDINATOR).
+    - Erros de regra de negócio da Release 2 trazem `code` estável no ProblemDetail.
 servers:
   - url: /
     description: Caminhos completos da API com prefixo /api
@@ -31,12 +66,21 @@ tags:
   - name: Elegibilidade
   - name: Consentimento
   - name: Participantes
+  - name: Visitas agendadas
+  - name: Resultados
+  - name: Convites do participante
+  - name: Dados do participante
+  - name: Monitoramento
+  - name: Pacientes
 paths:
   /api/auth/login:
     post:
       tags: [Autenticação]
       summary: Autentica um usuário
-      description: Público. Retorna um JWT para uso nas operações protegidas.
+      description: |
+        Público. Retorna um JWT para uso nas operações protegidas. A conta de um
+        candidato ainda não ativado responde 401 como usuário inativo; o primeiro
+        acesso é feito em /api/auth/activation.
       security: []
       requestBody:
         required: true
@@ -76,11 +120,113 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
 
+  /api/auth/activation:
+    post:
+      tags: [Autenticação]
+      summary: Primeiro acesso do candidato com o código de ativação (T17.1)
+      description: |
+        Público. O candidato informa o e-mail cadastrado pelo coordenador e o
+        código de ativação de uso único (válido por 72 horas). Com dados
+        corretos, a conta PARTICIPANT é ativada e a resposta traz uma sessão
+        restrita com user.mustChangePassword=true: até definir a senha em
+        PUT /api/auth/password, só a troca de senha e o logout são aceitos.
+
+        O código só é consumido quando a senha é definida. Se o candidato sair
+        antes disso, pode repetir esta chamada com o mesmo código enquanto ele
+        estiver válido.
+
+        Regras e erros (sem revelar se a conta existe):
+        - 400 ACTIVATION_INVALID: e-mail e código não correspondem a uma
+          ativação pendente (inclui código já consumido, substituído, e-mail
+          inexistente ou conta desativada/arquivada em /api/patients).
+        - 410 ACTIVATION_EXPIRED: e-mail e código correspondem, mas o prazo de
+          72 horas passou. O candidato deve pedir um novo código ao coordenador.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActivationRequest'
+            example:
+              email: ana.souza@exemplo.test
+              activationCode: K7Q2-9MXA
+      responses:
+        '200':
+          description: Conta ativada; sessão restrita até a troca de senha
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '410':
+          description: Código de ativação expirado
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+
+  /api/auth/password:
+    put:
+      tags: [Autenticação]
+      summary: Define ou troca a senha do usuário autenticado (T17.1)
+      description: |
+        Requer autenticação, inclusive na sessão restrita da ativação. Com
+        mustChangePassword=true, currentPassword não é exigida (primeiro acesso);
+        caso contrário é obrigatória. Responde com um novo token sem a restrição;
+        o cliente deve descartar o token anterior.
+
+        Regras de senha: 8 a 72 caracteres, com ao menos uma letra e um número.
+
+        Regras e erros:
+        - 400 ACTIVATION_INVALID: no primeiro acesso, convite ausente,
+          invalidado (ex. candidatura cancelada) ou já consumido.
+        - 400 PASSWORD_POLICY: newPassword fora das regras de senha.
+        - 400 CURRENT_PASSWORD_INVALID: currentPassword ausente ou incorreta
+          quando exigida.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordChangeRequest'
+            example:
+              newPassword: NovaSenha2026
+      responses:
+        '200':
+          description: Senha definida; nova sessão sem restrição
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
   /api/users:
     get:
       tags: [Usuários]
-      summary: Lista usuários
-      description: Restrito ao perfil ADMINISTRATOR.
+      summary: Lista usuários da equipe
+      description: |
+        Restrito ao perfil ADMINISTRATOR. Lista só as contas da equipe
+        (ADMINISTRATOR, COORDINATOR e RESEARCHER). Contas PARTICIPANT não
+        aparecem aqui: nascem pelo cadastro de candidato e são gerenciadas
+        exclusivamente pelo COORDINATOR nas rotas /api/patients (Backlog 2.2 a 2.4).
+
+        Regras das rotas /api/users (Sprint 3):
+        - Contas PARTICIPANT não são criadas nem administradas aqui: perfil
+          PARTICIPANT no corpo responde 409 PARTICIPANT_ROLE_NOT_ALLOWED, e
+          /api/users/{userId} de uma conta PARTICIPANT responde 404.
+        - O administrador não desativa, não exclui e não troca o perfil da
+          própria conta: 409 SELF_ACCOUNT_CHANGE_NOT_ALLOWED. Nome e e-mail
+          da própria conta podem ser editados.
+        - O sistema nunca fica sem administrador ativo: a operação que deixaria
+          zero contas ADMINISTRATOR ativas responde 409 LAST_ACTIVE_ADMINISTRATOR,
+          inclusive em requisições concorrentes.
       security:
         - bearerAuth: []
       responses:
@@ -99,7 +245,10 @@ paths:
     post:
       tags: [Usuários]
       summary: Cadastra um usuário
-      description: Restrito ao perfil ADMINISTRATOR. A senha é armazenada como hash BCrypt e o usuário inicia ativo.
+      description: |
+        Restrito ao perfil ADMINISTRATOR. A senha é armazenada como hash BCrypt e
+        o usuário inicia ativo. role=PARTICIPANT responde 409
+        PARTICIPANT_ROLE_NOT_ALLOWED (ver regras em GET /api/users).
       security:
         - bearerAuth: []
       requestBody:
@@ -130,7 +279,7 @@ paths:
     get:
       tags: [Usuários]
       summary: Consulta um usuário
-      description: Restrito ao perfil ADMINISTRATOR.
+      description: Restrito ao perfil ADMINISTRATOR. Conta PARTICIPANT responde 404.
       security:
         - bearerAuth: []
       responses:
@@ -149,7 +298,12 @@ paths:
     put:
       tags: [Usuários]
       summary: Atualiza os dados de um usuário
-      description: Restrito ao perfil ADMINISTRATOR. O e-mail deve continuar único.
+      description: |
+        Restrito ao perfil ADMINISTRATOR. O e-mail deve continuar único. Conta
+        PARTICIPANT responde 404. Erros 409: PARTICIPANT_ROLE_NOT_ALLOWED
+        (role=PARTICIPANT), SELF_ACCOUNT_CHANGE_NOT_ALLOWED (troca do perfil
+        da própria conta) e LAST_ACTIVE_ADMINISTRATOR (tirar o perfil do último
+        administrador ativo).
       security:
         - bearerAuth: []
       requestBody:
@@ -178,7 +332,11 @@ paths:
     delete:
       tags: [Usuários]
       summary: Exclui um usuário
-      description: Restrito a ADMINISTRATOR; vínculo com estudo impede a exclusão.
+      description: |
+        Restrito a ADMINISTRATOR; vínculo com estudo impede a exclusão. Conta
+        PARTICIPANT responde 404. Erros 409 adicionais:
+        SELF_ACCOUNT_CHANGE_NOT_ALLOWED (própria conta) e
+        LAST_ACTIVE_ADMINISTRATOR (último administrador ativo).
       security:
         - bearerAuth: []
       responses:
@@ -199,7 +357,7 @@ paths:
     patch:
       tags: [Usuários]
       summary: Reativa um usuário
-      description: Restrito ao perfil ADMINISTRATOR.
+      description: Restrito ao perfil ADMINISTRATOR. Conta PARTICIPANT responde 404.
       security:
         - bearerAuth: []
       responses:
@@ -222,7 +380,10 @@ paths:
     patch:
       tags: [Usuários]
       summary: Desativa um usuário
-      description: Restrito ao perfil ADMINISTRATOR.
+      description: |
+        Restrito ao perfil ADMINISTRATOR. Conta PARTICIPANT responde 404. Erros
+        409: SELF_ACCOUNT_CHANGE_NOT_ALLOWED (própria conta) e
+        LAST_ACTIVE_ADMINISTRATOR (último administrador ativo).
       security:
         - bearerAuth: []
       responses:
@@ -238,6 +399,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
 
   /api/studies:
     get:
@@ -366,7 +529,30 @@ paths:
         de origem; cancelamento em EXECUTION e CLOSED são terminais.
         expectedStatus deve refletir o estado atual; divergência responde 409.
         Para iniciar RECRUITMENT: critérios de inclusão e exclusão e visita com
-        atividade. Para iniciar EXECUTION: ao menos um participante incluído.
+        atividade. Para iniciar EXECUTION: ao menos um participante ativo
+        incluído.
+
+        Visitas agendadas e retiradas voluntárias (Sprints 3 e 4):
+        - CLOSED exige que nenhuma visita do estudo esteja SCHEDULED; o
+          coordenador registra antes o desfecho de cada uma (DONE, ABSENT ou
+          CANCELLED). Caso contrário responde 409 STUDY_HAS_SCHEDULED_VISITS,
+          sem alterar o estudo nem as visitas. Ao concluir CLOSED, eventuais
+          solicitações de retirada voluntária PENDING (RF20) passam
+          automaticamente a CANCELLED com resolvedByUserId e resolvedAt do
+          encerramento.
+        - CANCELLED cancela, na mesma transação, todas as visitas SCHEDULED do
+          estudo: passam a CANCELLED com outcomeNote "Cancelamento do estudo",
+          outcomeByUserId do pesquisador que cancelou, outcomeAt igual ao
+          instante do cancelamento e version incrementada; além de marcar
+          eventuais solicitações de reagendamento PENDING (RF19) e de retirada
+          voluntária PENDING (RF20) como CANCELLED (nestas últimas gravando
+          resolvedByUserId e resolvedAt). Visitas DONE, ABSENT ou CANCELLED não
+          mudam. Desfazer o cancelamento (volta a PLANNING ou RECRUITMENT) não
+          reabre essas visitas nem as solicitações canceladas; é preciso agendar
+          de novo.
+        - A mudança de estado e o agendamento são serializados por estudo: um
+          agendamento concorrente com CLOSED ou CANCELLED é recusado ou entra
+          antes e é tratado pela regra acima.
       security:
         - bearerAuth: []
       requestBody:
@@ -520,7 +706,8 @@ paths:
       summary: Lista visitas previstas com suas atividades (RF06, T10.1)
       description: |
         RESEARCHER ou COORDINATOR. São definições do protocolo; não representam
-        visitas agendadas para um participante (RF12, fora desta release).
+        visitas agendadas para um participante. O agendamento por participante
+        (RF12) fica em /api/studies/{studyId}/participants/{participantId}/visits.
       security:
         - bearerAuth: []
       responses:
@@ -656,6 +843,8 @@ paths:
         RESEARCHER responsável em PLANNING ou RECRUITMENT. IDs das atividades
         existentes são preservados; atividades omitidas são excluídas.
         A ordem da lista define posições 1..N. Ao menos uma atividade permanece.
+        Omitir uma atividade que já tem resultado registrado (RF14) responde
+        409 ACTIVITY_HAS_RESULTS.
       security:
         - bearerAuth: []
       requestBody:
@@ -688,8 +877,8 @@ paths:
       summary: Exclui uma visita prevista e suas atividades
       description: |
         RESEARCHER responsável em PLANNING ou RECRUITMENT. Em RECRUITMENT,
-        a última visita não pode ser removida. Visitas com atendimentos
-        reais associados não podem ser excluídas.
+        a última visita não pode ser removida. Visitas previstas com visitas
+        agendadas associadas (em qualquer situação) não podem ser excluídas (409).
       security:
         - bearerAuth: []
       responses:
@@ -708,18 +897,15 @@ paths:
     parameters:
       - $ref: '#/components/parameters/StudyId'
       - $ref: '#/components/parameters/PlannedVisitId'
-      - name: activityId
-        in: path
-        required: true
-        schema:
-          type: integer
-          format: int64
+      - $ref: '#/components/parameters/ActivityId'
     delete:
       tags: [Visitas previstas]
       parameters:
         - $ref: '#/components/parameters/StudyVersion'
       summary: Exclui uma atividade da visita
-      description: RESEARCHER responsável; a última atividade recebe 409.
+      description: |
+        RESEARCHER responsável; a última atividade recebe 409. Atividade com
+        resultado registrado (RF14) responde 409 ACTIVITY_HAS_RESULTS.
       security:
         - bearerAuth: []
       responses:
@@ -744,9 +930,18 @@ paths:
         Leitura por COORDINATOR ou pelo RESEARCHER indicado como responsável do
         estudo. Um pesquisador não responsável recebe 403. A filtragem é feita
         pelo studyId da rota; não mistura candidatos de estudos diferentes.
-        Retorna [] quando o estudo não tem candidatos.
+        Candidaturas canceladas (status=CANCELLED) só aparecem com
+        includeCancelled=true. Retorna [] quando o estudo não tem candidatos.
       security:
         - bearerAuth: []
+      parameters:
+        - name: includeCancelled
+          in: query
+          required: false
+          description: Inclui as candidaturas canceladas na lista
+          schema:
+            type: boolean
+            default: false
       responses:
         '200':
           description: Candidatos do estudo
@@ -766,12 +961,33 @@ paths:
       tags: [Candidatos]
       summary: Cadastra um candidato no estudo (RF08, T12.1)
       description: |
-        Somente COORDINATOR. studyId vem da rota, não do JSON. name e age são
-        obrigatórios; age é inteiro entre 1 e 130 anos. O cadastro inicia com
-        eligibilityStatus=PENDING. A elegibilidade para participar depende dos
-        critérios de cada estudo, além da validade da idade no cadastro. O estudo
-        precisa estar em RECRUITMENT. No contrato atual, a duplicidade é definida
-        por nome sem diferença de maiúsculas/espaços e idade dentro do mesmo estudo.
+        Somente COORDINATOR. studyId vem da rota, não do JSON. name, age, email e
+        phone são obrigatórios; age é inteiro entre 1 e 130 anos. O cadastro
+        inicia com eligibilityStatus=PENDING. A elegibilidade para participar
+        depende dos critérios de cada estudo, além da validade da idade no
+        cadastro. O estudo precisa estar em RECRUITMENT.
+
+        O e-mail identifica a conta do candidato (sem diferença de maiúsculas):
+        - E-mail sem conta: cria uma conta PARTICIPANT inativa e um código de
+          ativação de uso único, válido por 72 horas. status=INVITED e a
+          resposta traz activation.activationCode.
+        - E-mail de conta PARTICIPANT ainda não ativada (convidada por outro
+          estudo): gera um novo código, e o anterior deixa de valer.
+          status=INVITED, com activation.activationCode.
+        - E-mail de conta PARTICIPANT ativa: apenas vincula, sem duplicar a conta
+          e sem código. status=ACTIVE.
+        A criação do candidato e da conta/código é atômica.
+
+        Regras e erros:
+        - 409 CANDIDATE_ALREADY_IN_STUDY: a mesma conta (e-mail) já tem uma
+          candidatura não cancelada neste estudo. Candidaturas CANCELLED não
+          contam, então a pessoa pode ser cadastrada de novo. Substitui o
+          critério da Release 1 (nome + idade).
+        - 409 EMAIL_BELONGS_TO_STAFF: o e-mail pertence a uma conta RESEARCHER,
+          COORDINATOR ou ADMINISTRATOR; nada é vinculado nem criado.
+        - 409 PARTICIPANT_ACCOUNT_DEACTIVATED: a conta PARTICIPANT do e-mail foi
+          desativada pelo administrador.
+        - 409 STUDY_NOT_RECRUITING: estudo fora de RECRUITMENT.
       security:
         - bearerAuth: []
       requestBody:
@@ -781,8 +997,10 @@ paths:
             schema:
               $ref: '#/components/schemas/CandidateCreateRequest'
             example:
-              name: Candidato 014
+              name: Ana Souza
               age: 42
+              email: ana.souza@exemplo.test
+              phone: '(83) 99999-0000'
       responses:
         '201':
           description: Candidato cadastrado
@@ -798,9 +1016,18 @@ paths:
               example:
                 id: 14
                 studyId: 2
-                name: Candidato 014
+                name: Ana Souza
                 age: 42
+                email: ana.souza@exemplo.test
+                phone: '(83) 99999-0000'
+                userId: 31
+                status: INVITED
                 eligibilityStatus: PENDING
+                consentStatus: PENDING
+                activation:
+                  expiresAt: '2026-11-15T14:30:00-03:00'
+                  expired: false
+                  activationCode: K7Q2-9MXA
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -839,6 +1066,105 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /api/studies/{studyId}/candidates/{candidateId}/cancellation:
+    parameters:
+      - $ref: '#/components/parameters/StudyId'
+      - $ref: '#/components/parameters/CandidateId'
+    post:
+      tags: [Candidatos]
+      summary: Cancela a candidatura antes da inclusão (T17.2)
+      description: |
+        Somente COORDINATOR. Para corrigir um cadastro errado (por exemplo,
+        e-mail digitado errado) ou registrar a desistência antes da inclusão.
+        Não apaga dados: a candidatura passa a status=CANCELLED, com motivo,
+        autor e instante, e as respostas de elegibilidade e a decisão de
+        consentimento já registradas são preservadas. Após a inclusão, a saída
+        do estudo é a retirada do participante (RF16).
+
+        Efeitos:
+        - A candidatura sai da lista padrão do estudo e dos convites do
+          candidato no app (/api/me/invitations).
+        - Avaliação de elegibilidade (PUT .../eligibility), decisão do candidato
+          (POST /api/me/invitations/{candidateId}/decision), inclusão e novo
+          código de ativação dessa candidatura passam a responder 409
+          CANDIDATE_CANCELLED. As consultas (GET) continuam disponíveis ao
+          coordenador, para preservar o histórico.
+        - Se a conta ainda não foi ativada e não tem outra candidatura não
+          cancelada, o código de ativação pendente deixa de valer. A conta
+          continua inativa, sem ser apagada.
+
+        Regras e erros:
+        - 409 CANDIDATE_ALREADY_INCLUDED: o candidato já é participante; use a
+          retirada (RF16).
+        - 409 CANDIDATE_ALREADY_CANCELLED: a candidatura já estava cancelada.
+        - 409 STUDY_NOT_RECRUITING: estudo fora de RECRUITMENT.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CandidateCancellationRequest'
+            example:
+              reason: E-mail cadastrado com erro de digitação
+      responses:
+        '200':
+          description: Candidatura cancelada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Candidate'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/studies/{studyId}/candidates/{candidateId}/activation-code:
+    parameters:
+      - $ref: '#/components/parameters/StudyId'
+      - $ref: '#/components/parameters/CandidateId'
+    post:
+      tags: [Candidatos]
+      summary: Gera um novo código de ativação para o candidato (T17.1)
+      description: |
+        Somente COORDINATOR. Para candidato com status=INVITED, com código
+        pendente ou vencido. Gera um código novo, válido por 72 horas, e o
+        anterior deixa de valer imediatamente. Como a conta é única por e-mail,
+        o novo código vale para todos os estudos em que a conta é candidata.
+
+        Regras e erros:
+        - 409 CANDIDATE_ALREADY_ACTIVE: a conta do candidato já foi ativada.
+        - 409 CANDIDATE_CANCELLED: a candidatura foi cancelada.
+        - 409 STUDY_NOT_RECRUITING: estudo fora de RECRUITMENT.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Novo código gerado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CandidateActivation'
+              example:
+                expiresAt: '2026-11-16T09:00:00-03:00'
+                expired: false
+                activationCode: R4WN-2T8C
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
   /api/studies/{studyId}/candidates/{candidateId}/eligibility:
     parameters:
       - $ref: '#/components/parameters/StudyId'
@@ -875,7 +1201,8 @@ paths:
         candidato é ELIGIBLE se todos os INCLUSION tiverem matches=true e todos
         os EXCLUSION tiverem matches=false; caso contrário é INELIGIBLE. Após
         inclusão do candidato, novas avaliações respondem 409. Avaliar estudo
-        sem critérios também responde 409.
+        sem critérios também responde 409. Candidatura cancelada responde 409
+        CANDIDATE_CANCELLED.
       security:
         - bearerAuth: []
       requestBody:
@@ -916,7 +1243,9 @@ paths:
       tags: [Consentimento]
       summary: Consulta o consentimento simulado (RF10, T14.1)
       description: |
-        Somente COORDINATOR. Antes do registro, retorna status PENDING sem recordedAt.
+        Somente COORDINATOR, apenas leitura. Mostra a decisão registrada pelo
+        próprio candidato no aplicativo (POST /api/me/invitations/{candidateId}/decision).
+        Antes da decisão, retorna status PENDING sem recordedAt.
         Não representa assinatura ou documento de consentimento real.
       security:
         - bearerAuth: []
@@ -935,39 +1264,21 @@ paths:
           $ref: '#/components/responses/NotFound'
     put:
       tags: [Consentimento]
-      summary: Registra a decisão simulada do candidato (RF10, T14.1)
+      deprecated: true
+      summary: Descontinuada — o coordenador não registra mais o consentimento (T17.1)
       description: |
-        Somente COORDINATOR. GRANTED ou DECLINED substitui a decisão anterior
-        durante RECRUITMENT, enquanto o candidato não foi incluído. A decisão
-        é registrada pelo backend com horário; após inclusão não pode ser
-        alterada (409). PENDING não é aceito no corpo da requisição.
+        Descontinuada na Sprint 3 por decisão da professora: a decisão de
+        consentimento passou ao candidato autenticado, em
+        POST /api/me/invitations/{candidateId}/decision. Esta rota responde 403
+        com code CONSENT_DECIDED_BY_CANDIDATE para qualquer perfil e não altera
+        nenhum dado.
       security:
         - bearerAuth: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/SimulatedConsentWriteRequest'
-            example:
-              status: GRANTED
       responses:
-        '200':
-          description: Consentimento simulado atualizado
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/SimulatedConsent'
-        '400':
-          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '409':
-          $ref: '#/components/responses/Conflict'
 
   /api/studies/{studyId}/candidates/{candidateId}/inclusion:
     parameters:
@@ -980,9 +1291,11 @@ paths:
         Somente COORDINATOR. Exige estudo em RECRUITMENT, candidato do estudo
         com eligibilityStatus=ELIGIBLE e consentimento simulado GRANTED. O
         candidato só pode ser incluído uma vez no estudo. A inclusão verifica
-        participantLimit de forma atômica: duas requisições pela última vaga
+        participantLimit de forma atômica (participantes retirados continuam
+        ocupando a vaga, por decisão da PO): duas requisições pela última vaga
         não podem criar dois participantes. Condição não atendida retorna 409
-        sem gravação parcial.
+        sem gravação parcial. Candidatura cancelada responde 409
+        CANDIDATE_CANCELLED.
       security:
         - bearerAuth: []
       responses:
@@ -1012,7 +1325,9 @@ paths:
     get:
       tags: [Participantes]
       summary: Lista participantes incluídos no estudo (RF11, T15.1)
-      description: RESEARCHER ou COORDINATOR. Retorna [] quando não há participantes.
+      description: |
+        RESEARCHER ou COORDINATOR. Inclui participantes retirados, identificados
+        por status=WITHDRAWN. Retorna [] quando não há participantes.
       security:
         - bearerAuth: []
       responses:
@@ -1054,6 +1369,1810 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+
+  /api/studies/{studyId}/participants/{participantId}/history:
+    parameters:
+      - $ref: '#/components/parameters/StudyId'
+      - $ref: '#/components/parameters/ParticipantId'
+    get:
+      tags: [Participantes]
+      summary: Consulta o histórico do participante (RF15, T20.1, T21.1)
+      description: |
+        Somente leitura. RESEARCHER ou COORDINATOR; outros perfis recebem 403.
+        Participante de outro estudo, ou inexistente, responde 404.
+
+        Reúne em uma consulta a situação do participante (ativo ou retirado), a
+        inclusão, a retirada (quando houver) e as visitas agendadas em ordem
+        cronológica de scheduledAt (empate pelo id da visita), cada uma com o
+        desfecho e os resultados por atividade na ordem do protocolo. Visitas
+        canceladas pela retirada aparecem como CANCELLED. Participante sem
+        visitas retorna visits=[], e visita sem resultado traz results=[]; nenhum
+        dos dois é erro. Sem paginação: a lista é limitada às visitas do
+        protocolo agendadas para o participante. Os dados vêm dos registros de
+        inclusão, retirada, agendamento, desfecho e resultado, sem cópia.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Histórico do participante
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ParticipantHistory'
+              example:
+                participant:
+                  id: 12
+                  studyId: 3
+                  candidateId: 41
+                  candidateName: Ana Souza
+                  includedAt: '2026-11-10T13:00:00Z'
+                  status: WITHDRAWN
+                  withdrawal:
+                    reason: Mudou de cidade
+                    withdrawnAt: '2026-12-01T12:00:00Z'
+                    withdrawnByUserId: 2
+                    cancelledVisitCount: 1
+                visits:
+                  - id: 101
+                    studyId: 3
+                    participantId: 12
+                    participantName: Ana Souza
+                    plannedVisitId: 7
+                    plannedVisitName: Avaliação inicial
+                    scheduledAt: '2026-11-20T12:00:00Z'
+                    status: DONE
+                    createdByUserId: 2
+                    createdAt: '2026-11-11T12:00:00Z'
+                    outcomeByUserId: 2
+                    outcomeAt: '2026-11-20T13:00:00Z'
+                    version: 1
+                    results:
+                      - visitId: 101
+                        activityId: 15
+                        activityName: Aferição de pressão arterial
+                        value: 120x80 mmHg
+                        note: Medida após 5 minutos em repouso
+                        recordedByUserId: 1
+                        recordedAt: '2026-11-20T14:00:00Z'
+                  - id: 102
+                    studyId: 3
+                    participantId: 12
+                    participantName: Ana Souza
+                    plannedVisitId: 8
+                    plannedVisitName: Retorno
+                    scheduledAt: '2026-12-15T12:00:00Z'
+                    status: CANCELLED
+                    createdByUserId: 2
+                    createdAt: '2026-11-21T12:00:00Z'
+                    outcomeByUserId: 2
+                    outcomeAt: '2026-12-01T12:00:00Z'
+                    outcomeNote: Retirada do participante
+                    version: 1
+                    results: []
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/studies/{studyId}/participants/{participantId}/withdrawal:
+    parameters:
+      - $ref: '#/components/parameters/StudyId'
+      - $ref: '#/components/parameters/ParticipantId'
+    post:
+      tags: [Participantes]
+      summary: Registra a retirada do participante (RF16, T20.1)
+      description: |
+        Somente COORDINATOR. Motivo obrigatório; data e autor são gravados pelo
+        backend. Em uma única operação atômica:
+        - o participante passa a status=WITHDRAWN;
+        - as visitas SCHEDULED com scheduledAt posterior ao instante da retirada
+          passam a CANCELLED, com outcomeNote "Retirada do participante", o
+          mesmo autor e instante, e version incrementada (um desfecho enviado
+          depois com a versão antiga recebe 409 VERSION_MISMATCH ou
+          VISIT_OUTCOME_FINAL); eventuais solicitações de reagendamento PENDING
+          das visitas afetadas (ou do participante retirado) passam
+          automaticamente a CANCELLED (RF19);
+        - eventual solicitação de retirada voluntária PENDING (RF20) desse
+          participante passa automaticamente a COMPLETED, gravando
+          resolvedByUserId e resolvedAt na mesma transação (seja a saída
+          iniciada diretamente pelo coordenador ou a partir do pedido no app;
+          não existe recusa para retirada voluntária);
+        - novos agendamentos passam a responder 409 PARTICIPANT_WITHDRAWN.
+        Se o cancelamento das visitas falhar, a retirada não é gravada.
+
+        Quando houver solicitação prévia com motivo informado pelo participante,
+        a interface web pode pré-preencher esse motivo em reason ao efetivar a
+        retirada (ou registrar justificativa informada pela coordenação caso o
+        participante não tenha enviado motivo). Visitas SCHEDULED já vencidas
+        continuam aguardando desfecho, e visitas realizadas antes da retirada
+        continuam aceitando resultados (RF14). A vaga não volta ao estudo e o
+        participante não pode ser reincluído (decisão da PO).
+
+        Regras e erros:
+        - 400: reason ausente ou em branco.
+        - 409 PARTICIPANT_ALREADY_WITHDRAWN: o participante já foi retirado.
+        - 409 STUDY_READ_ONLY: estudo em CLOSED ou CANCELLED.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ParticipantWithdrawalRequest'
+            example:
+              reason: Participante informou que não pode mais comparecer às visitas
+      responses:
+        '200':
+          description: Retirada registrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Participant'
+              example:
+                id: 4
+                studyId: 1
+                candidateId: 14
+                candidateName: Ana Souza
+                includedAt: '2026-11-13T10:00:00-03:00'
+                status: WITHDRAWN
+                withdrawal:
+                  reason: Participante informou que não pode mais comparecer às visitas
+                  withdrawnAt: '2026-11-21T15:20:00-03:00'
+                  withdrawnByUserId: 2
+                  cancelledVisitCount: 2
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/studies/{studyId}/withdrawal-requests:
+    parameters:
+      - $ref: '#/components/parameters/StudyId'
+    get:
+      tags: [Participantes]
+      summary: Lista as solicitações de retirada voluntária do estudo (RF20, T29.1)
+      description: |
+        RESEARCHER ou COORDINATOR; PARTICIPANT e ADMINISTRATOR recebem 403.
+        RESEARCHER consulta em modo somente leitura; COORDINATOR usa a lista
+        para efetivar a saída pela rota existente de RF16
+        (POST /api/studies/{studyId}/participants/{participantId}/withdrawal),
+        pois não existe ação de recusa para retirada voluntária.
+        Ordenação: solicitações PENDING primeiro (por requestedAt crescente,
+        atendimento FIFO) e demais (COMPLETED, CANCELLED) por requestedAt
+        decrescente, com desempate por id. Retorna [] quando não há registros
+        para os filtros aplicados; estudo inexistente responde 404.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: status
+          in: query
+          required: false
+          description: Filtra pela situação da solicitação (PENDING, COMPLETED ou CANCELLED)
+          schema:
+            $ref: '#/components/schemas/WithdrawalRequestStatus'
+        - name: participantId
+          in: query
+          required: false
+          description: Filtra pelas solicitações de um participante do estudo
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+      responses:
+        '200':
+          description: Solicitações de retirada voluntária do estudo
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/WithdrawalRequest'
+              example:
+                - id: 3
+                  studyId: 2
+                  participantId: 5
+                  participantName: Carlos Lima
+                  status: PENDING
+                  reason: Mudança de cidade impede comparecimento às próximas visitas
+                  requestedAt: '2026-11-26T12:30:00Z'
+                - id: 2
+                  studyId: 2
+                  participantId: 4
+                  participantName: Ana Souza
+                  status: COMPLETED
+                  reason: Indisponibilidade de horários no semestre
+                  requestedAt: '2026-11-20T14:00:00Z'
+                  resolvedByUserId: 2
+                  resolvedAt: '2026-11-21T15:20:00Z'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/studies/{studyId}/visits:
+    parameters:
+      - $ref: '#/components/parameters/StudyId'
+    get:
+      tags: [Visitas agendadas]
+      summary: Lista as visitas agendadas do estudo (RF12/RF13, T18.1)
+      description: |
+        RESEARCHER ou COORDINATOR. Inclui visitas de participantes retirados.
+        Ordenação por scheduledAt crescente. Retorna [] quando não há registros.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: status
+          in: query
+          required: false
+          description: Filtra pela situação da visita
+          schema:
+            $ref: '#/components/schemas/ScheduledVisitStatus'
+        - name: participantId
+          in: query
+          required: false
+          description: Filtra pelas visitas de um participante do estudo
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+      responses:
+        '200':
+          description: Visitas agendadas do estudo
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ScheduledVisit'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/studies/{studyId}/participants/{participantId}/visits:
+    parameters:
+      - $ref: '#/components/parameters/StudyId'
+      - $ref: '#/components/parameters/ParticipantId'
+    get:
+      tags: [Visitas agendadas]
+      summary: Lista as visitas agendadas de um participante (RF12, T18.1)
+      description: |
+        RESEARCHER ou COORDINATOR. O participante deve pertencer ao estudo.
+        Ordenação por scheduledAt crescente. Retorna [] quando não há registros.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Visitas agendadas do participante
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ScheduledVisit'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags: [Visitas agendadas]
+      summary: Agenda uma visita prevista para o participante (RF12, T18.1)
+      description: |
+        Somente COORDINATOR. Cria a visita com status SCHEDULED e version 0.
+
+        Regras e erros:
+        - 400 PLANNED_VISIT_NOT_IN_STUDY: plannedVisitId não pertence ao estudo da rota.
+        - 400 VISIT_DATE_NOT_FUTURE: scheduledAt não é posterior ao instante atual.
+        - 400 VISIT_DATE_OUTSIDE_STUDY_PERIOD: a data de scheduledAt está fora
+          do período do estudo (startDate a endDate, inclusive). A data é o dia
+          de scheduledAt no fuso America/Fortaleza, qualquer que seja o offset
+          enviado, para que o mesmo instante tenha sempre a mesma resposta.
+        - 409 STUDY_STATUS_DOES_NOT_ALLOW_SCHEDULING: estudo fora de RECRUITMENT
+          ou EXECUTION (PLANNING, CLOSED e CANCELLED recusam).
+        - 409 PARTICIPANT_WITHDRAWN: participante retirado (RF16).
+        - 409 VISIT_ALREADY_SCHEDULED: o participante já tem visita SCHEDULED ou
+          DONE para a mesma visita prevista. Visitas ABSENT ou CANCELLED não
+          impedem um novo agendamento.
+
+        Para remarcar diretamente sem solicitação do participante, registre o
+        desfecho CANCELLED com justificativa e agende de novo. Quando houver
+        solicitação de reagendamento pelo aplicativo (RF19), o aceite em
+        POST /api/studies/{studyId}/reschedule-requests/{requestId}/decision
+        cancela a visita atual e cria o novo agendamento atomicamente.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScheduledVisitCreateRequest'
+            example:
+              plannedVisitId: 3
+              scheduledAt: '2026-11-20T09:00:00-03:00'
+      responses:
+        '201':
+          description: Visita agendada
+          headers:
+            Location:
+              schema:
+                type: string
+              description: Caminho da visita agendada criada
+            ETag:
+              schema:
+                type: string
+              description: Versão da visita para enviar em If-Match ao registrar o desfecho
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScheduledVisit'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/studies/{studyId}/participants/{participantId}/visits/{visitId}:
+    parameters:
+      - $ref: '#/components/parameters/StudyId'
+      - $ref: '#/components/parameters/ParticipantId'
+      - $ref: '#/components/parameters/VisitId'
+    get:
+      tags: [Visitas agendadas]
+      summary: Consulta uma visita agendada (RF12/RF13, T18.1)
+      description: |
+        RESEARCHER ou COORDINATOR. A visita deve pertencer ao participante e
+        ao estudo da rota.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Visita agendada encontrada
+          headers:
+            ETag:
+              schema:
+                type: string
+              description: Versão da visita para enviar em If-Match ao registrar o desfecho
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScheduledVisit'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/studies/{studyId}/participants/{participantId}/visits/{visitId}/outcome:
+    parameters:
+      - $ref: '#/components/parameters/StudyId'
+      - $ref: '#/components/parameters/ParticipantId'
+      - $ref: '#/components/parameters/VisitId'
+    post:
+      tags: [Visitas agendadas]
+      parameters:
+        - $ref: '#/components/parameters/VisitVersion'
+      summary: Registra o desfecho de uma visita agendada (RF13, T18.1)
+      description: |
+        Somente COORDINATOR. Transições permitidas: SCHEDULED para DONE, ABSENT
+        ou CANCELLED. DONE, ABSENT e CANCELLED são finais e não mudam. Grava
+        autor e instante e incrementa version. Se a visita possuir solicitação
+        de reagendamento PENDING (RF19), o registro de desfecho marca essa
+        solicitação automaticamente como CANCELLED.
+
+        Regras e erros:
+        - 400 CANCELLATION_REASON_REQUIRED: outcome=CANCELLED sem note preenchida.
+        - 409 VERSION_MISMATCH: If-Match diferente da version atual da visita.
+          Em duas requisições concorrentes, uma é aceita e a outra recebe 409.
+        - 409 VISIT_OUTCOME_FINAL: a visita já está em DONE, ABSENT ou CANCELLED.
+        - 409 STUDY_READ_ONLY: estudo em CLOSED ou CANCELLED.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VisitOutcomeRequest'
+            examples:
+              realizada:
+                value:
+                  outcome: DONE
+              cancelada:
+                value:
+                  outcome: CANCELLED
+                  note: Participante pediu para remarcar
+      responses:
+        '200':
+          description: Desfecho registrado
+          headers:
+            ETag:
+              schema:
+                type: string
+              description: Nova versão da visita
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScheduledVisit'
+              example:
+                id: 12
+                studyId: 1
+                participantId: 4
+                participantName: Ana Souza
+                plannedVisitId: 3
+                plannedVisitName: Avaliação inicial
+                scheduledAt: '2026-11-20T09:00:00-03:00'
+                status: DONE
+                createdByUserId: 2
+                createdAt: '2026-11-13T14:30:00-03:00'
+                outcomeByUserId: 2
+                outcomeAt: '2026-11-20T10:05:00-03:00'
+                version: 1
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/studies/{studyId}/reschedule-requests:
+    parameters:
+      - $ref: '#/components/parameters/StudyId'
+    get:
+      tags: [Visitas agendadas]
+      summary: Lista as solicitações de reagendamento do estudo (RF19, T28.1)
+      description: |
+        RESEARCHER ou COORDINATOR; PARTICIPANT e ADMINISTRATOR recebem 403.
+        Inclui solicitações de participantes retirados posteriormente (cujos
+        pedidos abertos passam a CANCELLED). Ordenação: PENDING primeiro (da
+        mais antiga para a mais recente para atendimento FIFO) e demais por
+        createdAt decrescente, com desempate por id. Retorna [] quando não há
+        registros para os filtros aplicados; estudo inexistente responde 404.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: status
+          in: query
+          required: false
+          description: Filtra pela situação da solicitação (PENDING, ACCEPTED, DECLINED ou CANCELLED)
+          schema:
+            $ref: '#/components/schemas/RescheduleRequestStatus'
+        - name: participantId
+          in: query
+          required: false
+          description: Filtra pelas solicitações de um participante do estudo
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+      responses:
+        '200':
+          description: Solicitações de reagendamento do estudo
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/VisitRescheduleRequest'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/studies/{studyId}/reschedule-requests/{requestId}/decision:
+    parameters:
+      - $ref: '#/components/parameters/StudyId'
+      - $ref: '#/components/parameters/RescheduleRequestId'
+    post:
+      tags: [Visitas agendadas]
+      parameters:
+        - $ref: '#/components/parameters/RescheduleRequestVersion'
+      summary: Aceita ou recusa uma solicitação de reagendamento (RF19, T28.1)
+      description: |
+        Somente COORDINATOR; RESEARCHER, PARTICIPANT e ADMINISTRATOR recebem 403.
+        Usa travamento otimista por If-Match (VisitRescheduleRequest.version) e
+        bloqueio pessimista na ordem estudo -> participante -> visita para
+        evitar decisões duplicadas ou corrida com desfecho (RF13) e retirada
+        (RF16).
+
+        Comportamento por decisão:
+        - ACCEPTED: exige newScheduledAt futura dentro do período do estudo
+          (fuso America/Fortaleza); note é opcional. Na mesma transação:
+          (1) marca a visita original SCHEDULED como CANCELLED com justificativa
+          de reagendamento aceito e atualiza sua version; (2) cria nova visita
+          SCHEDULED para a mesma plannedVisitId com version=0 e sem herdar
+          presenceConfirmedAt; (3) atualiza a solicitação para ACCEPTED com
+          newScheduledVisitId, newScheduledAt, autoria, instante e version+1.
+        - DECLINED: exige note preenchida após trim (justificativa obrigatória);
+          newScheduledAt não deve ser informada (seu envio responde 400
+          RESCHEDULE_NEW_DATE_NOT_ALLOWED). Mantém a visita original SCHEDULED
+          inalterada (incluindo eventual presenceConfirmedAt) e atualiza a
+          solicitação para DECLINED com decisionNote, autoria, instante e
+          version+1.
+
+        Regras e erros (em ordem de avaliação após validar formato e escopo):
+        - 400 INVALID_IF_MATCH: cabeçalho If-Match ausente, vazio ou diferente
+          do formato "<número>".
+        - 400: decision ausente ou diferente de ACCEPTED e DECLINED, ou
+          observação maior que 500 caracteres.
+        - 400 RESCHEDULE_NEW_DATE_REQUIRED: decision=ACCEPTED sem newScheduledAt.
+        - 400 RESCHEDULE_NEW_DATE_NOT_ALLOWED: newScheduledAt informada com
+          decision=DECLINED.
+        - 400 VISIT_DATE_NOT_FUTURE: newScheduledAt não é posterior ao instante atual.
+        - 400 VISIT_DATE_OUTSIDE_STUDY_PERIOD: data de newScheduledAt (fuso
+          America/Fortaleza) fora de startDate a endDate do estudo.
+        - 400 RESCHEDULE_DECISION_NOTE_REQUIRED: decision=DECLINED sem note
+          preenchida após trim.
+        - 404: estudo ou solicitação inexistente, ou solicitação pertencente a
+          outro estudo.
+        - 409 VERSION_MISMATCH: If-Match diferente da version atual da solicitação.
+        - 409 STUDY_READ_ONLY: estudo em CLOSED ou CANCELLED.
+        - 409 STUDY_STATUS_DOES_NOT_ALLOW_SCHEDULING: decision=ACCEPTED com
+          estudo em PLANNING (criar novo agendamento exige RECRUITMENT ou
+          EXECUTION, conforme RF12); decision=DECLINED continua permitida em
+          PLANNING.
+        - 409 PARTICIPANT_WITHDRAWN: participante retirado (RF16).
+        - 409 RESCHEDULE_REQUEST_NOT_PENDING: a solicitação já está em ACCEPTED,
+          DECLINED ou CANCELLED.
+        - 409 VISIT_OUTCOME_FINAL: a visita original não está mais em SCHEDULED.
+        - 409 VISIT_ALREADY_SCHEDULED: o participante já possui outra visita
+          SCHEDULED ou DONE para a mesma visita prevista (desconsiderando a
+          própria visita original cancelada atomicamente no ACCEPTED).
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RescheduleRequestDecisionRequest'
+            examples:
+              aceita:
+                value:
+                  decision: ACCEPTED
+                  newScheduledAt: '2027-03-17T14:00:00-03:00'
+                  note: Horário ajustado conforme disponibilidade do ambulatório
+              recusada:
+                value:
+                  decision: DECLINED
+                  note: Janela do protocolo não comporta adiamento superior a 7 dias
+      responses:
+        '200':
+          description: Decisão registrada sobre a solicitação de reagendamento
+          headers:
+            ETag:
+              schema:
+                type: string
+              description: Nova versão da solicitação de reagendamento
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RescheduleRequestDecisionResponse'
+              examples:
+                aceita:
+                  value:
+                    request:
+                      id: 7
+                      studyId: 1
+                      participantId: 4
+                      participantName: Ana Souza
+                      visitId: 15
+                      plannedVisitId: 3
+                      plannedVisitName: Retorno
+                      originalScheduledAt: '2027-03-10T12:00:00Z'
+                      status: ACCEPTED
+                      reason: Tenho exame em outra cidade na mesma manhã
+                      suggestedScheduledAt: '2027-03-17T17:00:00Z'
+                      requestedByUserId: 9
+                      createdAt: '2027-03-01T15:10:00Z'
+                      decidedByUserId: 2
+                      decidedAt: '2027-03-02T11:00:00Z'
+                      decisionNote: Horário ajustado conforme disponibilidade do ambulatório
+                      newScheduledVisitId: 18
+                      newScheduledAt: '2027-03-17T17:00:00Z'
+                      version: 1
+                    originalVisit:
+                      id: 15
+                      studyId: 1
+                      participantId: 4
+                      participantName: Ana Souza
+                      plannedVisitId: 3
+                      plannedVisitName: Retorno
+                      scheduledAt: '2027-03-10T12:00:00Z'
+                      status: CANCELLED
+                      createdByUserId: 2
+                      createdAt: '2027-02-15T12:00:00Z'
+                      outcomeByUserId: 2
+                      outcomeAt: '2027-03-02T11:00:00Z'
+                      outcomeNote: Cancelada por reagendamento aceito
+                      version: 1
+                    newVisit:
+                      id: 18
+                      studyId: 1
+                      participantId: 4
+                      participantName: Ana Souza
+                      plannedVisitId: 3
+                      plannedVisitName: Retorno
+                      scheduledAt: '2027-03-17T17:00:00Z'
+                      status: SCHEDULED
+                      createdByUserId: 2
+                      createdAt: '2027-03-02T11:00:00Z'
+                      version: 0
+                recusada:
+                  value:
+                    request:
+                      id: 7
+                      studyId: 1
+                      participantId: 4
+                      participantName: Ana Souza
+                      visitId: 15
+                      plannedVisitId: 3
+                      plannedVisitName: Retorno
+                      originalScheduledAt: '2027-03-10T12:00:00Z'
+                      status: DECLINED
+                      reason: Tenho exame em outra cidade na mesma manhã
+                      requestedByUserId: 9
+                      createdAt: '2027-03-01T15:10:00Z'
+                      decidedByUserId: 2
+                      decidedAt: '2027-03-02T11:00:00Z'
+                      decisionNote: Janela do protocolo não comporta adiamento superior a 7 dias
+                      version: 1
+                    originalVisit:
+                      id: 15
+                      studyId: 1
+                      participantId: 4
+                      participantName: Ana Souza
+                      plannedVisitId: 3
+                      plannedVisitName: Retorno
+                      scheduledAt: '2027-03-10T12:00:00Z'
+                      status: SCHEDULED
+                      createdByUserId: 2
+                      createdAt: '2027-02-15T12:00:00Z'
+                      presenceConfirmedAt: '2027-03-01T14:20:00Z'
+                      version: 0
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/studies/{studyId}/participants/{participantId}/visits/{visitId}/results:
+    parameters:
+      - $ref: '#/components/parameters/StudyId'
+      - $ref: '#/components/parameters/ParticipantId'
+      - $ref: '#/components/parameters/VisitId'
+    get:
+      tags: [Resultados]
+      summary: Consulta os resultados da visita por atividade (RF14, T20.1)
+      description: |
+        RESEARCHER ou COORDINATOR. Lista as atividades da visita prevista
+        correspondente, na ordem do protocolo, cada uma com o resultado
+        registrado ou result ausente. Funciona para visitas em qualquer
+        situação; só visitas DONE aceitam registro. Visita que não pertence
+        ao participante e ao estudo da rota responde 404.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Atividades da visita com os resultados registrados
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VisitResults'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/studies/{studyId}/participants/{participantId}/visits/{visitId}/results/{activityId}:
+    parameters:
+      - $ref: '#/components/parameters/StudyId'
+      - $ref: '#/components/parameters/ParticipantId'
+      - $ref: '#/components/parameters/VisitId'
+      - $ref: '#/components/parameters/ActivityId'
+    put:
+      tags: [Resultados]
+      summary: Registra ou atualiza o resultado de uma atividade (RF14, T20.1)
+      description: |
+        Somente o RESEARCHER responsável pelo estudo; COORDINATOR e pesquisador
+        não responsável recebem 403. Registra (201) ou substitui (200) o
+        resultado fictício de uma atividade da visita. A substituição é
+        completa: note omitida na atualização apaga a observação anterior.
+        Valores são texto livre, fictícios e sem interpretação clínica; não há
+        cálculo automático. Grava autor e instante da última gravação.
+
+        Regras e erros:
+        - 400: value ausente ou em branco.
+        - 404: visita que não pertence ao participante e ao estudo da rota, ou
+          activityId que não pertence à visita prevista desta visita agendada.
+        - 409 VISIT_NOT_DONE: a visita não está em DONE (agendada, ausente ou
+          cancelada).
+        - 409 STUDY_READ_ONLY: estudo em CLOSED ou CANCELLED.
+        A retirada do participante não bloqueia resultados de visitas
+        realizadas antes dela.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActivityResultWriteRequest'
+            example:
+              value: 120x80 mmHg
+              note: Medida após 5 minutos em repouso
+      responses:
+        '200':
+          description: Resultado atualizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActivityResult'
+        '201':
+          description: Resultado registrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActivityResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/me/invitations:
+    get:
+      tags: [Convites do participante]
+      summary: Lista os convites de estudo do candidato autenticado (T17.1)
+      description: |
+        Somente PARTICIPANT; outros perfis recebem 403. O candidato vem do token,
+        nunca de parâmetro. Lista as candidaturas da própria conta com status
+        CONSENT_PENDING, GRANTED ou DECLINED, da mais recente para a mais antiga.
+        Candidaturas INVITED, ACTIVE (ainda sem elegibilidade concluída como
+        ELIGIBLE) e INCLUDED não aparecem; estudos com inclusão ficam em
+        GET /api/me/studies (T23.1). Retorna [] quando não há convites.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: status
+          in: query
+          required: false
+          description: Filtra pela situação; CONSENT_PENDING lista só os convites aguardando decisão
+          schema:
+            type: string
+            enum: [CONSENT_PENDING, GRANTED, DECLINED]
+      responses:
+        '200':
+          description: Convites do candidato
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/StudyInvitationSummary'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/me/invitations/{candidateId}:
+    parameters:
+      - $ref: '#/components/parameters/CandidateId'
+    get:
+      tags: [Convites do participante]
+      summary: Consulta o convite com os dados do estudo e o termo simulado (T17.1)
+      description: |
+        Somente PARTICIPANT. Mostra o que o app exibe antes da decisão: título,
+        objetivo, período e pesquisador responsável do estudo, visitas previstas
+        com atividades e o texto fixo do termo simulado. Candidatura de outra
+        conta, ou que não esteja em CONSENT_PENDING, GRANTED ou DECLINED,
+        responde 404, sem revelar sua existência.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Convite encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudyInvitation'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/me/invitations/{candidateId}/decision:
+    parameters:
+      - $ref: '#/components/parameters/CandidateId'
+    post:
+      tags: [Convites do participante]
+      summary: Registra o aceite ou a recusa do termo simulado (RF10, T17.1)
+      description: |
+        Somente PARTICIPANT, dono da candidatura. Única rota que registra a
+        decisão de consentimento. A decisão é registrada uma única vez, com
+        autoria e instante; não há troca posterior. Com GRANTED, o coordenador
+        pode incluir o candidato (RF11); com DECLINED, a inclusão fica bloqueada.
+
+        Regras e erros:
+        - 400: status ausente ou diferente de GRANTED e DECLINED.
+        - 404: candidatura de outra conta ou inexistente.
+        - 409 CONSENT_ALREADY_DECIDED: a decisão já foi registrada.
+        - 409 CANDIDATE_CANCELLED: a candidatura foi cancelada pelo coordenador
+          (por exemplo, enquanto o convite estava aberto no app). Tem prioridade
+          sobre CONSENT_NOT_AVAILABLE.
+        - 409 CONSENT_NOT_AVAILABLE: a candidatura não está em CONSENT_PENDING
+          (elegibilidade não concluída como ELIGIBLE, ou candidato já incluído).
+        - 409 STUDY_NOT_RECRUITING: estudo fora de RECRUITMENT.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SimulatedConsentWriteRequest'
+            example:
+              status: GRANTED
+      responses:
+        '200':
+          description: Decisão registrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudyInvitation'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/me/studies:
+    get:
+      tags: [Dados do participante]
+      summary: Lista os estudos do participante autenticado (RF17, T23.1)
+      description: |
+        Somente PARTICIPANT; outros perfis recebem 403. A conta vem do token,
+        nunca de parâmetro, e só as participações da própria conta aparecem.
+        Lista os estudos em que a conta foi incluída, com participação ativa
+        (ACTIVE) ou retirada (WITHDRAWN), da inclusão mais recente para a mais
+        antiga, incluindo as visitas previstas do protocolo na ordem
+        (plannedVisits, [] quando não houver). Estudos encerrados ou cancelados
+        continuam na lista, com studyStatus atualizado. Quando houver
+        solicitação de retirada voluntária (RF20), withdrawalRequest traz o
+        pedido mais recente da participação; enquanto PENDING,
+        participationStatus segue ACTIVE até a efetivação pelo coordenador
+        via RF16. Candidaturas ainda não incluídas ficam em /api/me/invitations.
+        Retorna [] quando a conta não tem inclusão.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Estudos do participante
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ParticipantStudy'
+              example:
+                - participantId: 5
+                  studyId: 2
+                  studyTitle: Avaliação de adesão nutricional
+                  studyObjective: Acompanhar adesão alimentar fictícia em adultos
+                  studyStatus: EXECUTION
+                  startDate: '2027-01-01'
+                  endDate: '2027-12-31'
+                  responsibleName: Paula Pesquisadora
+                  participationStatus: ACTIVE
+                  includedAt: '2026-11-12T10:00:00Z'
+                  withdrawalRequest:
+                    id: 3
+                    participantId: 5
+                    studyId: 2
+                    status: PENDING
+                    reason: Mudança de cidade impede comparecimento às próximas visitas
+                    requestedAt: '2026-11-26T12:30:00Z'
+                  plannedVisits: []
+                - participantId: 4
+                  studyId: 1
+                  studyTitle: Acompanhamento de hipertensão
+                  studyObjective: Avaliar a adesão ao acompanhamento fictício
+                  studyStatus: EXECUTION
+                  startDate: '2027-01-01'
+                  endDate: '2027-12-31'
+                  responsibleName: Paula Pesquisadora
+                  participationStatus: ACTIVE
+                  includedAt: '2026-11-10T14:00:00Z'
+                  plannedVisits:
+                    - id: 10
+                      studyId: 1
+                      name: Visita inicial
+                      plannedDate: '2027-02-01'
+                      position: 1
+                      activities:
+                        - id: 21
+                          name: Coleta inicial
+                          description: Registro de acompanhamento previsto
+                          position: 1
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/me/studies/{participantId}/withdrawal-request:
+    parameters:
+      - $ref: '#/components/parameters/ParticipantId'
+    post:
+      tags: [Dados do participante]
+      summary: Solicita a retirada voluntária do estudo (RF20, T29.1)
+      description: |
+        Somente PARTICIPANT, dono da participação; outros perfis recebem 403.
+        A conta vem do token, nunca de parâmetro.
+
+        Registra solicitação de retirada voluntária com status=PENDING (no
+        máximo 1 solicitação PENDING por participação). A participação
+        permanece ACTIVE até que o coordenador efetive a saída pelo fluxo de
+        RF16 (POST /api/studies/{studyId}/participants/{participantId}/withdrawal),
+        que cancela as visitas futuras e conclui este pedido como COMPLETED. Não
+        há recusa para solicitação de retirada voluntária.
+
+        Usa bloqueio pessimista na ordem estudo -> participante (mesma ordem do
+        RF16) para evitar duplicidade ou corrida com retirada e encerramento/
+        cancelamento do estudo.
+
+        Regras e erros (em ordem após validar formato e posse):
+        - 400: corpo JSON malformado ou reason com mais de 500 caracteres após
+          trim. Quando reason vier ausente, vazio ou só espaços após trim, o
+          pedido é registrado sem motivo.
+        - 404: participação inexistente ou pertencente a outra conta (sem
+          revelar sua existência).
+        - 409 STUDY_READ_ONLY: estudo em CLOSED ou CANCELLED (participações
+          ACTIVE em estudo que retornou a PLANNING seguem podendo solicitar
+          retirada voluntária).
+        - 409 PARTICIPANT_ALREADY_WITHDRAWN: a participação já está em WITHDRAWN.
+        - 409 WITHDRAWAL_REQUEST_ALREADY_PENDING: já existe solicitação PENDING
+          em aberto para esta participação (inclusive em envios concorrentes).
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VoluntaryWithdrawalRequestCreate'
+            examples:
+              comMotivo:
+                value:
+                  reason: Mudança de cidade impede comparecimento às próximas visitas
+              semMotivo:
+                value: {}
+      responses:
+        '201':
+          description: Solicitação de retirada voluntária registrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ParticipantWithdrawalRequestView'
+              examples:
+                comMotivo:
+                  value:
+                    id: 3
+                    participantId: 5
+                    studyId: 2
+                    status: PENDING
+                    reason: Mudança de cidade impede comparecimento às próximas visitas
+                    requestedAt: '2026-11-26T12:30:00Z'
+                semMotivo:
+                  value:
+                    id: 4
+                    participantId: 6
+                    studyId: 3
+                    status: PENDING
+                    requestedAt: '2026-11-26T13:00:00Z'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/me/visits:
+    get:
+      tags: [Dados do participante]
+      summary: Lista as visitas do participante autenticado (RF18, T23.1)
+      description: |
+        Somente PARTICIPANT; outros perfis recebem 403. A conta vem do token,
+        nunca de parâmetro, e só as visitas das participações da própria conta
+        aparecem, de todos os seus estudos (inclusive de participação retirada).
+        Cada visita inclui a lista de atividades previstas na ordem do protocolo
+        (`[]` quando não houver).
+        - upcoming: visitas SCHEDULED, aguardando desfecho, por scheduledAt
+          crescente (a mais próxima primeiro). Inclui visita cuja data já passou
+          e que ainda não teve o desfecho registrado.
+        - history: visitas com desfecho DONE, ABSENT ou CANCELLED, por
+          scheduledAt decrescente (a mais recente primeiro).
+        Empates na mesma data seguem o id da visita. As duas listas vêm vazias
+        quando a conta não tem visita. Visitas SCHEDULED podem incluir
+        presenceConfirmedAt quando a presença prevista já foi confirmada (sem
+        alterar status) e rescheduleRequest com a solicitação de reagendamento
+        mais recente da visita (RF19). Observações da equipe sobre visitas
+        realizadas ou ausências não são expostas; em CANCELLED, a justificativa
+        vem em cancellationReason (e eventual recusa ou aceite de reagendamento
+        aparece em rescheduleRequest).
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Próximas visitas e histórico de desfechos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ParticipantVisits'
+              example:
+                upcoming:
+                  - id: 15
+                    studyId: 1
+                    studyTitle: Acompanhamento de hipertensão
+                    participantId: 4
+                    plannedVisitId: 3
+                    plannedVisitName: Retorno
+                    scheduledAt: '2027-03-10T12:00:00Z'
+                    status: SCHEDULED
+                    presenceConfirmedAt: '2027-03-01T14:20:00Z'
+                    activities:
+                      - id: 22
+                        name: Aferição clínica
+                        description: Acompanhamento dos sinais vitais
+                        position: 1
+                history:
+                  - id: 12
+                    studyId: 1
+                    studyTitle: Acompanhamento de hipertensão
+                    participantId: 4
+                    plannedVisitId: 2
+                    plannedVisitName: Avaliação inicial
+                    scheduledAt: '2027-02-01T12:00:00Z'
+                    status: CANCELLED
+                    outcomeAt: '2027-01-20T13:00:00Z'
+                    cancellationReason: Participante pediu para remarcar
+                    activities: []
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/me/visits/{visitId}/confirmation:
+    parameters:
+      - $ref: '#/components/parameters/VisitId'
+    post:
+      tags: [Dados do participante]
+      summary: Confirma a presença prevista em visita agendada (RF19, T28.1)
+      description: |
+        Somente PARTICIPANT, dono da participação da visita; outros perfis
+        recebem 403. A conta vem do token, nunca de parâmetro.
+
+        Operação idempotente de intenção do participante: registra
+        presenceConfirmedAt na primeira confirmação, mantém status=SCHEDULED
+        (confirmar presença prevista nunca marca a visita como DONE) e
+        preserva ScheduledVisit.version (não incrementa version, evitando
+        conflito 409 VERSION_MISMATCH com registro de desfecho no RF13). Em
+        nova chamada enquanto a visita permanecer válida (SCHEDULED, futura,
+        participação ACTIVE e estudo não read-only), responde 200 preservando o
+        presenceConfirmedAt original.
+
+        Mesmo quando já existir solicitação de reagendamento PENDING para a
+        visita, a API aceita a chamada (200) e mantém o pedido PENDING intacto,
+        pois a visita original segue válida em SCHEDULED até decisão da
+        coordenação (a UI mobile pode ocultar a ação enquanto PENDING).
+
+        Regras e erros (bloqueio pessimista na ordem estudo -> participante ->
+        visita):
+        - 404: visita inexistente ou pertencente à participação de outra conta
+          (sem revelar sua existência).
+        - 409 STUDY_READ_ONLY: estudo em CLOSED ou CANCELLED (visitas SCHEDULED
+          existentes em estudo que retornou a PLANNING permanecem confirmáveis).
+        - 409 PARTICIPANT_WITHDRAWN: participação retirada (RF16).
+        - 409 VISIT_OUTCOME_FINAL: a visita já está em DONE, ABSENT ou CANCELLED.
+        - 409 VISIT_NOT_FUTURE: visita em SCHEDULED cuja data scheduledAt não é
+          posterior ao instante atual.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Presença prevista confirmada (ou já confirmada anteriormente)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ParticipantVisit'
+              example:
+                id: 15
+                studyId: 1
+                studyTitle: Acompanhamento de hipertensão
+                participantId: 4
+                plannedVisitId: 3
+                plannedVisitName: Retorno
+                scheduledAt: '2027-03-10T12:00:00Z'
+                status: SCHEDULED
+                presenceConfirmedAt: '2027-03-01T14:20:00Z'
+                activities:
+                  - id: 22
+                    name: Aferição clínica
+                    description: Acompanhamento dos sinais vitais
+                    position: 1
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/me/visits/{visitId}/reschedule-request:
+    parameters:
+      - $ref: '#/components/parameters/VisitId'
+    post:
+      tags: [Dados do participante]
+      summary: Solicita o reagendamento de uma visita agendada (RF19, T28.1)
+      description: |
+        Somente PARTICIPANT, dono da participação da visita; outros perfis
+        recebem 403. A conta vem do token, nunca de parâmetro.
+
+        Cria uma solicitação de reagendamento com status PENDING (no máximo 1
+        solicitação PENDING por visita). Enquanto a solicitação estiver PENDING
+        (ou se for DECLINED/CANCELLED), a visita original permanece válida em
+        SCHEDULED até que o coordenador aceite o pedido.
+
+        Regras e erros (bloqueio pessimista na ordem estudo -> participante ->
+        visita):
+        - 400 RESCHEDULE_REASON_REQUIRED: reason ausente, vazio ou só espaços
+          após trim.
+        - 400: reason com mais de 500 caracteres após trim ou corpo JSON
+          malformado.
+        - 400 VISIT_DATE_NOT_FUTURE: suggestedScheduledAt informada não é
+          posterior ao instante atual.
+        - 400 VISIT_DATE_OUTSIDE_STUDY_PERIOD: suggestedScheduledAt informada
+          está fora do período do estudo (startDate a endDate, dia no fuso
+          America/Fortaleza).
+        - 404: visita inexistente ou pertencente à participação de outra conta
+          (sem revelar sua existência).
+        - 409 STUDY_READ_ONLY: estudo em CLOSED ou CANCELLED (visitas SCHEDULED
+          existentes em estudo que retornou a PLANNING aceitam abertura de
+          pedido; o eventual aceite pelo coordenador exigirá RECRUITMENT ou
+          EXECUTION).
+        - 409 PARTICIPANT_WITHDRAWN: participação retirada (RF16).
+        - 409 VISIT_OUTCOME_FINAL: a visita já está em DONE, ABSENT ou CANCELLED.
+        - 409 VISIT_NOT_FUTURE: visita em SCHEDULED cuja data scheduledAt não é
+          posterior ao instante atual.
+        - 409 RESCHEDULE_REQUEST_ALREADY_PENDING: já existe solicitação PENDING
+          em aberto para esta visita (inclusive em envios concorrentes).
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VisitRescheduleRequestCreate'
+            examples:
+              comDataSugerida:
+                value:
+                  reason: Tenho exame em outra cidade na mesma manhã
+                  suggestedScheduledAt: '2027-03-17T14:00:00-03:00'
+              semDataSugerida:
+                value:
+                  reason: Preciso remarcar por compromisso médico inadiável
+      responses:
+        '201':
+          description: Solicitação de reagendamento registrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ParticipantRescheduleRequest'
+              example:
+                id: 7
+                visitId: 15
+                status: PENDING
+                reason: Tenho exame em outra cidade na mesma manhã
+                suggestedScheduledAt: '2027-03-17T17:00:00Z'
+                createdAt: '2027-03-01T15:10:00Z'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/monitoring/dashboard:
+    get:
+      tags: [Monitoramento]
+      summary: Consulta o painel consolidado de acompanhamento (RF21, T30.1)
+      description: |
+        Somente RESEARCHER e COORDINATOR; ADMINISTRATOR e PARTICIPANT recebem
+        403 (decisão de PO alinhada ao enunciado). Retorna os indicadores reais
+        consolidados em summary e detalhados por estudo em studies (ordenados por
+        studyId crescente), sem listagem nominal de participantes/candidatos e
+        sem dados fictícios hardcoded. Em banco vazio, summary traz zeros
+        válidos e studies vem como [].
+
+        Definição matemática compartilhada com RF22 (/report e /report.csv):
+        - participants.total = active + withdrawn (vagas ocupadas, pois
+          retirada não devolve vaga); participants.distinctPeople conta userId
+          únicos entre participantes incluídos no escopo.
+        - candidates.total = soma dos 7 estados de CandidateStatus (byStatus);
+          candidates.distinctPeople conta userId únicos entre essas
+          candidaturas.
+        - candidates.byEligibility (pending, eligible, ineligible) considera
+          apenas candidaturas não canceladas (status != CANCELLED), garantindo
+          pending + eligible + ineligible = total - byStatus.cancelled.
+        - visits.total = done + absent + cancelled + pending; visits.pending
+          considera todas as visitas SCHEDULED (incluindo vencidas sem
+          desfecho), e visits.overduePending é o subconjunto de pending com
+          scheduledAt <= generatedAt.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: studyId
+          in: query
+          required: false
+          description: Filtra o painel para um único estudo; estudo inexistente responde 404
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+      responses:
+        '200':
+          description: Indicadores consolidados e detalhados por estudo
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MonitoringDashboard'
+              example:
+                generatedAt: '2026-11-26T15:00:00Z'
+                summary:
+                  studies:
+                    total: 2
+                    planning: 0
+                    recruitment: 1
+                    execution: 1
+                    closed: 0
+                    cancelled: 0
+                  candidates:
+                    total: 22
+                    distinctPeople: 20
+                    byStatus:
+                      invited: 3
+                      active: 3
+                      consentPending: 2
+                      granted: 2
+                      declined: 1
+                      included: 10
+                      cancelled: 1
+                    byEligibility:
+                      pending: 4
+                      eligible: 15
+                      ineligible: 2
+                  participants:
+                    total: 10
+                    active: 8
+                    withdrawn: 2
+                    distinctPeople: 9
+                  visits:
+                    total: 25
+                    done: 11
+                    absent: 2
+                    cancelled: 4
+                    pending: 8
+                    overduePending: 1
+                studies:
+                  - studyId: 1
+                    studyTitle: Acompanhamento de hipertensão
+                    studyStatus: EXECUTION
+                    startDate: '2027-01-01'
+                    endDate: '2027-12-31'
+                    participantLimit: 30
+                    candidates:
+                      total: 15
+                      distinctPeople: 14
+                      byStatus:
+                        invited: 1
+                        active: 2
+                        consentPending: 1
+                        granted: 1
+                        declined: 1
+                        included: 8
+                        cancelled: 1
+                      byEligibility:
+                        pending: 2
+                        eligible: 11
+                        ineligible: 1
+                    participants:
+                      total: 8
+                      active: 6
+                      withdrawn: 2
+                      distinctPeople: 8
+                    visits:
+                      total: 20
+                      done: 10
+                      absent: 2
+                      cancelled: 3
+                      pending: 5
+                      overduePending: 1
+                  - studyId: 2
+                    studyTitle: Controle glicêmico em adultos
+                    studyStatus: RECRUITMENT
+                    startDate: '2027-02-01'
+                    endDate: '2027-11-30'
+                    participantLimit: 20
+                    candidates:
+                      total: 7
+                      distinctPeople: 7
+                      byStatus:
+                        invited: 2
+                        active: 1
+                        consentPending: 1
+                        granted: 1
+                        declined: 0
+                        included: 2
+                        cancelled: 0
+                      byEligibility:
+                        pending: 2
+                        eligible: 4
+                        ineligible: 1
+                    participants:
+                      total: 2
+                      active: 2
+                      withdrawn: 0
+                      distinctPeople: 2
+                    visits:
+                      total: 5
+                      done: 1
+                      absent: 0
+                      cancelled: 1
+                      pending: 3
+                      overduePending: 0
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/studies/{studyId}/report:
+    parameters:
+      - $ref: '#/components/parameters/StudyId'
+    get:
+      tags: [Monitoramento]
+      summary: Gera o relatório simplificado do estudo em JSON (RF22, T30.1)
+      description: |
+        Somente RESEARCHER e COORDINATOR; ADMINISTRATOR e PARTICIPANT recebem
+        403. Retorna exclusivamente agregados gerenciais do estudo (sem PDF e
+        sem listagem nominal de pacientes/candidatos), usando exatamente as
+        mesmas definições matemáticas do painel RF21.
+
+        Filtros opcionais startDate e endDate (YYYY-MM-DD, inclusive, no fuso
+        America/Fortaleza):
+        - Sem filtros, candidates, participants e visits coincidem exatamente com
+          o detalhamento do estudo em GET /api/monitoring/dashboard.
+        - Com filtro de período, visits considera scheduledAt e participants
+          considera includedAt dentro do intervalo [startDate, endDate];
+          candidates reflete o retrato consolidado atual do estudo.
+        - Se startDate > endDate, responde 400 INVALID_REPORT_PERIOD.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: startDate
+          in: query
+          required: false
+          description: Data inicial opcional do recorte (YYYY-MM-DD, inclusive, fuso America/Fortaleza)
+          schema:
+            type: string
+            format: date
+        - name: endDate
+          in: query
+          required: false
+          description: Data final opcional do recorte (YYYY-MM-DD, inclusive, fuso America/Fortaleza)
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: Relatório agregado do estudo
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudyReport'
+              example:
+                generatedAt: '2026-11-26T15:00:00Z'
+                studyId: 1
+                studyTitle: Acompanhamento de hipertensão
+                studyStatus: EXECUTION
+                studyStartDate: '2027-01-01'
+                studyEndDate: '2027-12-31'
+                participantLimit: 30
+                candidates:
+                  total: 15
+                  distinctPeople: 14
+                  byStatus:
+                    invited: 1
+                    active: 2
+                    consentPending: 1
+                    granted: 1
+                    declined: 1
+                    included: 8
+                    cancelled: 1
+                  byEligibility:
+                    pending: 2
+                    eligible: 11
+                    ineligible: 1
+                participants:
+                  total: 8
+                  active: 6
+                  withdrawn: 2
+                  distinctPeople: 8
+                visits:
+                  total: 20
+                  done: 10
+                  absent: 2
+                  cancelled: 3
+                  pending: 5
+                  overduePending: 1
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/studies/{studyId}/report.csv:
+    parameters:
+      - $ref: '#/components/parameters/StudyId'
+    get:
+      tags: [Monitoramento]
+      summary: Exporta o relatório simplificado do estudo em CSV (RF22, T30.1)
+      description: |
+        Somente RESEARCHER e COORDINATOR; ADMINISTRATOR e PARTICIPANT recebem
+        403. Aplica exatamente os mesmos filtros (startDate e endDate) e os
+        mesmos cálculos agregados de GET /api/studies/{studyId}/report, sem
+        listagem nominal de pacientes.
+
+        Formato de resposta:
+        - Content-Type text/csv com encoding UTF-8 e Content-Disposition
+          attachment; filename="relatorio-estudo-{studyId}.csv".
+        - Estrutura tabular com cabeçalho secao,indicador,valor e escape RFC
+          4180.
+        - Proteção contra CSV formula injection: células textuais iniciadas por
+          =, +, -, @ ou precedidas por tab/CR recebem prefixo ' antes da
+          serialização.
+        - Se startDate > endDate, responde 400 INVALID_REPORT_PERIOD.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: startDate
+          in: query
+          required: false
+          description: Data inicial opcional do recorte (YYYY-MM-DD, inclusive, fuso America/Fortaleza)
+          schema:
+            type: string
+            format: date
+        - name: endDate
+          in: query
+          required: false
+          description: Data final opcional do recorte (YYYY-MM-DD, inclusive, fuso America/Fortaleza)
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: Arquivo CSV com os indicadores agregados do estudo
+          headers:
+            Content-Disposition:
+              schema:
+                type: string
+              description: Anexo para download no formato attachment; filename="relatorio-estudo-{studyId}.csv"
+          content:
+            text/csv:
+              schema:
+                type: string
+              example: |
+                secao,indicador,valor
+                estudo,studyId,1
+                estudo,studyTitle,Acompanhamento de hipertensão
+                estudo,studyStatus,EXECUTION
+                estudo,studyStartDate,2027-01-01
+                estudo,studyEndDate,2027-12-31
+                estudo,participantLimit,30
+                filtro,filterStartDate,
+                filtro,filterEndDate,
+                filtro,generatedAt,2026-11-26T15:00:00Z
+                candidatos,total,15
+                candidatos,distinctPeople,14
+                candidatos,invited,1
+                candidatos,active,2
+                candidatos,consentPending,1
+                candidatos,granted,1
+                candidatos,declined,1
+                candidatos,included,8
+                candidatos,cancelled,1
+                candidatos,eligibilityPending,2
+                candidatos,eligibilityEligible,11
+                candidatos,eligibilityIneligible,1
+                participantes,total,8
+                participantes,active,6
+                participantes,withdrawn,2
+                participantes,distinctPeople,8
+                visitas,total,20
+                visitas,done,10
+                visitas,absent,2
+                visitas,cancelled,3
+                visitas,pending,5
+                visitas,overduePending,1
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/patients:
+    get:
+      tags: [Pacientes]
+      summary: Lista contas de pacientes/candidatos com resumo de estudos (Backlog 2.2, T32.1)
+      description: |
+        Somente COORDINATOR; ADMINISTRATOR, RESEARCHER e PARTICIPANT recebem 403.
+        Lista exclusivamente contas com perfil PARTICIPANT (nunca misturadas a
+        /api/users), ordenadas por nome (sem diferença de maiúsculas) e userId
+        crescente, sem nenhuma operação de exclusão física (DELETE). Em cada
+        conta, studies traz o histórico completo de candidaturas e participações
+        (incluindo CANCELLED), ordenado por studyId e candidateId crescentes.
+        Retorna [] quando não há registros para os filtros aplicados.
+
+        Estados derivados da conta (PatientAccountStatus):
+        - ACTIVE: conta ativada pelo participante (active=true,
+          activationPending=false e archivedAt ausente).
+        - PENDING_ACTIVATION: conta nunca ativada (activationPending=true,
+          archivedAt ausente) com convite ainda vigente (expiresAt > agora).
+        - EXPIRED: conta nunca ativada (activationPending=true, archivedAt
+          ausente) cujo convite venceu (expiresAt <= agora) ou foi invalidado
+          antes da ativação; elegível para POST /api/patients/{userId}/archive-expired.
+        - ARCHIVED: conta nunca ativada arquivada logicamente (archivedAt
+          preenchido). Não autentica nem ativa código antigo; ao emitir novo
+          convite (recadastro em POST /api/studies/{studyId}/candidates ou
+          reemissão em POST /api/studies/{studyId}/candidates/{candidateId}/invitation),
+          archivedAt é limpo e a conta retorna para PENDING_ACTIVATION.
+        - DEACTIVATED: conta desativada pelo coordenador (active=false,
+          activationPending=false, archivedAt ausente), preservando todo o
+          histórico de candidaturas e participações.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: status
+          in: query
+          required: false
+          description: Filtra pela situação derivada da conta PARTICIPANT
+          schema:
+            $ref: '#/components/schemas/PatientAccountStatus'
+        - name: search
+          in: query
+          required: false
+          description: Busca textual parcial (case-insensitive) por nome ou e-mail da conta
+          schema:
+            type: string
+            maxLength: 120
+      responses:
+        '200':
+          description: Contas de pacientes/candidatos encontradas
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PatientAccount'
+              example:
+                - userId: 9
+                  name: Ana Souza
+                  email: ana.souza@exemplo.test
+                  accountStatus: ACTIVE
+                  hasActiveParticipation: true
+                  studies:
+                    - studyId: 1
+                      studyTitle: Acompanhamento de hipertensão
+                      studyStatus: EXECUTION
+                      candidateId: 14
+                      candidateStatus: INCLUDED
+                      participantId: 4
+                      participationStatus: ACTIVE
+                - userId: 15
+                  name: Bruno Costa
+                  email: bruno.costa@exemplo.test
+                  accountStatus: EXPIRED
+                  hasActiveParticipation: false
+                  activationExpiresAt: '2026-11-20T12:00:00Z'
+                  studies:
+                    - studyId: 1
+                      studyTitle: Acompanhamento de hipertensão
+                      studyStatus: RECRUITMENT
+                      candidateId: 21
+                      candidateStatus: INVITED
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/patients/{userId}/deactivate:
+    parameters:
+      - $ref: '#/components/parameters/UserId'
+    post:
+      tags: [Pacientes]
+      summary: Desativa com segurança uma conta de paciente (Backlog 2.3, T32.1)
+      description: |
+        Somente COORDINATOR; ADMINISTRATOR, RESEARCHER e PARTICIPANT recebem 403.
+        Desativa uma conta PARTICIPANT em transação com bloqueio pessimista da
+        conta sem apagar usuários, candidaturas, participações ou histórico, e
+        invalida eventual convite de ativação ainda não utilizado. Quando a
+        conta estiver em ARCHIVED, a desativação limpa archivedAt e transita a
+        conta para DEACTIVATED (200 OK). Após desativada, a conta não autentica
+        em /api/auth/login (401) nem ativa código antigo em /api/auth/activation
+        (400 ACTIVATION_INVALID).
+
+        Regras e erros:
+        - 404: usuário inexistente ou cujo perfil não é PARTICIPANT (contas da
+          equipe continuam em /api/users).
+        - 409 PATIENT_ALREADY_DEACTIVATED: a conta já está em DEACTIVATED.
+        - 409 PATIENT_HAS_ACTIVE_PARTICIPATION: a conta possui participação com
+          status ACTIVE em ao menos um estudo; é necessário registrar a retirada
+          do participante via RF16 antes de desativar a conta.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Conta do paciente desativada com histórico preservado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PatientAccount'
+              example:
+                userId: 9
+                name: Ana Souza
+                email: ana.souza@exemplo.test
+                accountStatus: DEACTIVATED
+                hasActiveParticipation: false
+                studies:
+                  - studyId: 1
+                    studyTitle: Acompanhamento de hipertensão
+                    studyStatus: EXECUTION
+                    candidateId: 14
+                    candidateStatus: INCLUDED
+                    participantId: 4
+                    participationStatus: WITHDRAWN
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/patients/{userId}/archive-expired:
+    parameters:
+      - $ref: '#/components/parameters/UserId'
+    post:
+      tags: [Pacientes]
+      summary: Arquiva conta de paciente nunca ativada com convite expirado (Backlog 2.4, T32.1)
+      description: |
+        Somente COORDINATOR; ADMINISTRATOR, RESEARCHER e PARTICIPANT recebem 403.
+        Marca logicamente (archivedAt) uma conta PARTICIPANT em estado EXPIRED
+        (nunca ativada e com convite vencido ou ausente), sem excluir
+        candidaturas nem registros históricos, e invalida o convite pendente.
+        Conta arquivada não autentica nem ativa código antigo; ao emitir novo
+        convite (recadastro em POST /api/studies/{studyId}/candidates ou
+        reemissão em POST /api/studies/{studyId}/candidates/{candidateId}/invitation),
+        archivedAt é limpo e a conta retorna para PENDING_ACTIVATION.
+
+        Regras e erros:
+        - 404: usuário inexistente ou cujo perfil não é PARTICIPANT.
+        - 409 PATIENT_NOT_EXPIRED: a conta não está em EXPIRED (inclui contas
+          em ACTIVE, PENDING_ACTIVATION com convite vigente, DEACTIVATED ou já
+          em ARCHIVED).
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Conta expirada arquivada logicamente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PatientAccount'
+              example:
+                userId: 15
+                name: Bruno Costa
+                email: bruno.costa@exemplo.test
+                accountStatus: ARCHIVED
+                hasActiveParticipation: false
+                archivedAt: '2026-11-26T15:30:00Z'
+                studies:
+                  - studyId: 1
+                    studyTitle: Acompanhamento de hipertensão
+                    studyStatus: RECRUITMENT
+                    candidateId: 21
+                    candidateStatus: INVITED
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
 
 components:
   securitySchemes:
@@ -1126,6 +3245,54 @@ components:
         type: integer
         format: int64
         minimum: 1
+    VisitId:
+      name: visitId
+      in: path
+      required: true
+      description: Identificador BIGINT da visita agendada
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+    VisitVersion:
+      name: If-Match
+      in: header
+      required: true
+      description: |
+        ETag forte com ScheduledVisit.version entre aspas, por exemplo "0".
+        É a versão da visita agendada, não a do estudo. Divergência responde 409.
+      schema:
+        type: string
+        pattern: '^"[0-9]+"$'
+    ActivityId:
+      name: activityId
+      in: path
+      required: true
+      description: Identificador BIGINT da atividade da visita prevista
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+    RescheduleRequestId:
+      name: requestId
+      in: path
+      required: true
+      description: Identificador BIGINT da solicitação de reagendamento
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+    RescheduleRequestVersion:
+      name: If-Match
+      in: header
+      required: true
+      description: |
+        ETag forte com VisitRescheduleRequest.version entre aspas, por exemplo "0".
+        É a versão da solicitação de reagendamento, não a da visita nem a do estudo.
+        Divergência responde 409.
+      schema:
+        type: string
+        pattern: '^"[0-9]+"$'
   schemas:
     UserRole:
       type: string
@@ -1182,6 +3349,43 @@ components:
           $ref: '#/components/schemas/UserRole'
         active:
           type: boolean
+        mustChangePassword:
+          type: boolean
+          readOnly: true
+          default: false
+          description: |
+            true na sessão aberta pela ativação do candidato, até a senha ser
+            definida em PUT /api/auth/password. Enquanto true, só a troca de
+            senha e o logout são aceitos.
+    ActivationRequest:
+      type: object
+      required: [email, activationCode]
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 255
+        activationCode:
+          type: string
+          minLength: 1
+          maxLength: 32
+          writeOnly: true
+          description: Código de uso único exibido ao coordenador no cadastro do candidato
+    PasswordChangeRequest:
+      type: object
+      required: [newPassword]
+      properties:
+        currentPassword:
+          type: string
+          writeOnly: true
+          description: Obrigatória quando mustChangePassword=false
+        newPassword:
+          type: string
+          minLength: 8
+          maxLength: 72
+          pattern: '^(?=.*[A-Za-z])(?=.*[0-9]).{8,72}$'
+          writeOnly: true
+          description: 8 a 72 caracteres, com ao menos uma letra e um número
     LoginRequest:
       type: object
       required: [email, password]
@@ -1428,7 +3632,7 @@ components:
             format: int64
     CandidateCreateRequest:
       type: object
-      required: [name, age]
+      required: [name, age, email, phone]
       properties:
         name:
           type: string
@@ -1440,9 +3644,65 @@ components:
           minimum: 1
           maximum: 130
           description: Idade informada no cadastro; elegibilidade depende dos critérios do estudo
+        email:
+          type: string
+          format: email
+          maxLength: 255
+          description: Identifica a conta PARTICIPANT do candidato; comparação sem diferença de maiúsculas
+        phone:
+          type: string
+          minLength: 8
+          maxLength: 20
+          pattern: '^\+?[0-9 ()-]{8,20}$'
+          description: Telefone fictício com DDD; aceita dígitos, espaço, parênteses, hífen e + inicial
+    CandidateStatus:
+      type: string
+      description: |
+        Andamento do candidato no fluxo de identidade e consentimento, calculado
+        pelo backend. Não substitui eligibilityStatus, que segue separado.
+        - INVITED=Convidado: conta criada, aguardando o primeiro acesso.
+        - ACTIVE=Conta ativa: conta ativa, elegibilidade ainda não ELIGIBLE.
+        - CONSENT_PENDING=Aguardando decisão: conta ativa e ELIGIBLE, sem decisão;
+          o convite aparece no app.
+        - GRANTED=Aceitou: o candidato aceitou o termo simulado.
+        - DECLINED=Recusou: o candidato recusou o termo simulado.
+        - INCLUDED=Incluído: o coordenador incluiu o candidato como participante.
+        - CANCELLED=Cancelado: o coordenador cancelou a candidatura antes da
+          inclusão. É final; a pessoa pode ser cadastrada de novo no estudo.
+      enum: [INVITED, ACTIVE, CONSENT_PENDING, GRANTED, DECLINED, INCLUDED, CANCELLED]
+    CandidateCancellationRequest:
+      type: object
+      required: [reason]
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+          description: Motivo do cancelamento; espaços nas extremidades são removidos
+    CandidateActivation:
+      type: object
+      required: [expiresAt, expired]
+      properties:
+        expiresAt:
+          type: string
+          format: date-time
+          description: Emissão do código + 72 horas
+        expired:
+          type: boolean
+          description: true quando o prazo passou; o coordenador pode gerar um novo código
+        activationCode:
+          type: string
+          readOnly: true
+          description: |
+            Somente demonstração (Sprint 3): exibido ao coordenador enquanto não
+            há envio por e-mail. Aparece apenas nas respostas do cadastro do
+            candidato e de geração de novo código, no momento em que o código é
+            gerado; nenhuma consulta posterior o devolve. Será removido quando o
+            código passar a ser enviado ao candidato. Não deve ser guardado nem
+            registrado em log.
     Candidate:
       type: object
-      required: [id, studyId, name, age, eligibilityStatus]
+      required: [id, studyId, name, age, email, phone, userId, status, eligibilityStatus, consentStatus]
       properties:
         id:
           type: integer
@@ -1460,8 +3720,44 @@ components:
           format: int32
           minimum: 1
           maximum: 130
+        email:
+          type: string
+          format: email
+          maxLength: 255
+        phone:
+          type: string
+          maxLength: 20
+        userId:
+          type: integer
+          format: int64
+          readOnly: true
+          description: Conta PARTICIPANT vinculada ao candidato
+        status:
+          $ref: '#/components/schemas/CandidateStatus'
         eligibilityStatus:
           $ref: '#/components/schemas/EligibilityStatus'
+        consentStatus:
+          $ref: '#/components/schemas/ConsentStatus'
+        activation:
+          $ref: '#/components/schemas/CandidateActivation'
+        cancellation:
+          $ref: '#/components/schemas/CandidateCancellation'
+    CandidateCancellation:
+      type: object
+      description: Presente só quando status=CANCELLED
+      required: [reason, cancelledAt, cancelledByUserId]
+      properties:
+        reason:
+          type: string
+          maxLength: 500
+        cancelledAt:
+          type: string
+          format: date-time
+          readOnly: true
+        cancelledByUserId:
+          type: integer
+          format: int64
+          readOnly: true
     EligibilityStatus:
       type: string
       description: PENDING=Pendente; ELIGIBLE=Elegível; INELIGIBLE=Não elegível
@@ -1547,9 +3843,223 @@ components:
           type: string
           format: date-time
           description: Horário da decisão; ausente quando status=PENDING
+        recordedByUserId:
+          type: integer
+          format: int64
+          readOnly: true
+          description: >-
+            Conta que registrou a decisão (o próprio candidato desde a Sprint 3);
+            ausente quando status=PENDING ou em decisões anteriores à Sprint 3
+    StudyInvitationSummary:
+      type: object
+      required: [candidateId, studyId, studyTitle, status]
+      properties:
+        candidateId:
+          type: integer
+          format: int64
+          readOnly: true
+          description: Candidatura da conta autenticada neste estudo
+        studyId:
+          type: integer
+          format: int64
+          readOnly: true
+        studyTitle:
+          type: string
+          readOnly: true
+        status:
+          $ref: '#/components/schemas/CandidateStatus'
+        decidedAt:
+          type: string
+          format: date-time
+          readOnly: true
+          description: Instante da decisão; ausente em CONSENT_PENDING
+    StudyInvitation:
+      type: object
+      required: [candidateId, studyId, studyTitle, studyObjective, startDate, endDate,
+                 responsibleName, plannedVisits, termText, status]
+      properties:
+        candidateId:
+          type: integer
+          format: int64
+          readOnly: true
+        studyId:
+          type: integer
+          format: int64
+          readOnly: true
+        studyTitle:
+          type: string
+          readOnly: true
+        studyObjective:
+          type: string
+          readOnly: true
+        startDate:
+          type: string
+          format: date
+          readOnly: true
+        endDate:
+          type: string
+          format: date
+          readOnly: true
+        responsibleName:
+          type: string
+          readOnly: true
+          description: Nome do pesquisador responsável pelo estudo
+        plannedVisits:
+          type: array
+          readOnly: true
+          description: Visitas previstas do protocolo, na ordem, com suas atividades
+          items:
+            $ref: '#/components/schemas/PlannedVisit'
+        termText:
+          type: string
+          readOnly: true
+          description: |
+            Texto fixo do termo simulado. Deve informar que o termo é fictício,
+            sem valor legal, e que nenhum dado real é coletado.
+        status:
+          $ref: '#/components/schemas/CandidateStatus'
+        decidedAt:
+          type: string
+          format: date-time
+          readOnly: true
+          description: Instante da decisão; ausente em CONSENT_PENDING
+    ParticipantStudy:
+      type: object
+      description: |
+        Estudo em que a conta autenticada participa (RF17). Quando houver
+        solicitação de retirada voluntária (RF20), withdrawalRequest traz o
+        pedido mais recente (ausente caso nunca tenha solicitado).
+      required: [participantId, studyId, studyTitle, studyObjective, studyStatus, startDate,
+                 endDate, responsibleName, participationStatus, includedAt, plannedVisits]
+      properties:
+        participantId:
+          type: integer
+          format: int64
+          readOnly: true
+          description: Participação da conta neste estudo
+        studyId:
+          type: integer
+          format: int64
+          readOnly: true
+        studyTitle:
+          type: string
+          readOnly: true
+        studyObjective:
+          type: string
+          readOnly: true
+        studyStatus:
+          $ref: '#/components/schemas/StudyStatus'
+        startDate:
+          type: string
+          format: date
+          readOnly: true
+        endDate:
+          type: string
+          format: date
+          readOnly: true
+        responsibleName:
+          type: string
+          readOnly: true
+          description: Nome do pesquisador responsável pelo estudo
+        participationStatus:
+          $ref: '#/components/schemas/ParticipantStatus'
+        includedAt:
+          type: string
+          format: date-time
+          readOnly: true
+        withdrawnAt:
+          type: string
+          format: date-time
+          readOnly: true
+          description: |
+            Instante da retirada; ausente quando participationStatus=ACTIVE. O
+            motivo e a autoria da retirada não são expostos ao participante.
+        withdrawalRequest:
+          $ref: '#/components/schemas/ParticipantWithdrawalRequestView'
+        plannedVisits:
+          type: array
+          readOnly: true
+          description: Visitas previstas do protocolo, na ordem, com suas atividades; [] quando não houver
+          items:
+            $ref: '#/components/schemas/PlannedVisit'
+    ParticipantVisit:
+      type: object
+      description: Visita agendada da conta autenticada (RF18)
+      required: [id, studyId, studyTitle, participantId, plannedVisitId, plannedVisitName,
+                 scheduledAt, status, activities]
+      properties:
+        id:
+          type: integer
+          format: int64
+          readOnly: true
+        studyId:
+          type: integer
+          format: int64
+          readOnly: true
+        studyTitle:
+          type: string
+          readOnly: true
+        participantId:
+          type: integer
+          format: int64
+          readOnly: true
+          description: Participação da conta no estudo da visita
+        plannedVisitId:
+          type: integer
+          format: int64
+          readOnly: true
+        plannedVisitName:
+          type: string
+          readOnly: true
+          description: Nome da visita prevista no protocolo
+        scheduledAt:
+          type: string
+          format: date-time
+          readOnly: true
+        status:
+          $ref: '#/components/schemas/ScheduledVisitStatus'
+        outcomeAt:
+          type: string
+          format: date-time
+          readOnly: true
+          description: Instante do desfecho; ausente em SCHEDULED
+        cancellationReason:
+          type: string
+          readOnly: true
+          description: Justificativa do cancelamento; presente só em CANCELLED
+        presenceConfirmedAt:
+          type: string
+          format: date-time
+          readOnly: true
+          description: >
+            Instante da confirmação de presença prevista (RF19); ausente
+            enquanto o participante não confirmar. Nunca altera status=SCHEDULED.
+        rescheduleRequest:
+          $ref: '#/components/schemas/ParticipantRescheduleRequest'
+        activities:
+          type: array
+          readOnly: true
+          description: Atividades previstas da visita na ordem do protocolo; [] quando não houver
+          items:
+            $ref: '#/components/schemas/PlannedActivity'
+    ParticipantVisits:
+      type: object
+      description: Visitas da conta autenticada separadas em próximas e histórico (RF18)
+      required: [upcoming, history]
+      properties:
+        upcoming:
+          type: array
+          description: Visitas SCHEDULED, por scheduledAt crescente
+          items:
+            $ref: '#/components/schemas/ParticipantVisit'
+        history:
+          type: array
+          description: Visitas DONE, ABSENT ou CANCELLED, por scheduledAt decrescente
+          items:
+            $ref: '#/components/schemas/ParticipantVisit'
     Participant:
       type: object
-      required: [id, studyId, candidateId, candidateName, includedAt]
+      required: [id, studyId, candidateId, candidateName, includedAt, status]
       properties:
         id:
           type: integer
@@ -1570,6 +4080,979 @@ components:
           type: string
           format: date-time
           readOnly: true
+        status:
+          $ref: '#/components/schemas/ParticipantStatus'
+        withdrawal:
+          $ref: '#/components/schemas/ParticipantWithdrawal'
+    ParticipantStatus:
+      type: string
+      description: ACTIVE=Ativo; WITHDRAWN=Retirado (final)
+      enum: [ACTIVE, WITHDRAWN]
+    ParticipantWithdrawalRequest:
+      type: object
+      required: [reason]
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+          description: Motivo da retirada; espaços nas extremidades são removidos
+    ParticipantWithdrawal:
+      type: object
+      description: Presente só quando status=WITHDRAWN
+      required: [reason, withdrawnAt, withdrawnByUserId, cancelledVisitCount]
+      properties:
+        reason:
+          type: string
+          maxLength: 500
+        withdrawnAt:
+          type: string
+          format: date-time
+          readOnly: true
+        withdrawnByUserId:
+          type: integer
+          format: int64
+          readOnly: true
+          description: Coordenador que registrou a retirada
+        cancelledVisitCount:
+          type: integer
+          minimum: 0
+          readOnly: true
+          description: Quantidade de visitas futuras canceladas pela retirada
+    WithdrawalRequestStatus:
+      type: string
+      description: |
+        Situação da solicitação de retirada voluntária (RF20):
+        PENDING=Aguardando efetivação pelo coordenador via RF16;
+        COMPLETED=Concluída automaticamente ao efetivar a retirada em RF16 (com
+        resolvedByUserId e resolvedAt);
+        CANCELLED=Cancelada automaticamente pelo sistema ao encerrar (CLOSED) ou
+        cancelar (CANCELLED) o estudo.
+      enum: [PENDING, COMPLETED, CANCELLED]
+    VoluntaryWithdrawalRequestCreate:
+      type: object
+      description: Pedido opcional de retirada voluntária enviado pelo participante (RF20)
+      properties:
+        reason:
+          type: string
+          maxLength: 500
+          description: |
+            Motivo opcional informado pelo participante; espaços nas
+            extremidades são removidos e valores em branco equivalem a motivo
+            não informado.
+    ParticipantWithdrawalRequestView:
+      type: object
+      description: |
+        Visão do participante sobre a solicitação de retirada voluntária mais
+        recente (RF20). A autoria da resolução não é exposta ao participante.
+      required: [id, participantId, studyId, status, requestedAt]
+      properties:
+        id:
+          type: integer
+          format: int64
+          readOnly: true
+        participantId:
+          type: integer
+          format: int64
+          readOnly: true
+          description: Participação da conta autenticada no estudo
+        studyId:
+          type: integer
+          format: int64
+          readOnly: true
+        status:
+          $ref: '#/components/schemas/WithdrawalRequestStatus'
+        reason:
+          type: string
+          maxLength: 500
+          readOnly: true
+          description: Motivo informado pelo participante, quando preenchido
+        requestedAt:
+          type: string
+          format: date-time
+          readOnly: true
+          description: Instante de criação da solicitação atribuído pelo servidor
+        resolvedAt:
+          type: string
+          format: date-time
+          readOnly: true
+          description: |
+            Instante da conclusão (RF16) ou do cancelamento automático pelo
+            ciclo de vida do estudo; ausente em PENDING.
+    WithdrawalRequest:
+      type: object
+      description: Solicitação de retirada voluntária exibida à equipe do estudo (RF20)
+      required: [id, studyId, participantId, participantName, status, requestedAt]
+      properties:
+        id:
+          type: integer
+          format: int64
+          readOnly: true
+        studyId:
+          type: integer
+          format: int64
+          readOnly: true
+        participantId:
+          type: integer
+          format: int64
+          readOnly: true
+        participantName:
+          type: string
+          readOnly: true
+          description: Nome do participante incluído, para exibição em listas
+        status:
+          $ref: '#/components/schemas/WithdrawalRequestStatus'
+        reason:
+          type: string
+          maxLength: 500
+          readOnly: true
+          description: Motivo opcional informado pelo participante, quando preenchido
+        requestedAt:
+          type: string
+          format: date-time
+          readOnly: true
+        resolvedByUserId:
+          type: integer
+          format: int64
+          readOnly: true
+          description: |
+            Usuário que efetivou a retirada (COMPLETED) ou encerrou/cancelou o
+            estudo (CANCELLED); ausente em PENDING.
+        resolvedAt:
+          type: string
+          format: date-time
+          readOnly: true
+          description: Instante de conclusão ou cancelamento; ausente em PENDING
+    ActivityResultWriteRequest:
+      type: object
+      required: [value]
+      properties:
+        value:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: Valor fictício em texto livre (ex. "120x80 mmHg"); sem interpretação clínica
+        note:
+          type: string
+          maxLength: 500
+          description: Observação opcional
+    ActivityResult:
+      type: object
+      required: [visitId, activityId, activityName, value, recordedByUserId, recordedAt]
+      properties:
+        visitId:
+          type: integer
+          format: int64
+          readOnly: true
+        activityId:
+          type: integer
+          format: int64
+          readOnly: true
+        activityName:
+          type: string
+          readOnly: true
+          description: Nome atual da atividade prevista no protocolo
+        value:
+          type: string
+          maxLength: 200
+        note:
+          type: string
+          maxLength: 500
+        recordedByUserId:
+          type: integer
+          format: int64
+          readOnly: true
+          description: Pesquisador da última gravação
+        recordedAt:
+          type: string
+          format: date-time
+          readOnly: true
+          description: Instante da última gravação
+    VisitResultActivity:
+      type: object
+      required: [activityId, name, description, position]
+      properties:
+        activityId:
+          type: integer
+          format: int64
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        position:
+          type: integer
+          minimum: 1
+          readOnly: true
+          description: Ordem da atividade no protocolo
+        result:
+          $ref: '#/components/schemas/ActivityResult'
+    VisitResults:
+      type: object
+      required: [visitId, plannedVisitId, plannedVisitName, status, activities]
+      properties:
+        visitId:
+          type: integer
+          format: int64
+          readOnly: true
+        plannedVisitId:
+          type: integer
+          format: int64
+          readOnly: true
+        plannedVisitName:
+          type: string
+          readOnly: true
+        status:
+          $ref: '#/components/schemas/ScheduledVisitStatus'
+        activities:
+          type: array
+          readOnly: true
+          description: Atividades na ordem do protocolo; result ausente quando ainda não registrado
+          items:
+            $ref: '#/components/schemas/VisitResultActivity'
+    ParticipantHistoryVisit:
+      description: Visita agendada com desfecho e resultados por atividade
+      allOf:
+        - $ref: '#/components/schemas/ScheduledVisit'
+        - type: object
+          required: [results]
+          properties:
+            results:
+              type: array
+              readOnly: true
+              description: Resultados registrados, na ordem do protocolo; [] quando não há
+              items:
+                $ref: '#/components/schemas/ActivityResult'
+    ParticipantHistory:
+      type: object
+      required: [participant, visits]
+      properties:
+        participant:
+          $ref: '#/components/schemas/Participant'
+        visits:
+          type: array
+          readOnly: true
+          description: Visitas em ordem cronológica de scheduledAt; [] quando não há
+          items:
+            $ref: '#/components/schemas/ParticipantHistoryVisit'
+    ScheduledVisitStatus:
+      type: string
+      description: |
+        SCHEDULED=Agendada; DONE=Realizada; ABSENT=Ausente; CANCELLED=Cancelada.
+        DONE, ABSENT e CANCELLED são finais.
+      enum: [SCHEDULED, DONE, ABSENT, CANCELLED]
+    VisitOutcome:
+      type: string
+      description: Desfecho aceito no registro; SCHEDULED não é aceito no corpo
+      enum: [DONE, ABSENT, CANCELLED]
+    ScheduledVisitCreateRequest:
+      type: object
+      required: [plannedVisitId, scheduledAt]
+      properties:
+        plannedVisitId:
+          type: integer
+          format: int64
+          minimum: 1
+          description: Visita prevista do protocolo do mesmo estudo
+        scheduledAt:
+          type: string
+          format: date-time
+          description: |
+            Data e hora da visita, ISO 8601 com fuso (ex. 2026-11-20T09:00:00-03:00).
+            Deve ser futura e cair dentro do período do estudo (dia no fuso
+            America/Fortaleza).
+    VisitOutcomeRequest:
+      type: object
+      required: [outcome]
+      properties:
+        outcome:
+          $ref: '#/components/schemas/VisitOutcome'
+        note:
+          type: string
+          maxLength: 500
+          description: Observação opcional; obrigatória (justificativa) quando outcome=CANCELLED
+    ScheduledVisit:
+      type: object
+      required: [id, studyId, participantId, participantName, plannedVisitId, plannedVisitName,
+                 scheduledAt, status, createdByUserId, createdAt, version]
+      properties:
+        id:
+          type: integer
+          format: int64
+          readOnly: true
+        studyId:
+          type: integer
+          format: int64
+          readOnly: true
+        participantId:
+          type: integer
+          format: int64
+          readOnly: true
+        participantName:
+          type: string
+          readOnly: true
+          description: Nome do candidato incluído, para exibição em listas
+        plannedVisitId:
+          type: integer
+          format: int64
+        plannedVisitName:
+          type: string
+          readOnly: true
+          description: Nome da visita prevista no momento da consulta
+        scheduledAt:
+          type: string
+          format: date-time
+        status:
+          $ref: '#/components/schemas/ScheduledVisitStatus'
+        createdByUserId:
+          type: integer
+          format: int64
+          readOnly: true
+          description: Coordenador que agendou
+        createdAt:
+          type: string
+          format: date-time
+          readOnly: true
+        outcomeByUserId:
+          type: integer
+          format: int64
+          readOnly: true
+          description: Autor do desfecho; ausente enquanto status=SCHEDULED
+        outcomeAt:
+          type: string
+          format: date-time
+          readOnly: true
+          description: Instante do desfecho; ausente enquanto status=SCHEDULED
+        outcomeNote:
+          type: string
+          readOnly: true
+          description: Observação ou justificativa do desfecho, quando houver
+        presenceConfirmedAt:
+          type: string
+          format: date-time
+          readOnly: true
+          description: >
+            Instante da confirmação de presença prevista pelo participante (RF19);
+            ausente enquanto não confirmada ou em nova visita criada por
+            reagendamento. Não altera ScheduledVisit.version.
+        rescheduleRequest:
+          $ref: '#/components/schemas/VisitRescheduleRequestSummary'
+        version:
+          type: integer
+          format: int64
+          readOnly: true
+          description: >
+            Versão para If-Match (também enviada no cabeçalho ETag); muda
+            apenas em desfechos/cancelamentos, não ao confirmar presença.
+    RescheduleRequestStatus:
+      type: string
+      description: |
+        Situação da solicitação de reagendamento (RF19):
+        PENDING=Aguardando análise da coordenação;
+        ACCEPTED=Aceita com criação atômica de novo agendamento;
+        DECLINED=Recusada com justificativa (visita original segue válida);
+        CANCELLED=Cancelada automaticamente por desfecho (RF13), retirada (RF16)
+        ou encerramento/cancelamento do estudo.
+      enum: [PENDING, ACCEPTED, DECLINED, CANCELLED]
+    RescheduleRequestDecision:
+      type: string
+      description: Decisão do coordenador sobre solicitação PENDING (RF19)
+      enum: [ACCEPTED, DECLINED]
+    VisitRescheduleRequestCreate:
+      type: object
+      description: Pedido de reagendamento enviado pelo participante autenticado (RF19)
+      required: [reason]
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+          description: Motivo obrigatório do pedido de reagendamento (não pode ficar em branco)
+        suggestedScheduledAt:
+          type: string
+          format: date-time
+          description: |
+            Data e hora sugeridas pelo participante, opcional, ISO 8601 com fuso
+            (ex. 2027-03-17T14:00:00-03:00). Quando informada, deve ser futura
+            e cair dentro do período do estudo no fuso America/Fortaleza.
+    ParticipantRescheduleRequest:
+      type: object
+      description: Visão do participante sobre a solicitação de reagendamento de uma visita (RF19)
+      required: [id, visitId, status, reason, createdAt]
+      properties:
+        id:
+          type: integer
+          format: int64
+          readOnly: true
+        visitId:
+          type: integer
+          format: int64
+          readOnly: true
+          description: Identificador da visita agendada original vinculada ao pedido
+        status:
+          $ref: '#/components/schemas/RescheduleRequestStatus'
+        reason:
+          type: string
+          readOnly: true
+          description: Motivo informado pelo participante na abertura do pedido
+        suggestedScheduledAt:
+          type: string
+          format: date-time
+          readOnly: true
+          description: Data/hora sugerida pelo participante, quando informada
+        createdAt:
+          type: string
+          format: date-time
+          readOnly: true
+        decidedAt:
+          type: string
+          format: date-time
+          readOnly: true
+          description: Instante da decisão da coordenação ou do cancelamento automático; ausente em PENDING
+        decisionNote:
+          type: string
+          readOnly: true
+          description: Justificativa ou observação da decisão (obrigatória em DECLINED); ausente quando não houver
+        newScheduledVisitId:
+          type: integer
+          format: int64
+          readOnly: true
+          description: Identificador da nova visita SCHEDULED criada; presente só quando status=ACCEPTED
+        newScheduledAt:
+          type: string
+          format: date-time
+          readOnly: true
+          description: Data e hora da nova visita criada; presente só quando status=ACCEPTED
+    VisitRescheduleRequestSummary:
+      type: object
+      description: Resumo da solicitação de reagendamento mais recente vinculada a uma ScheduledVisit (RF19)
+      required: [id, status, reason, createdAt, version]
+      properties:
+        id:
+          type: integer
+          format: int64
+          readOnly: true
+        status:
+          $ref: '#/components/schemas/RescheduleRequestStatus'
+        reason:
+          type: string
+          readOnly: true
+        suggestedScheduledAt:
+          type: string
+          format: date-time
+          readOnly: true
+        createdAt:
+          type: string
+          format: date-time
+          readOnly: true
+        decidedByUserId:
+          type: integer
+          format: int64
+          readOnly: true
+          description: Coordenador que decidiu (ACCEPTED ou DECLINED); ausente em PENDING ou CANCELLED automático
+        decidedAt:
+          type: string
+          format: date-time
+          readOnly: true
+          description: Instante da decisão ou do cancelamento automático; ausente em PENDING
+        decisionNote:
+          type: string
+          readOnly: true
+          description: Observação ou justificativa da decisão, quando houver
+        newScheduledVisitId:
+          type: integer
+          format: int64
+          readOnly: true
+          description: Identificador da nova visita SCHEDULED criada; presente só em ACCEPTED
+        newScheduledAt:
+          type: string
+          format: date-time
+          readOnly: true
+          description: Data/hora da nova visita criada; presente só em ACCEPTED
+        version:
+          type: integer
+          format: int64
+          readOnly: true
+          description: Versão da solicitação para envio em If-Match ao decidir o pedido
+    VisitRescheduleRequest:
+      type: object
+      description: Solicitação de reagendamento exibida à equipe do estudo (RF19)
+      required: [id, studyId, participantId, participantName, visitId, plannedVisitId,
+                 plannedVisitName, originalScheduledAt, status, reason,
+                 requestedByUserId, createdAt, version]
+      properties:
+        id:
+          type: integer
+          format: int64
+          readOnly: true
+        studyId:
+          type: integer
+          format: int64
+          readOnly: true
+        participantId:
+          type: integer
+          format: int64
+          readOnly: true
+        participantName:
+          type: string
+          readOnly: true
+        visitId:
+          type: integer
+          format: int64
+          readOnly: true
+          description: Identificador da visita agendada original
+        plannedVisitId:
+          type: integer
+          format: int64
+          readOnly: true
+        plannedVisitName:
+          type: string
+          readOnly: true
+        originalScheduledAt:
+          type: string
+          format: date-time
+          readOnly: true
+          description: Data/hora originalmente agendada da visita vinculada
+        status:
+          $ref: '#/components/schemas/RescheduleRequestStatus'
+        reason:
+          type: string
+          readOnly: true
+        suggestedScheduledAt:
+          type: string
+          format: date-time
+          readOnly: true
+        requestedByUserId:
+          type: integer
+          format: int64
+          readOnly: true
+          description: Usuário PARTICIPANT que abriu a solicitação
+        createdAt:
+          type: string
+          format: date-time
+          readOnly: true
+        decidedByUserId:
+          type: integer
+          format: int64
+          readOnly: true
+          description: Coordenador que decidiu (ACCEPTED ou DECLINED); ausente em PENDING ou CANCELLED automático
+        decidedAt:
+          type: string
+          format: date-time
+          readOnly: true
+          description: Instante da decisão ou do cancelamento automático; ausente em PENDING
+        decisionNote:
+          type: string
+          readOnly: true
+          description: Observação do aceite ou justificativa obrigatória da recusa
+        newScheduledVisitId:
+          type: integer
+          format: int64
+          readOnly: true
+          description: Identificador da nova visita SCHEDULED criada; presente só em ACCEPTED
+        newScheduledAt:
+          type: string
+          format: date-time
+          readOnly: true
+          description: Data/hora da nova visita criada; presente só em ACCEPTED
+        version:
+          type: integer
+          format: int64
+          readOnly: true
+          description: Versão para If-Match na decisão; também enviada no cabeçalho ETag
+    RescheduleRequestDecisionRequest:
+      type: object
+      description: Decisão do coordenador sobre solicitação PENDING (RF19)
+      required: [decision]
+      properties:
+        decision:
+          $ref: '#/components/schemas/RescheduleRequestDecision'
+        newScheduledAt:
+          type: string
+          format: date-time
+          description: |
+            Nova data e hora da visita, ISO 8601 com fuso. Obrigatória quando
+            decision=ACCEPTED; deve ser futura e estar dentro do período do
+            estudo (dia no fuso America/Fortaleza). Deve ficar ausente em
+            DECLINED (seu envio responde 400 RESCHEDULE_NEW_DATE_NOT_ALLOWED).
+        note:
+          type: string
+          maxLength: 500
+          description: |
+            Observação opcional em ACCEPTED; justificativa obrigatória (não
+            pode ficar em branco após trim) quando decision=DECLINED.
+    RescheduleRequestDecisionResponse:
+      type: object
+      description: |
+        Resultado da decisão sobre solicitação de reagendamento (RF19): traz a
+        solicitação atualizada, a visita original atualizada (CANCELLED em
+        ACCEPTED; SCHEDULED em DECLINED) e a nova visita SCHEDULED quando aceita.
+      required: [request, originalVisit]
+      properties:
+        request:
+          $ref: '#/components/schemas/VisitRescheduleRequest'
+        originalVisit:
+          $ref: '#/components/schemas/ScheduledVisit'
+        newVisit:
+          $ref: '#/components/schemas/ScheduledVisit'
+    StudyCounts:
+      type: object
+      description: Quantitativo consolidado de estudos por situação (RF21)
+      required: [total, planning, recruitment, execution, closed, cancelled]
+      properties:
+        total:
+          type: integer
+          minimum: 0
+          readOnly: true
+        planning:
+          type: integer
+          minimum: 0
+          readOnly: true
+        recruitment:
+          type: integer
+          minimum: 0
+          readOnly: true
+        execution:
+          type: integer
+          minimum: 0
+          readOnly: true
+        closed:
+          type: integer
+          minimum: 0
+          readOnly: true
+        cancelled:
+          type: integer
+          minimum: 0
+          readOnly: true
+    CandidateStatusCounts:
+      type: object
+      description: Distribuição de candidaturas pelos sete valores de CandidateStatus (RF21/RF22)
+      required: [invited, active, consentPending, granted, declined, included, cancelled]
+      properties:
+        invited:
+          type: integer
+          minimum: 0
+          readOnly: true
+        active:
+          type: integer
+          minimum: 0
+          readOnly: true
+        consentPending:
+          type: integer
+          minimum: 0
+          readOnly: true
+        granted:
+          type: integer
+          minimum: 0
+          readOnly: true
+        declined:
+          type: integer
+          minimum: 0
+          readOnly: true
+        included:
+          type: integer
+          minimum: 0
+          readOnly: true
+        cancelled:
+          type: integer
+          minimum: 0
+          readOnly: true
+    EligibilityStatusCounts:
+      type: object
+      description: |
+        Contagem de elegibilidade apenas das candidaturas não canceladas
+        (status != CANCELLED), garantindo soma igual a total - cancelled (RF21/RF22).
+      required: [pending, eligible, ineligible]
+      properties:
+        pending:
+          type: integer
+          minimum: 0
+          readOnly: true
+        eligible:
+          type: integer
+          minimum: 0
+          readOnly: true
+        ineligible:
+          type: integer
+          minimum: 0
+          readOnly: true
+    CandidateMetrics:
+      type: object
+      description: Métricas compartilhadas de candidaturas e pessoas distintas (RF21/RF22)
+      required: [total, distinctPeople, byStatus, byEligibility]
+      properties:
+        total:
+          type: integer
+          minimum: 0
+          readOnly: true
+          description: Total de candidaturas no escopo (soma de byStatus)
+        distinctPeople:
+          type: integer
+          minimum: 0
+          readOnly: true
+          description: Pessoas distintas (userId únicos) entre as candidaturas do escopo
+        byStatus:
+          $ref: '#/components/schemas/CandidateStatusCounts'
+        byEligibility:
+          $ref: '#/components/schemas/EligibilityStatusCounts'
+    ParticipantMetrics:
+      type: object
+      description: |
+        Métricas compartilhadas de participantes incluídos (RF21/RF22).
+        total = active + withdrawn (vagas ocupadas); distinctPeople conta
+        contas únicas incluídas no escopo.
+      required: [total, active, withdrawn, distinctPeople]
+      properties:
+        total:
+          type: integer
+          minimum: 0
+          readOnly: true
+        active:
+          type: integer
+          minimum: 0
+          readOnly: true
+        withdrawn:
+          type: integer
+          minimum: 0
+          readOnly: true
+        distinctPeople:
+          type: integer
+          minimum: 0
+          readOnly: true
+    VisitMetrics:
+      type: object
+      description: |
+        Métricas compartilhadas de visitas agendadas (RF21/RF22).
+        total = done + absent + cancelled + pending; overduePending é o
+        subconjunto de pending com scheduledAt <= generatedAt.
+      required: [total, done, absent, cancelled, pending, overduePending]
+      properties:
+        total:
+          type: integer
+          minimum: 0
+          readOnly: true
+        done:
+          type: integer
+          minimum: 0
+          readOnly: true
+        absent:
+          type: integer
+          minimum: 0
+          readOnly: true
+        cancelled:
+          type: integer
+          minimum: 0
+          readOnly: true
+        pending:
+          type: integer
+          minimum: 0
+          readOnly: true
+        overduePending:
+          type: integer
+          minimum: 0
+          readOnly: true
+    MonitoringSummary:
+      type: object
+      description: Bloco consolidado do painel de acompanhamento (RF21)
+      required: [studies, candidates, participants, visits]
+      properties:
+        studies:
+          $ref: '#/components/schemas/StudyCounts'
+        candidates:
+          $ref: '#/components/schemas/CandidateMetrics'
+        participants:
+          $ref: '#/components/schemas/ParticipantMetrics'
+        visits:
+          $ref: '#/components/schemas/VisitMetrics'
+    StudyMonitoringMetrics:
+      type: object
+      description: Métricas detalhadas de um estudo no painel de acompanhamento (RF21)
+      required: [studyId, studyTitle, studyStatus, startDate, endDate, participantLimit,
+                 candidates, participants, visits]
+      properties:
+        studyId:
+          type: integer
+          format: int64
+          readOnly: true
+        studyTitle:
+          type: string
+          readOnly: true
+        studyStatus:
+          $ref: '#/components/schemas/StudyStatus'
+        startDate:
+          type: string
+          format: date
+          readOnly: true
+        endDate:
+          type: string
+          format: date
+          readOnly: true
+        participantLimit:
+          type: integer
+          minimum: 1
+          readOnly: true
+        candidates:
+          $ref: '#/components/schemas/CandidateMetrics'
+        participants:
+          $ref: '#/components/schemas/ParticipantMetrics'
+        visits:
+          $ref: '#/components/schemas/VisitMetrics'
+    MonitoringDashboard:
+      type: object
+      description: Painel real de acompanhamento gerencial (RF21)
+      required: [generatedAt, summary, studies]
+      properties:
+        generatedAt:
+          type: string
+          format: date-time
+          readOnly: true
+          description: Instante de geração da fotografia de métricas
+        studyId:
+          type: integer
+          format: int64
+          minimum: 1
+          readOnly: true
+          description: Identificador do estudo filtrado, quando informado em query
+        summary:
+          $ref: '#/components/schemas/MonitoringSummary'
+        studies:
+          type: array
+          readOnly: true
+          description: Lista ordenada por studyId crescente; [] quando não houver estudos
+          items:
+            $ref: '#/components/schemas/StudyMonitoringMetrics'
+    StudyReport:
+      type: object
+      description: |
+        Relatório simplificado agregado de um estudo (RF22), sem listagem
+        nominal de participantes ou candidatos e com exatamente as mesmas
+        definições matemáticas de RF21.
+      required: [generatedAt, studyId, studyTitle, studyStatus, studyStartDate,
+                 studyEndDate, participantLimit, candidates, participants, visits]
+      properties:
+        generatedAt:
+          type: string
+          format: date-time
+          readOnly: true
+        studyId:
+          type: integer
+          format: int64
+          readOnly: true
+        studyTitle:
+          type: string
+          readOnly: true
+        studyStatus:
+          $ref: '#/components/schemas/StudyStatus'
+        studyStartDate:
+          type: string
+          format: date
+          readOnly: true
+        studyEndDate:
+          type: string
+          format: date
+          readOnly: true
+        participantLimit:
+          type: integer
+          minimum: 1
+          readOnly: true
+        filterStartDate:
+          type: string
+          format: date
+          readOnly: true
+          description: Data inicial aplicada ao filtro de período, quando informada
+        filterEndDate:
+          type: string
+          format: date
+          readOnly: true
+          description: Data final aplicada ao filtro de período, quando informada
+        candidates:
+          $ref: '#/components/schemas/CandidateMetrics'
+        participants:
+          $ref: '#/components/schemas/ParticipantMetrics'
+        visits:
+          $ref: '#/components/schemas/VisitMetrics'
+    PatientAccountStatus:
+      type: string
+      description: |
+        Situação derivada da conta PARTICIPANT (Backlog 2.2 a 2.4):
+        ACTIVE=Conta ativada;
+        PENDING_ACTIVATION=Nunca ativada, com convite ainda válido;
+        EXPIRED=Nunca ativada, com convite vencido ou ausente (elegível ao arquivamento);
+        ARCHIVED=Conta nunca ativada arquivada logicamente;
+        DEACTIVATED=Conta desativada pelo coordenador.
+      enum: [ACTIVE, PENDING_ACTIVATION, EXPIRED, ARCHIVED, DEACTIVATED]
+    PatientStudySummary:
+      type: object
+      description: |
+        Resumo de candidatura e eventual participação da conta em um estudo
+        clínico; participantId e participationStatus estão presentes quando
+        houve inclusão (candidateStatus=INCLUDED).
+      required: [studyId, studyTitle, studyStatus, candidateId, candidateStatus]
+      properties:
+        studyId:
+          type: integer
+          format: int64
+          readOnly: true
+        studyTitle:
+          type: string
+          readOnly: true
+        studyStatus:
+          $ref: '#/components/schemas/StudyStatus'
+        candidateId:
+          type: integer
+          format: int64
+          readOnly: true
+        candidateStatus:
+          $ref: '#/components/schemas/CandidateStatus'
+        participantId:
+          type: integer
+          format: int64
+          readOnly: true
+          description: Identificador da participação quando já incluído no estudo
+        participationStatus:
+          $ref: '#/components/schemas/ParticipantStatus'
+    PatientAccount:
+      type: object
+      description: |
+        Conta de paciente/candidato exibida ao coordenador em /api/patients
+        (Backlog 2.2 a 2.4), com situação derivada e histórico por estudo.
+      required: [userId, name, email, accountStatus, hasActiveParticipation, studies]
+      properties:
+        userId:
+          type: integer
+          format: int64
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        email:
+          type: string
+          format: email
+          readOnly: true
+        accountStatus:
+          $ref: '#/components/schemas/PatientAccountStatus'
+        hasActiveParticipation:
+          type: boolean
+          readOnly: true
+          description: Indica se possui participação ACTIVE em ao menos um estudo (impede desativação direta)
+        activationExpiresAt:
+          type: string
+          format: date-time
+          readOnly: true
+          description: Expiração do último convite pendente; presente em PENDING_ACTIVATION ou EXPIRED
+        archivedAt:
+          type: string
+          format: date-time
+          readOnly: true
+          description: Instante do arquivamento lógico; presente só quando accountStatus=ARCHIVED
+        studies:
+          type: array
+          readOnly: true
+          description: Histórico completo de candidaturas/participações por estudo (inclui CANCELLED), ordenado por studyId e candidateId crescentes; [] quando não houver
+          items:
+            $ref: '#/components/schemas/PatientStudySummary'
     ApiError:
       type: object
       required: [code, message]
@@ -1611,6 +5094,13 @@ components:
           type: string
         instance:
           type: string
+        code:
+          type: string
+          description: |
+            Código estável da regra violada (ex. VISIT_ALREADY_SCHEDULED).
+            Presente nos erros de regra de negócio da Release 2; os erros da
+            Release 1 podem não trazê-lo.
+          example: VISIT_ALREADY_SCHEDULED
   responses:
     BadRequest:
       description: Requisição inválida ou regra de validação não atendida
@@ -1625,7 +5115,10 @@ components:
           schema:
             $ref: '#/components/schemas/ApiError'
     Forbidden:
-      description: Perfil sem permissão para a operação
+      description: |
+        Perfil sem permissão para a operação. Casos com code próprio:
+        PASSWORD_CHANGE_REQUIRED (sessão com mustChangePassword=true) e
+        CONSENT_DECIDED_BY_CANDIDATE (rota descontinuada de consentimento do coordenador).
       content:
         application/json:
           schema:

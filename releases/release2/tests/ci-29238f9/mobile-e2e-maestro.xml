@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="test" tests="5" failures="0" time="306.001" timestamp="2026-12-10T14:36:12">
+    <testcase id="Solicitação de retirada pendente" name="Solicitação de retirada pendente" classname="Solicitação de retirada pendente" file="mobile/e2e/maestro/rf20-retirada-pendente.yaml" time="51.145" timestamp="2026-12-10T14:36:12" status="SUCCESS"/>
+    <testcase id="Pedido de reagendamento pendente" name="Pedido de reagendamento pendente" classname="Pedido de reagendamento pendente" file="mobile/e2e/maestro/rf19-reagendamento-pendente.yaml" time="40.674" timestamp="2026-12-10T14:37:03" status="SUCCESS"/>
+    <testcase id="Solicitação de retirada voluntária" name="Solicitação de retirada voluntária" classname="Solicitação de retirada voluntária" file="mobile/e2e/maestro/rf20-solicitar-retirada.yaml" time="89.819" timestamp="2026-12-10T14:37:43" status="SUCCESS"/>
+    <testcase id="Login do participante e próximas visitas" name="Login do participante e próximas visitas" classname="Login do participante e próximas visitas" file="mobile/e2e/maestro/login-proximas-visitas.yaml" time="65.538" timestamp="2026-12-10T14:39:13" status="SUCCESS"/>
+    <testcase id="Confirmação de presença e pedido de reagendamento" name="Confirmação de presença e pedido de reagendamento" classname="Confirmação de presença e pedido de reagendamento" file="mobile/e2e/maestro/rf19-confirmar-presenca-reagendar.yaml" time="58.769" timestamp="2026-12-10T14:40:19" status="SUCCESS"/>
+  </testsuite>
+</testsuites>

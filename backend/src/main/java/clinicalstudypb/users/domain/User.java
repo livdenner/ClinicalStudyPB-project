@@ -8,6 +8,8 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import java.time.Instant;
+import java.util.Objects;
 
 /**
  * Representa um usuário persistido na tabela {@code users}.
@@ -41,6 +43,12 @@ public class User {
     @Column(nullable = false)
     private boolean active = true;
 
+    @Column(name = "activation_pending", nullable = false)
+    private boolean activationPending;
+
+    @Column(name = "archived_at")
+    private Instant archivedAt;
+
     /** Construtor exigido pela JPA para reconstruir a entidade do banco. */
     protected User() {
     }
@@ -58,6 +66,21 @@ public class User {
         this.email = email;
         this.passwordHash = passwordHash;
         this.role = role;
+    }
+
+    /**
+     * Cria uma conta de participante que só poderá entrar após a ativação.
+     *
+     * @param name nome do participante
+     * @param email e-mail normalizado da conta
+     * @param passwordHash hash aleatório inutilizável até a ativação
+     * @return nova conta participante inativa e pendente de ativação
+     */
+    public static User invitedParticipant(String name, String email, String passwordHash) {
+        User user = new User(name, email, passwordHash, UserRole.PARTICIPANT);
+        user.active = false;
+        user.activationPending = true;
+        return user;
     }
 
     /**
@@ -115,14 +138,79 @@ public class User {
         return this.active;
     }
 
+    /**
+     * Informa se a conta aguarda ativação por convite.
+     *
+     * @return {@code true} enquanto a ativação inicial estiver pendente
+     */
+    public boolean isActivationPending() {
+        return activationPending;
+    }
+
+    /**
+     * Retorna o instante de arquivamento lógico de uma conta nunca ativada, quando houver.
+     *
+     * @return instante de arquivamento ou {@code null}
+     */
+    public Instant getArchivedAt() {
+        return archivedAt;
+    }
+
+    /**
+     * Informa se a conta participante foi arquivada logicamente após expiração do convite.
+     *
+     * @return {@code true} quando {@code archivedAt} está preenchido
+     */
+    public boolean isArchived() {
+        return archivedAt != null;
+    }
+
+    /** Inicia o primeiro acesso sem encerrar a obrigação de definir uma senha. */
+    public void beginActivation() {
+        if (role != UserRole.PARTICIPANT || !activationPending || archivedAt != null) {
+            throw new IllegalStateException("A conta não possui ativação pendente.");
+        }
+        this.active = true;
+    }
+
+    /** Reverte o início do primeiro acesso quando o convite é invalidado antes da definição de senha. */
+    public void suspendPendingActivation() {
+        if (role != UserRole.PARTICIPANT || !activationPending) {
+            throw new IllegalStateException("A conta não possui ativação pendente.");
+        }
+        this.active = false;
+    }
+
+    /**
+     * Arquiva logicamente uma conta de participante nunca ativada cujo convite expirou.
+     *
+     * @param archivedAt instante do arquivamento atribuído pelo servidor
+     */
+    public void archiveExpired(Instant archivedAt) {
+        if (role != UserRole.PARTICIPANT || !activationPending) {
+            throw new IllegalStateException("Apenas contas de participantes nunca ativadas podem ser arquivadas.");
+        }
+        this.active = false;
+        this.archivedAt = Objects.requireNonNull(archivedAt, "Instante de arquivamento obrigatório.");
+    }
+
+    /** Limpa a marcação de arquivamento ao emitir um novo convite para a conta. */
+    public void clearArchivedAt() {
+        this.archivedAt = null;
+    }
+
     /** Marca o usuário como ativo. */
     public void activate() {
         this.active = true;
+        this.activationPending = false;
+        this.archivedAt = null;
     }
 
     /** Marca o usuário como inativo sem remover seu registro. */
     public void deactivate() {
         this.active = false;
+        this.activationPending = false;
+        this.archivedAt = null;
     }
 
     /**
@@ -143,5 +231,14 @@ public class User {
      */
     public void changeRole(UserRole role) {
         this.role = role;
+    }
+
+    /**
+     * Atualiza o hash da senha do usuário.
+     *
+     * @param passwordHash novo hash codificado da senha
+     */
+    public void changePassword(String passwordHash) {
+        this.passwordHash = passwordHash;
     }
 }

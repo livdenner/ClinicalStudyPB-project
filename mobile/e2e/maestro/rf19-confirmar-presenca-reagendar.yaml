@@ -1,0 +1,89 @@
+# E2E-MOB-02 (T34.3): confirmação de presença e pedido de reagendamento (RF02, RF18, RF19).
+#
+# Conta participante@clinicalstudypb.test. Com seed_demo_sprint4.sql (T34.1), a visita
+# "Acompanhamento de 3 meses" (05/01/2027) chega sem confirmação e sem pedido de reagendamento.
+# O fluxo grava dados: para repetir na máquina local, recrie a stack de compose.e2e.yaml antes.
+# O pedido vai sem data sugerida: a data é opcional e o seletor nativo do Android é coberto
+# pelos testes Jest (T28.5).
+appId: dev.clinicalstudypb.mobile
+name: Confirmação de presença e pedido de reagendamento
+env:
+  EMAIL: participante@clinicalstudypb.test
+  PASSWORD: Demo@Clinical2026
+  REASON: Viagem a trabalho
+---
+- runFlow:
+    file: subflows/login.yaml
+    env:
+      EMAIL: ${EMAIL}
+      PASSWORD: ${PASSWORD}
+      GREETING: "Olá, Participante!"
+
+- scrollUntilVisible:
+    element: "Ver visitas"
+- tapOn: "Ver visitas"
+- extendedWaitUntil:
+    visible: ".*Acompanhamento de 3 meses.*"
+    timeout: 20000
+- tapOn: ".*Acompanhamento de 3 meses.*"
+- extendedWaitUntil:
+    visible: "Detalhes da visita"
+    timeout: 20000
+- assertVisible: "Acompanhamento de 3 meses"
+- assertVisible: "Agendada"
+
+# Confirmação de presença: a visita continua agendada e o reagendamento segue disponível.
+- scrollUntilVisible:
+    element: "Confirmar presença"
+- takeScreenshot: rf19-detalhe-visita
+- tapOn: "Confirmar presença"
+- extendedWaitUntil:
+    visible: "Presença confirmada em .*"
+    timeout: 20000
+- assertNotVisible: "Confirmar presença"
+- takeScreenshot: rf19-presenca-confirmada
+
+# Pedido de reagendamento com motivo e sem data sugerida.
+- scrollUntilVisible:
+    element: "Solicitar reagendamento"
+- tapOn: "Solicitar reagendamento"
+- extendedWaitUntil:
+    visible:
+      id: "reschedule-reason"
+    timeout: 10000
+- tapOn:
+    id: "reschedule-reason"
+- inputText: ${REASON}
+- hideKeyboard
+- scrollUntilVisible:
+    element: "Continuar"
+- tapOn: "Continuar"
+- extendedWaitUntil:
+    visible: "Confirmar o pedido de reagendamento?"
+    timeout: 10000
+- assertVisible: ".*sem data sugerida.*"
+- takeScreenshot: rf19-confirmar-pedido
+- tapOn: "Enviar pedido"
+- extendedWaitUntil:
+    notVisible: "Confirmar o pedido de reagendamento?"
+    timeout: 20000
+
+# Pedido pendente: o quadro mostra a situação e o motivo, sem novas ações.
+- scrollUntilVisible:
+    element: "Motivo: ${REASON}"
+- scrollUntilVisible:
+    element: "Pedido de reagendamento"
+    direction: UP
+- assertVisible: "Pendente"
+- assertVisible: "Pedido de reagendamento em análise.*"
+- assertVisible: "Motivo: ${REASON}"
+- assertNotVisible: "Solicitar reagendamento"
+- assertNotVisible: "Confirmar presença"
+- takeScreenshot: rf19-pedido-pendente
+
+# Lista: o card da visita de 3 meses destaca a presença e o pedido em análise.
+- back
+- extendedWaitUntil:
+    visible: ".*Acompanhamento de 3 meses.*Presença confirmada.*Reagendamento em análise.*"
+    timeout: 20000
+- takeScreenshot: rf19-lista-destaques

@@ -1,104 +1,54 @@
-import { useCallback, useEffect, useState } from "react";
-import { Plus, Search } from "lucide-react";
-import { Link, Navigate, useNavigate } from "react-router-dom";
+import { criarAcaoRetirada } from "../../components/participantes/AcaoRegistrarRetirada";
+import { calcularVagasDisponiveis } from "../../utils/estudos";
+import { SeloEstadoEstudo } from "../../components/estudos/SeloEstadoEstudo";
+import { useEffect, useState } from "react";
+import { Plus, RefreshCw, Search } from "lucide-react";
+import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { AvaliacaoElegibilidade } from "../../components/candidatos/AvaliacaoElegibilidade";
-import { ConsentimentoSimulado } from "../../components/candidatos/ConsentimentoSimulado";
 import { ModalConfirmarInclusao } from "../../components/candidatos/ModalConfirmarInclusao";
+import { ModalCancelarCandidatura } from "../../components/candidatos/ModalCancelarCandidatura";
 import { ModalNovoCandidato } from "../../components/candidatos/ModalNovoCandidato";
 import { PainelParticipantesVagas } from "../../components/candidatos/PainelParticipantesVagas";
-import { TabelaCandidatos } from "../../components/candidatos/TabelaCandidatos";
+import { VisitasParticipante } from "../../components/visitas/VisitasParticipante";
+import { HistoricoParticipante } from "../../components/estudos/HistoricoParticipante";
+import { ListaCandidatos } from "../../components/candidatos/ListaCandidatos";
+import { NavegacaoFluxoEstudo } from "../../components/estudos/NavegacaoFluxoEstudo";
 import { Button } from "../../components/ui/Button";
 import { ErrorMessage } from "../../components/ui/ErrorMessage";
 import { useAuth } from "../../context/AuthContext";
 import { ApiClientError } from "../../services/api/apiClient";
-import { cadastrarCandidato, listarCandidatosPorEstudo } from "../../services/candidatos";
-import { obterConsentimentoSimulado } from "../../services/consentimento";
-import { listarEstudos } from "../../services/estudos";
+import {
+    cadastrarCandidato,
+    cancelarCandidatura,
+    listarCandidatosPorEstudo,
+    obterCandidato,
+} from "../../services/candidatos";
+import { listarEstudos, obterEstudo } from "../../services/estudos";
 import {
     incluirParticipanteNoEstudo,
     listarParticipantesPorEstudo,
 } from "../../services/participantes";
 import type { UserRole } from "../../types/auth";
 import {
-    STATUS_ESTUDO_LABELS,
     type CandidatoApi,
     type DadosCandidatoApi,
     type EstudoComStatusApi,
-    type StatusElegibilidadeApi,
     type StatusEstudoCandidato,
 } from "../../types/candidato";
-import type { StatusConsentimentoApi } from "../../types/consentimento";
 import type { ParticipanteApi } from "../../types/participante";
+import { candidatoPodeSerCancelado, candidatoPodeSerIncluido } from "../../utils/candidatos";
+import { podeAgendarVisita } from "../../utils/agendamento";
+import { useSolicitacoesRetirada } from "../../hooks/useSolicitacoesRetirada";
+import { ConsultaSolicitacoesRetirada } from "../../components/participantes/ConsultaSolicitacoesRetirada";
 
 const PERFIS_PERMITIDOS: UserRole[] = ["COORDINATOR", "RESEARCHER"];
-const CONSENTIMENTO_CACHE_KEY = "clinicalstudypb.consentimentos";
 
-/**
- * Guarda só a identificação do termo, que a API não armazena. A decisão do consentimento
- * vem sempre da API: o cache local não vale em outro navegador nem para dados do seed.
- */
-type CacheConsentimentoItem = {
-    termo: string;
-};
-
-/**
- * Consulta a decisão de consentimento de cada candidato. Uma falha isolada não esconde a
- * lista: o candidato fica sem decisão conhecida, e a inclusão continua bloqueada para ele.
- */
-async function carregarConsentimentos(
-    studyId: number,
-    candidatos: CandidatoApi[],
-    token: string,
-    signal: AbortSignal
-): Promise<{ lista: CandidatoApi[]; falhou: boolean }> {
-    const resultados = await Promise.allSettled(
-        candidatos.map((candidato) =>
-            obterConsentimentoSimulado(studyId, candidato.id, token, signal)
-        )
-    );
-    let falhou = false;
-    const lista = candidatos.map((candidato, indice) => {
-        const resultado = resultados[indice];
-        if (resultado.status === "fulfilled") {
-            return { ...candidato, consentStatus: resultado.value.status };
-        }
-        falhou = true;
-        return candidato;
-    });
-    return { lista, falhou };
-}
-
-function lerCacheConsentimentos(): Record<number, CacheConsentimentoItem> {
-    try {
-        const bruto = localStorage.getItem(CONSENTIMENTO_CACHE_KEY);
-        if (!bruto) return {};
-        return JSON.parse(bruto) as Record<number, CacheConsentimentoItem>;
-    } catch {
-        return {};
-    }
-}
-
-function salvarCacheConsentimento(candidateId: number, termo: string) {
-    try {
-        const atual = lerCacheConsentimentos();
-        atual[candidateId] = { termo };
-        localStorage.setItem(CONSENTIMENTO_CACHE_KEY, JSON.stringify(atual));
-    } catch {
-        // Ignora falha de armazenamento local
-    }
-}
-
-const STATUS_ESTUDO_CLASSES: Record<StatusEstudoCandidato, string> = {
-    PLANNING: "bg-[#FEF3C7] text-[#92400E]",
-    RECRUITMENT: "bg-[#E4F4E9] text-[#16804B]",
-    EXECUTION: "bg-[#E9F2FD] text-[#245A91]",
-    CLOSED: "bg-[#F1F5F9] text-[#475569]",
-    CANCELLED: "bg-[#FDEAEA] text-[#B42318]",
-};
-
+/** Abre o acompanhamento de candidatos conforme o perfil autenticado. @author Lívia */
 export function RecrutamentoPage() {
     const { session, logout } = useAuth();
     const navigate = useNavigate();
+    const [searchParams] = useSearchParams();
+    const estudoSolicitado = searchParams.get("studyId");
 
     if (!session) {
         return <Navigate to="/login" replace />;
@@ -128,24 +78,24 @@ export function RecrutamentoPage() {
 
     return (
         <GestaoCandidatos
-            key={session.accessToken}
+            key={`${session.accessToken}:${estudoSolicitado ?? ""}`}
             token={session.accessToken}
+            estudoSolicitado={estudoSolicitado}
             role={session.user.role}
-            responsavelNome={session.user.name}
             onIrParaLogin={handleIrParaLogin}
         />
     );
 }
 
 function GestaoCandidatos({
+    estudoSolicitado,
     token,
     role,
-    responsavelNome,
     onIrParaLogin,
 }: {
     token: string;
+    estudoSolicitado: string | null;
     role: UserRole;
-    responsavelNome: string;
     onIrParaLogin: () => Promise<void>;
 }) {
     const [estudos, setEstudos] = useState<EstudoComStatusApi[]>([]);
@@ -158,27 +108,25 @@ function GestaoCandidatos({
     const [carregandoCandidatos, setCarregandoCandidatos] = useState(false);
     const [erroCandidatos, setErroCandidatos] = useState("");
     const [tentativaCandidatos, setTentativaCandidatos] = useState(0);
-    const [avisoConsentimentos, setAvisoConsentimentos] = useState("");
+    const [incluirCancelados, setIncluirCancelados] = useState(false);
 
     const [participantes, setParticipantes] = useState<ParticipanteApi[]>([]);
+    const [historicoSelecionado, setHistoricoSelecionado] = useState<ParticipanteApi | null>(null);
     const [carregandoParticipantes, setCarregandoParticipantes] = useState(false);
     const [erroParticipantes, setErroParticipantes] = useState("");
     const [tentativaParticipantes, setTentativaParticipantes] = useState(0);
+    const solicitacoesRetirada = useSolicitacoesRetirada(estudoSelecionadoId, token);
 
     const [busca, setBusca] = useState("");
     const [modalAberto, setModalAberto] = useState(false);
     const [mensagemSucesso, setMensagemSucesso] = useState("");
     const [candidatoAvaliandoId, setCandidatoAvaliandoId] = useState<number | null>(null);
-    const [candidatoConsentimentoId, setCandidatoConsentimentoId] = useState<number | null>(null);
     const [candidatoIncluindo, setCandidatoIncluindo] = useState<CandidatoApi | null>(null);
-    const [termosConsentimento, setTermosConsentimento] = useState<Record<number, string>>(() => {
-        const cache = lerCacheConsentimentos();
-        const inicial: Record<number, string> = {};
-        for (const [idStr, item] of Object.entries(cache)) {
-            inicial[Number(idStr)] = item.termo;
-        }
-        return inicial;
-    });
+    const [agendaSelecionada, setAgendaSelecionada] = useState<{
+        participantId: number;
+        abrirAgendamento: boolean;
+    } | null>(null);
+    const [candidatoCancelando, setCandidatoCancelando] = useState<CandidatoApi | null>(null);
 
     useEffect(() => {
         const controller = new AbortController();
@@ -188,7 +136,16 @@ function GestaoCandidatos({
                 if (controller.signal.aborted) return;
                 const lista = dados as EstudoComStatusApi[];
                 setEstudos(lista);
-                const primeiroId = lista[0]?.id ?? null;
+                const idSolicitado =
+                    estudoSolicitado !== null &&
+                    /^[1-9]\d*$/.test(estudoSolicitado) &&
+                    Number.isSafeInteger(Number(estudoSolicitado))
+                        ? Number(estudoSolicitado)
+                        : null;
+                const primeiroId =
+                    estudoSolicitado === null
+                        ? (lista[0]?.id ?? null)
+                        : (lista.find((item) => item.id === idSolicitado)?.id ?? null);
                 setEstudoSelecionadoId(primeiroId);
                 if (primeiroId !== null) {
                     setCarregandoCandidatos(true);
@@ -216,7 +173,7 @@ function GestaoCandidatos({
             });
 
         return () => controller.abort();
-    }, [token, tentativaEstudos]);
+    }, [token, tentativaEstudos, estudoSolicitado]);
 
     useEffect(() => {
         if (estudoSelecionadoId === null) {
@@ -225,26 +182,10 @@ function GestaoCandidatos({
 
         const controller = new AbortController();
 
-        listarCandidatosPorEstudo(estudoSelecionadoId, token, controller.signal)
-            .then(async (dados) => {
+        listarCandidatosPorEstudo(estudoSelecionadoId, token, controller.signal, incluirCancelados)
+            .then((dados) => {
                 if (controller.signal.aborted) return;
-                // Só o coordenador consulta o consentimento; para os outros perfis a API responde 403.
-                const resultado =
-                    role === "COORDINATOR"
-                        ? await carregarConsentimentos(
-                              estudoSelecionadoId,
-                              dados,
-                              token,
-                              controller.signal
-                          )
-                        : { lista: dados, falhou: false };
-                if (controller.signal.aborted) return;
-                setCandidatos(resultado.lista);
-                setAvisoConsentimentos(
-                    resultado.falhou
-                        ? "Não foi possível consultar o consentimento de alguns candidatos. A inclusão deles fica bloqueada até uma nova consulta."
-                        : ""
-                );
+                setCandidatos(dados);
             })
             .catch((error: unknown) => {
                 if (controller.signal.aborted) return;
@@ -271,7 +212,7 @@ function GestaoCandidatos({
             });
 
         return () => controller.abort();
-    }, [estudoSelecionadoId, token, role, tentativaCandidatos]);
+    }, [estudoSelecionadoId, token, tentativaCandidatos, incluirCancelados]);
 
     useEffect(() => {
         if (estudoSelecionadoId === null) {
@@ -330,55 +271,152 @@ function GestaoCandidatos({
 
     const limiteVagas = estudoSelecionado?.participantLimit ?? 0;
     const vagasOcupadas = participantes.length;
-    const vagasDisponiveis = Math.max(0, limiteVagas - vagasOcupadas);
-    const participantesCandidatoIds = new Set(participantes.map((p) => p.candidateId));
+    const vagasDisponiveis = calcularVagasDisponiveis(limiteVagas, vagasOcupadas);
+    const vagasConhecidas = !carregandoParticipantes && !erroParticipantes;
+
+    function atualizarCandidatos() {
+        setCarregandoCandidatos(true);
+        setErroCandidatos("");
+        setTentativaCandidatos((atual) => atual + 1);
+    }
+
+    function atualizarListas() {
+        solicitacoesRetirada.atualizar();
+        atualizarCandidatos();
+        setCarregandoParticipantes(true);
+        setErroParticipantes("");
+        setTentativaParticipantes((atual) => atual + 1);
+    }
+
+    function handleAbrirInclusao(candidato: CandidatoApi) {
+        if (
+            !podeCadastrar ||
+            !candidatoPodeSerIncluido(candidato) ||
+            !estudoEmRecrutamento ||
+            !vagasConhecidas ||
+            vagasDisponiveis <= 0
+        )
+            return;
+        setMensagemSucesso("");
+        setCandidatoIncluindo(candidato);
+    }
+
+    function handleAbrirCancelamento(candidato: CandidatoApi) {
+        if (
+            !podeCadastrar ||
+            !estudoSelecionado ||
+            !estudoEmRecrutamento ||
+            carregandoEstudos ||
+            erroEstudos ||
+            carregandoCandidatos ||
+            erroCandidatos ||
+            candidato.studyId !== estudoSelecionado.id ||
+            !candidatoPodeSerCancelado(candidato)
+        )
+            return;
+        setMensagemSucesso("");
+        setCandidatoCancelando(candidato);
+    }
+
+    async function handleCancelarCandidatura(reason: string) {
+        if (
+            !podeCadastrar ||
+            !estudoSelecionado ||
+            !candidatoCancelando ||
+            !estudoEmRecrutamento ||
+            candidatoCancelando.studyId !== estudoSelecionado.id ||
+            !candidatoPodeSerCancelado(candidatoCancelando)
+        ) {
+            throw new ApiClientError("A candidatura não está disponível para cancelamento.", {
+                status: 409,
+            });
+        }
+        await cancelarCandidatura(estudoSelecionado.id, candidatoCancelando.id, { reason }, token);
+        setCandidatoCancelando(null);
+        setMensagemSucesso("Candidatura cancelada com sucesso. O histórico foi preservado.");
+        atualizarListas();
+    }
+
+    async function handleAtualizarCancelamento() {
+        if (!estudoSelecionado || !candidatoCancelando) {
+            throw new Error("Selecione uma candidatura para atualizar os dados.");
+        }
+        try {
+            const [candidatoAtual, estudoAtual] = await Promise.all([
+                obterCandidato(estudoSelecionado.id, candidatoCancelando.id, token),
+                obterEstudo(estudoSelecionado.id, token),
+            ]);
+            setCandidatoCancelando(candidatoAtual);
+            setEstudos((atuais) =>
+                atuais.map((estudo) => (estudo.id === estudoAtual.id ? estudoAtual : estudo))
+            );
+        } finally {
+            atualizarListas();
+        }
+    }
 
     async function handleCadastrar(dados: DadosCandidatoApi) {
-        if (!estudoSelecionado) return;
+        if (!estudoSelecionado) throw new Error("Selecione um estudo para cadastrar o candidato.");
         const novo = await cadastrarCandidato(estudoSelecionado.id, dados, token);
-        setCandidatos((atuais) => [...atuais, novo]);
-        setModalAberto(false);
-        setMensagemSucesso("Candidato cadastrado com sucesso.");
+        const { activation, ...candidato } = novo;
+        setCandidatos((atuais) => [
+            ...atuais,
+            {
+                ...candidato,
+                ...(activation
+                    ? {
+                          activation: {
+                              expiresAt: activation.expiresAt,
+                              expired: activation.expired,
+                          },
+                      }
+                    : {}),
+            },
+        ]);
+        setMensagemSucesso(
+            novo.status === "INVITED"
+                ? "Candidato cadastrado. Convite emitido."
+                : "Candidato cadastrado. Vinculado a conta existente."
+        );
+        return novo;
     }
 
     async function handleConfirmarInclusao() {
         if (!estudoSelecionado || !candidatoIncluindo) return;
-        const novoParticipante = await incluirParticipanteNoEstudo(
-            estudoSelecionado.id,
-            candidatoIncluindo.id,
-            token
-        );
-        setParticipantes((atuais) =>
-            atuais.some((p) => p.id === novoParticipante.id)
-                ? atuais
-                : [...atuais, novoParticipante]
-        );
+        if (
+            !podeCadastrar ||
+            !candidatoPodeSerIncluido(candidatoIncluindo) ||
+            !estudoEmRecrutamento ||
+            !vagasConhecidas ||
+            vagasDisponiveis <= 0
+        ) {
+            throw new ApiClientError("O candidato não atende às condições para inclusão.", {
+                status: 409,
+            });
+        }
+        await incluirParticipanteNoEstudo(estudoSelecionado.id, candidatoIncluindo.id, token);
         setCandidatoIncluindo(null);
         setMensagemSucesso("Participante incluído no estudo com sucesso.");
+        atualizarListas();
     }
 
-    function handleAtualizarStatusCandidato(
-        candidateId: number,
-        novoStatus: StatusElegibilidadeApi
-    ) {
-        setCandidatos((atuais) =>
-            atuais.map((c) => (c.id === candidateId ? { ...c, eligibilityStatus: novoStatus } : c))
+    function handleRetiradaRegistrada(atualizado: ParticipanteApi) {
+        setParticipantes((atuais) =>
+            atuais.map((item) => (item.id === atualizado.id ? atualizado : item))
         );
+        setMensagemSucesso("Retirada registrada com sucesso.");
+        solicitacoesRetirada.atualizar();
     }
 
-    const handleAtualizarConsentimentoCandidato = useCallback(
-        (candidateId: number, novoStatus: StatusConsentimentoApi, termoIdentificacao: string) => {
-            salvarCacheConsentimento(candidateId, termoIdentificacao);
-            setCandidatos((atuais) =>
-                atuais.map((c) => (c.id === candidateId ? { ...c, consentStatus: novoStatus } : c))
-            );
-            setTermosConsentimento((atuais) => ({
-                ...atuais,
-                [candidateId]: termoIdentificacao,
-            }));
-        },
-        []
-    );
+    function handleAtualizarStatusCandidato() {
+        atualizarCandidatos();
+    }
+
+    function abrirAgenda(participante: ParticipanteApi, agendar: boolean) {
+        if (!estudoSelecionado || participante.studyId !== estudoSelecionado.id) return;
+        if (agendar && !podeAgendarVisita(role, estudoSelecionado.status, participante)) return;
+        setAgendaSelecionada({ participantId: participante.id, abrirAgendamento: agendar });
+    }
 
     const candidatoAvaliando =
         candidatoAvaliandoId !== null
@@ -398,22 +436,36 @@ function GestaoCandidatos({
         );
     }
 
-    const candidatoConsentimento =
-        candidatoConsentimentoId !== null
-            ? (candidatos.find((c) => c.id === candidatoConsentimentoId) ?? null)
-            : null;
-
-    if (candidatoConsentimento && estudoSelecionado) {
+    if (
+        historicoSelecionado &&
+        estudoSelecionado &&
+        historicoSelecionado.studyId === estudoSelecionado.id
+    ) {
         return (
-            <ConsentimentoSimulado
+            <HistoricoParticipante
+                key={`${estudoSelecionado.id}:${historicoSelecionado.id}`}
+                estudoId={estudoSelecionado.id}
+                participanteId={historicoSelecionado.id}
+                token={token}
+                onVoltar={() => setHistoricoSelecionado(null)}
+            />
+        );
+    }
+
+    const participanteAgenda = agendaSelecionada
+        ? participantes.find((participante) => participante.id === agendaSelecionada.participantId)
+        : null;
+
+    if (participanteAgenda && estudoSelecionado && agendaSelecionada) {
+        return (
+            <VisitasParticipante
+                key={`${estudoSelecionado.id}:${participanteAgenda.id}`}
                 estudo={estudoSelecionado}
-                candidato={candidatoConsentimento}
+                participante={participanteAgenda}
                 token={token}
                 role={role}
-                responsavelNome={responsavelNome}
-                termoInicial={termosConsentimento[candidatoConsentimento.id]}
-                onVoltar={() => setCandidatoConsentimentoId(null)}
-                onAtualizarConsentimentoCandidato={handleAtualizarConsentimentoCandidato}
+                abrirAgendamento={agendaSelecionada.abrirAgendamento}
+                onVoltar={() => setAgendaSelecionada(null)}
             />
         );
     }
@@ -433,44 +485,78 @@ function GestaoCandidatos({
                     >
                         Candidatos e recrutamento
                     </h1>
-                    <p className="mt-2 text-sm text-[var(--color-muted)]">
-                        Filtre por estudo, acompanhe a situação de elegibilidade e cadastre novos
-                        candidatos.
-                    </p>
                 </div>
 
-                {podeCadastrar && (
+                <div className="flex flex-wrap items-center gap-3">
                     <Button
                         type="button"
-                        variant="primary"
-                        disabled={!botaoCadastroHabilitado}
-                        onClick={() => {
-                            setMensagemSucesso("");
-                            setModalAberto(true);
-                        }}
-                        className="btn btn-primary inline-flex items-center gap-2 font-semibold transition hover:bg-[var(--color-primary-dark)]"
+                        variant="secondary"
+                        className="monitoramento__atalho order-2"
+                        disabled={
+                            !estudoSelecionado ||
+                            carregandoEstudos ||
+                            carregandoCandidatos ||
+                            carregandoParticipantes
+                        }
+                        onClick={atualizarListas}
                     >
-                        <Plus aria-hidden="true" size={18} />
-                        Novo candidato
+                        <RefreshCw size={16} aria-hidden="true" />
+                        Atualizar lista
                     </Button>
-                )}
+                    {podeCadastrar && (
+                        <Button
+                            type="button"
+                            variant="primary"
+                            disabled={!botaoCadastroHabilitado}
+                            onClick={() => {
+                                setMensagemSucesso("");
+                                setModalAberto(true);
+                            }}
+                            className="btn button--create order-1 shadow-sm"
+                        >
+                            <Plus aria-hidden="true" size={18} />
+                            Novo candidato
+                        </Button>
+                    )}
+                </div>
             </header>
+
+            {estudoSelecionado && (
+                <NavegacaoFluxoEstudo
+                    studyId={estudoSelecionado.id}
+                    studyTitle={estudoSelecionado.title}
+                    etapa="recrutamento"
+                    mostrarParticipantes={!carregandoEstudos && !erroEstudos}
+                />
+            )}
 
             {mensagemSucesso && (
                 <div
                     role="status"
-                    className="rounded-xl border border-[#A7F3D0] bg-[#ECFDF5] px-4 py-3 text-sm font-medium text-[#065F46]"
+                    className="rounded-xl border border-[var(--color-success-border)] bg-[var(--color-success-soft)] px-4 py-3 text-sm font-medium text-[var(--color-success)]"
                 >
                     {mensagemSucesso}
                 </div>
             )}
 
             <section
-                className="flex flex-col gap-4 rounded-xl border border-[var(--color-border)] bg-white p-5"
+                className="flex flex-col gap-3 rounded-xl border border-[var(--color-border)] bg-white p-4"
                 aria-label="Seleção de estudo e filtros"
             >
+                {estudoSolicitado !== null &&
+                    !carregandoEstudos &&
+                    !erroEstudos &&
+                    estudoSelecionadoId === null && (
+                        <p
+                            role="alert"
+                            className="rounded-lg bg-[var(--color-warning-soft)] p-3 text-sm text-[var(--color-warning)]"
+                        >
+                            O estudo solicitado não está disponível. Selecione outro estudo para
+                            continuar.
+                        </p>
+                    )}
                 <div className="flex flex-wrap items-end justify-between gap-4">
-                    <div className="flex min-w-[260px] flex-1 flex-col gap-1.5">
+                    <div className="flex min-w-0 basis-full flex-1 flex-col min-[761px]:basis-[260px] gap-1.5">
                         <label
                             htmlFor="seletor-estudo-candidatos"
                             className="text-sm font-medium text-[var(--color-title)]"
@@ -481,14 +567,20 @@ function GestaoCandidatos({
                             id="seletor-estudo-candidatos"
                             aria-label="Estudo clínico"
                             value={estudoSelecionadoId ?? ""}
-                            disabled={carregandoEstudos || estudos.length === 0}
+                            disabled={
+                                carregandoEstudos ||
+                                estudos.length === 0 ||
+                                Boolean(candidatoCancelando)
+                            }
                             onChange={(event) => {
                                 const valor = Number(event.target.value);
                                 const novoId = Number.isNaN(valor) ? null : valor;
                                 setMensagemSucesso("");
                                 setCandidatoAvaliandoId(null);
-                                setCandidatoConsentimentoId(null);
                                 setCandidatoIncluindo(null);
+                                setAgendaSelecionada(null);
+                                setHistoricoSelecionado(null);
+                                setCandidatoCancelando(null);
                                 setEstudoSelecionadoId(novoId);
                                 if (novoId !== null) {
                                     setCarregandoCandidatos(true);
@@ -504,8 +596,13 @@ function GestaoCandidatos({
                                     setErroParticipantes("");
                                 }
                             }}
-                            className="h-10 rounded-lg border border-[var(--color-border)] bg-white px-3 text-sm text-[var(--color-text)] focus-visible:outline-2 focus-visible:outline-[var(--color-primary)] disabled:opacity-60"
+                            className="h-10 w-full min-w-0 rounded-lg border border-[var(--color-border)] bg-white px-3 text-sm text-[var(--color-text)] focus-visible:outline-2 focus-visible:outline-[var(--color-primary)] disabled:opacity-60"
                         >
+                            {estudoSelecionadoId === null && estudos.length > 0 && (
+                                <option value="" disabled>
+                                    Selecione um estudo
+                                </option>
+                            )}
                             {estudos.length === 0 ? (
                                 <option value="">Nenhum estudo disponível</option>
                             ) : (
@@ -523,15 +620,11 @@ function GestaoCandidatos({
                             <span className="text-xs font-medium text-[var(--color-muted)]">
                                 Estado do estudo:
                             </span>
-                            <span
-                                className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold ${STATUS_ESTUDO_CLASSES[statusEstudo]}`}
-                            >
-                                {STATUS_ESTUDO_LABELS[statusEstudo]}
-                            </span>
+                            <SeloEstadoEstudo estado={statusEstudo} />
                         </div>
                     )}
 
-                    <div className="relative min-w-[240px] flex-1">
+                    <div className="relative min-w-0 basis-full flex-1 min-[761px]:basis-[240px]">
                         <Search
                             size={16}
                             className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-[var(--color-muted)]"
@@ -549,14 +642,33 @@ function GestaoCandidatos({
                     </div>
                 </div>
 
+                <label className="flex cursor-pointer items-center gap-2 text-sm text-[var(--color-text)]">
+                    <input
+                        type="checkbox"
+                        checked={incluirCancelados}
+                        disabled={
+                            !estudoSelecionado ||
+                            carregandoEstudos ||
+                            Boolean(erroEstudos) ||
+                            Boolean(candidatoCancelando)
+                        }
+                        onChange={(event) => {
+                            if (event.target.checked === incluirCancelados) return;
+                            setIncluirCancelados(event.target.checked);
+                            setCarregandoCandidatos(true);
+                            setErroCandidatos("");
+                        }}
+                        className="h-4 w-4 accent-[var(--color-primary)] focus-visible:outline-2 focus-visible:outline-[var(--color-primary)]"
+                    />
+                    Exibir candidaturas canceladas
+                </label>
+
                 {estudoSelecionado && !estudoEmRecrutamento && podeCadastrar && (
                     <p
                         role="note"
-                        className="rounded-lg border border-[#FDE68A] bg-[#FFFBEB] px-3.5 py-2.5 text-xs font-medium text-[#92400E]"
+                        className="rounded-lg border border-[var(--color-warning-border)] bg-[var(--color-warning-soft)] px-3.5 py-2.5 text-xs font-medium text-[var(--color-warning)]"
                     >
-                        O cadastro de novos candidatos só é permitido quando o estudo está em
-                        recrutamento. Estado atual:{" "}
-                        <strong>{STATUS_ESTUDO_LABELS[statusEstudo]}</strong>.
+                        O cadastro de novos candidatos só é permitido durante o recrutamento.
                     </p>
                 )}
             </section>
@@ -573,11 +685,11 @@ function GestaoCandidatos({
                         >
                             Candidatos do estudo
                         </h2>
-                        <p className="mt-1 text-xs text-[var(--color-muted)]">
-                            {estudoSelecionado
-                                ? `Acompanhamento de candidatos vinculados a ${estudoSelecionado.title}`
-                                : "Selecione um estudo para visualizar seus candidatos"}
-                        </p>
+                        {!estudoSelecionado && (
+                            <p className="mt-1 text-xs text-[var(--color-muted)]">
+                                Selecione um estudo para visualizar seus candidatos.
+                            </p>
+                        )}
                     </div>
                 </div>
 
@@ -637,44 +749,18 @@ function GestaoCandidatos({
                     </div>
                 ) : (
                     <>
-                        {avisoConsentimentos && (
-                            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--color-border)] px-5 py-3">
-                                <ErrorMessage message={avisoConsentimentos} />
-                                <Button
-                                    type="button"
-                                    variant="secondary"
-                                    onClick={() => {
-                                        setCarregandoCandidatos(true);
-                                        setAvisoConsentimentos("");
-                                        setTentativaCandidatos((atual) => atual + 1);
-                                    }}
-                                >
-                                    Consultar novamente
-                                </Button>
-                            </div>
-                        )}
-                        <TabelaCandidatos
+                        <ListaCandidatos
                             candidatos={candidatosFiltrados}
-                            participantesCandidatoIds={participantesCandidatoIds}
-                            vagasDisponiveis={vagasDisponiveis}
+                            vagasDisponiveis={vagasConhecidas ? vagasDisponiveis : undefined}
                             estudoEmRecrutamento={estudoEmRecrutamento}
                             onSelecionarCandidato={
                                 podeCadastrar
                                     ? (candidato) => setCandidatoAvaliandoId(candidato.id)
                                     : undefined
                             }
-                            onAbrirConsentimento={
-                                podeCadastrar
-                                    ? (candidato) => setCandidatoConsentimentoId(candidato.id)
-                                    : undefined
-                            }
-                            onIncluirParticipante={
-                                podeCadastrar
-                                    ? (candidato) => {
-                                          setMensagemSucesso("");
-                                          setCandidatoIncluindo(candidato);
-                                      }
-                                    : undefined
+                            onIncluirParticipante={podeCadastrar ? handleAbrirInclusao : undefined}
+                            onCancelarCandidatura={
+                                podeCadastrar ? handleAbrirCancelamento : undefined
                             }
                         />
                         <footer className="border-t border-[var(--color-border)] px-5 py-4 text-xs text-[var(--color-muted)]">
@@ -685,18 +771,47 @@ function GestaoCandidatos({
             </section>
 
             {estudoSelecionado && !carregandoEstudos && !erroEstudos && (
-                <PainelParticipantesVagas
-                    estudoTitulo={estudoSelecionado.title}
-                    limiteVagas={limiteVagas}
-                    participantes={participantes}
-                    carregando={carregandoParticipantes}
-                    erro={erroParticipantes}
-                    onTentarNovamente={() => {
-                        setCarregandoParticipantes(true);
-                        setErroParticipantes("");
-                        setTentativaParticipantes((atual) => atual + 1);
-                    }}
-                />
+                <>
+                    <ConsultaSolicitacoesRetirada
+                        carregando={solicitacoesRetirada.carregando}
+                        erro={solicitacoesRetirada.erro}
+                        pendentes={solicitacoesRetirada.pendentes}
+                        onAtualizar={solicitacoesRetirada.atualizar}
+                    />
+                    <div id="participantes-do-estudo" className="scroll-mt-5 min-w-0">
+                        <PainelParticipantesVagas
+                            estudoTitulo={estudoSelecionado.title}
+                            acoes={criarAcaoRetirada({
+                                perfil: role,
+                                estadoEstudo: statusEstudo,
+                                estudoId: estudoSelecionado.id,
+                                estudoTitulo: estudoSelecionado.title,
+                                token,
+                                onRetiradaRegistrada: handleRetiradaRegistrada,
+                                solicitacoes: solicitacoesRetirada.porParticipante,
+                                desabilitada: solicitacoesRetirada.carregando,
+                            })}
+                            limiteVagas={limiteVagas}
+                            participantes={participantes}
+                            solicitacoesRetirada={solicitacoesRetirada.porParticipante}
+                            carregando={carregandoParticipantes}
+                            erro={erroParticipantes}
+                            onVerVisitas={(participante) => abrirAgenda(participante, false)}
+                            onVerHistorico={setHistoricoSelecionado}
+                            onAgendarVisita={
+                                podeCadastrar &&
+                                (statusEstudo === "RECRUITMENT" || statusEstudo === "EXECUTION")
+                                    ? (participante) => abrirAgenda(participante, true)
+                                    : undefined
+                            }
+                            onTentarNovamente={() => {
+                                setCarregandoParticipantes(true);
+                                setErroParticipantes("");
+                                setTentativaParticipantes((atual) => atual + 1);
+                            }}
+                        />
+                    </div>
+                </>
             )}
 
             {modalAberto && estudoSelecionado && (
@@ -704,6 +819,22 @@ function GestaoCandidatos({
                     estudoTitulo={estudoSelecionado.title}
                     onFechar={() => setModalAberto(false)}
                     onCadastrar={handleCadastrar}
+                />
+            )}
+
+            {candidatoCancelando && estudoSelecionado && (
+                <ModalCancelarCandidatura
+                    key={`${estudoSelecionado.id}:${candidatoCancelando.id}`}
+                    estudoTitulo={estudoSelecionado.title}
+                    candidato={candidatoCancelando}
+                    permitido={
+                        podeCadastrar &&
+                        estudoEmRecrutamento &&
+                        candidatoPodeSerCancelado(candidatoCancelando)
+                    }
+                    onFechar={() => setCandidatoCancelando(null)}
+                    onConfirmar={handleCancelarCandidatura}
+                    onAtualizar={handleAtualizarCancelamento}
                 />
             )}
 

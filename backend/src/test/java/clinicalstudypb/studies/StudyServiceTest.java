@@ -13,7 +13,9 @@ import clinicalstudypb.shared.ResourceNotFoundException;
 import clinicalstudypb.participants.application.ParticipantLookup;
 import clinicalstudypb.shared.CurrentActor;
 import clinicalstudypb.studies.application.StudyService;
+import clinicalstudypb.studies.application.StudySchedulingLifecycle;
 import clinicalstudypb.studies.application.StudyReadiness;
+import clinicalstudypb.studies.application.StudyWithdrawalRequestLifecycle;
 import clinicalstudypb.studies.domain.InvalidStudyException;
 import clinicalstudypb.studies.domain.Study;
 import clinicalstudypb.studies.domain.StudyStatus;
@@ -73,6 +75,18 @@ class StudyServiceTest {
     private ObjectProvider<StudyReadiness> readinessProvider;
 
     @Mock
+    private ObjectProvider<StudySchedulingLifecycle> schedulingLifecycleProvider;
+
+    @Mock
+    private ObjectProvider<StudyWithdrawalRequestLifecycle> withdrawalRequestLifecycleProvider;
+
+    @Mock
+    private StudySchedulingLifecycle schedulingLifecycle;
+
+    @Mock
+    private StudyWithdrawalRequestLifecycle withdrawalRequestLifecycle;
+
+    @Mock
     private StudyReadiness readiness;
 
     @Mock
@@ -83,7 +97,8 @@ class StudyServiceTest {
     @BeforeEach
     void setUp() {
         studyService = new StudyService(studyRepository, userService, historyRepository,
-                currentActor, jdbc, readinessProvider, participantLookup);
+                currentActor, jdbc, readinessProvider, participantLookup, schedulingLifecycleProvider,
+                withdrawalRequestLifecycleProvider);
         org.mockito.Mockito.lenient().when(currentActor.userId()).thenReturn(7L);
     }
 
@@ -243,6 +258,70 @@ class StudyServiceTest {
     }
 
     @Test
+    void closedStudyRequiresEveryScheduledVisitToHaveAnOutcome() {
+        Study study = study("Estudo", 10);
+        study.advanceStatus(StudyStatus.RECRUITMENT);
+        study.advanceStatus(StudyStatus.EXECUTION);
+        when(studyRepository.findByIdForUpdate(3L)).thenReturn(Optional.of(study));
+        when(schedulingLifecycleProvider.getIfAvailable()).thenReturn(schedulingLifecycle);
+        when(schedulingLifecycle.hasScheduledVisits(3L)).thenReturn(true);
+
+        StudyStatusConflictException conflict = assertThrows(StudyStatusConflictException.class,
+                () -> studyService.advanceStatus(3L, StudyStatus.CLOSED, StudyStatus.EXECUTION, null));
+
+        assertEquals("STUDY_HAS_SCHEDULED_VISITS", conflict.getCode());
+        assertEquals(StudyStatus.EXECUTION, study.getStatus());
+        verifyNoInteractions(historyRepository);
+        verify(schedulingLifecycle, never()).cancelPendingScheduledVisits(any(), any(), any());
+    }
+
+    @Test
+    void cancellationDelegatesPendingVisitsWithinStatusTransaction() {
+        Study study = study("Estudo", 10);
+        study.advanceStatus(StudyStatus.RECRUITMENT);
+        when(studyRepository.findByIdForUpdate(3L)).thenReturn(Optional.of(study));
+        when(schedulingLifecycleProvider.getIfAvailable()).thenReturn(schedulingLifecycle);
+
+        studyService.advanceStatus(3L, StudyStatus.CANCELLED, StudyStatus.RECRUITMENT, "Interrompido");
+
+        assertEquals(StudyStatus.CANCELLED, study.getStatus());
+        verify(schedulingLifecycle).cancelPendingScheduledVisits(
+                org.mockito.ArgumentMatchers.eq(3L), org.mockito.ArgumentMatchers.eq(7L), any());
+        verify(historyRepository).save(any(StudyStatusHistory.class));
+    }
+
+    @Test
+    void closingOrCancellingStudyDelegatesPendingWithdrawalRequestCancellationOnlyForTerminalStates() {
+        Study closing = study("Estudo Fechamento", 10);
+        closing.advanceStatus(StudyStatus.RECRUITMENT);
+        closing.advanceStatus(StudyStatus.EXECUTION);
+        when(studyRepository.findByIdForUpdate(3L)).thenReturn(Optional.of(closing));
+        when(withdrawalRequestLifecycleProvider.getIfAvailable()).thenReturn(withdrawalRequestLifecycle);
+
+        studyService.advanceStatus(3L, StudyStatus.CLOSED, StudyStatus.EXECUTION, null);
+
+        verify(withdrawalRequestLifecycle).cancelPendingWithdrawalRequests(
+                org.mockito.ArgumentMatchers.eq(3L), org.mockito.ArgumentMatchers.eq(7L), any());
+
+        Study cancelling = study("Estudo Cancelamento", 10);
+        cancelling.advanceStatus(StudyStatus.RECRUITMENT);
+        when(studyRepository.findByIdForUpdate(4L)).thenReturn(Optional.of(cancelling));
+
+        studyService.advanceStatus(4L, StudyStatus.CANCELLED, StudyStatus.RECRUITMENT, "Interrompido");
+
+        verify(withdrawalRequestLifecycle).cancelPendingWithdrawalRequests(
+                org.mockito.ArgumentMatchers.eq(4L), org.mockito.ArgumentMatchers.eq(7L), any());
+
+        when(historyRepository.findFirstByStudyIdOrderByIdDesc(4L)).thenReturn(Optional.of(
+                new StudyStatusHistory(4L, 7L, java.time.Instant.now(),
+                        StudyStatus.RECRUITMENT, StudyStatus.CANCELLED, "Interrompido")));
+        studyService.advanceStatus(4L, StudyStatus.RECRUITMENT, StudyStatus.CANCELLED, null);
+
+        verify(withdrawalRequestLifecycle, org.mockito.Mockito.times(1)).cancelPendingWithdrawalRequests(
+                org.mockito.ArgumentMatchers.eq(4L), org.mockito.ArgumentMatchers.eq(7L), any());
+    }
+
+    @Test
     void advanceStatusRejectsSkippedAndRepeatedTransitionsWithoutChangingState() {
         Study study = study("Estudo", 10);
         when(studyRepository.findByIdForUpdate(3L)).thenReturn(Optional.of(study));
@@ -338,8 +417,24 @@ class StudyServiceTest {
         study.advanceStatus(StudyStatus.RECRUITMENT);
         when(studyRepository.findByIdForUpdate(3L)).thenReturn(Optional.of(study));
 
-        assertThrows(ProtocolConflictException.class,
+        ProtocolConflictException error = assertThrows(ProtocolConflictException.class,
                 () -> studyService.advanceStatus(3L, StudyStatus.EXECUTION, StudyStatus.RECRUITMENT, null));
+        assertEquals("Inclua ao menos um participante ativo antes de iniciar a execução.", error.getMessage());
+        assertEquals(StudyStatus.RECRUITMENT, study.getStatus());
+        verifyNoInteractions(historyRepository);
+    }
+
+    @Test
+    void executionIsBlockedWhenNoActiveParticipantExists() {
+        Study study = study("Estudo", 10);
+        study.advanceStatus(StudyStatus.RECRUITMENT);
+        when(studyRepository.findByIdForUpdate(3L)).thenReturn(Optional.of(study));
+        when(readinessProvider.getIfAvailable()).thenReturn(readiness);
+        when(readiness.hasIncludedParticipant(3L)).thenReturn(false);
+
+        ProtocolConflictException error = assertThrows(ProtocolConflictException.class,
+                () -> studyService.advanceStatus(3L, StudyStatus.EXECUTION, StudyStatus.RECRUITMENT, null));
+        assertEquals("Inclua ao menos um participante ativo antes de iniciar a execução.", error.getMessage());
         assertEquals(StudyStatus.RECRUITMENT, study.getStatus());
         verifyNoInteractions(historyRepository);
     }

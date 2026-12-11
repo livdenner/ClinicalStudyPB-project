@@ -6,7 +6,6 @@ import clinicalstudypb.studies.domain.InvalidStudyException;
 import clinicalstudypb.studies.domain.Study;
 import clinicalstudypb.studies.domain.StudyStatus;
 import clinicalstudypb.visits.api.PlannedActivityRequest;
-import clinicalstudypb.visits.api.PlannedActivityResponse;
 import clinicalstudypb.visits.api.PlannedVisitRequest;
 import clinicalstudypb.visits.api.PlannedVisitResponse;
 import clinicalstudypb.visits.domain.PlannedVisit;
@@ -60,7 +59,7 @@ public class PlannedVisitService {
     public List<PlannedVisitResponse> list(Long studyId) {
         studies.getStudy(studyId);
         return visits.findByStudyIdOrderByPositionAsc(studyId).stream()
-                .map(this::toResponse).toList();
+                .map(PlannedVisitResponse::from).toList();
     }
 
     /**
@@ -76,7 +75,7 @@ public class PlannedVisitService {
         PlannedVisit visit = visits.findByIdAndStudyId(visitId, studyId)
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Visita prevista não encontrada: " + visitId));
-        return toResponse(visit);
+        return PlannedVisitResponse.from(visit);
     }
 
     /**
@@ -209,6 +208,7 @@ public class PlannedVisitService {
         if (positions.isEmpty()) {
             throw new ResourceNotFoundException("Atividade não encontrada: " + activityId);
         }
+        requireNoResults(activityId);
         Integer count = jdbc.queryForObject(
                 "SELECT COUNT(*) FROM planned_activities WHERE planned_visit_id = ?",
                 Integer.class, visitId);
@@ -283,22 +283,24 @@ public class PlannedVisitService {
         }
         for (Long id : existing) {
             if (!retained.contains(id)) {
+                requireNoResults(id);
                 jdbc.update("DELETE FROM planned_activities WHERE id = ?", id);
             }
         }
     }
 
-    private String nameKey(String name) {
-        return name.strip().toLowerCase(Locale.ROOT);
+    private void requireNoResults(Long activityId) {
+        Boolean hasResults = jdbc.queryForObject(
+                "SELECT EXISTS (SELECT 1 FROM activity_results WHERE planned_activity_id = ?)",
+                Boolean.class, activityId);
+        if (Boolean.TRUE.equals(hasResults)) {
+            throw new ProtocolConflictException(
+                    "ACTIVITY_HAS_RESULTS", "A atividade possui resultados registrados e não pode ser excluída.");
+        }
     }
 
-    private PlannedVisitResponse toResponse(PlannedVisit visit) {
-        List<PlannedActivityResponse> activities = visit.getActivities().stream()
-                .map(activity -> new PlannedActivityResponse(activity.getId(), activity.getName(),
-                        activity.getDescription(), activity.getPosition()))
-                .toList();
-        return new PlannedVisitResponse(visit.getId(), visit.getStudyId(), visit.getName(),
-                visit.getPlannedDate(), visit.getPosition(), activities);
+    private String nameKey(String name) {
+        return name.strip().toLowerCase(Locale.ROOT);
     }
 
     private record VisitRow(Long id, String name, LocalDate plannedDate, Integer position) {
