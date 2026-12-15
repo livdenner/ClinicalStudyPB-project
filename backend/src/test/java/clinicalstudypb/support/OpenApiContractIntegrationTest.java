@@ -32,7 +32,11 @@ class OpenApiContractIntegrationTest extends IntegrationTestSupport {
      * {@code "POST /api/studies/{}/exemplo"}. Inclua a rota ao publicar o contrato antes da
      * implementação e retire-a no PR que a implementa.
      */
-    private static final Set<String> PLANNED = Set.of();
+    private static final Set<String> PLANNED = Set.of(
+            "GET /api/me/context",
+            "GET /api/studies/{}/memberships",
+            "POST /api/studies/{}/memberships",
+            "DELETE /api/studies/{}/memberships/{}");
 
     private Set<String> contract;
     private Set<String> runtime;

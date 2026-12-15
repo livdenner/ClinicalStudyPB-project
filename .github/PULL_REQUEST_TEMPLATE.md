@@ -1,24 +1,51 @@
 ## Descrição
-<!-- Resuma o que este pull request implementa e por quê. -->
+
+<!-- Explique o objetivo da tarefa, o problema resolvido e o vínculo com o contrato ou decisão vigente. -->
+
+### O que foi feito
+
+<!-- Liste as alterações concretas por módulo, rota, tela, migração ou documento. Explique as regras relevantes. -->
+
+- <!-- alteração -->
+
+### Como testar
+
+<!-- Informe os comandos ou passos necessários para reproduzir a verificação. -->
+
+```bash
+# comando ou passos de teste
+```
 
 ## Tarefa relacionada
-<!-- Informe o PBI/tarefa da Sprint ou link para a issue. -->
+
+- **PBI-XX — TXX.X:** <!-- título da tarefa e dependências relevantes -->
 
 ## Tipo de alteração
+
 - [ ] Funcionalidade
 - [ ] Correção
-- [ ] Documentação
-- [ ] Infraestrutura/configuração
 - [ ] Refatoração
+- [ ] Documentação
+- [ ] Testes automatizados
+- [ ] Infraestrutura/configuração
 
 ## Critérios de aceite
-- [ ] Os critérios da tarefa foram atendidos.
-- [ ] A documentação necessária foi atualizada.
-- [ ] Não foram incluídos segredos ou credenciais reais.
+
+<!-- Substitua os itens abaixo pelos critérios específicos desta tarefa. -->
+
+- [ ] <!-- critério específico -->
 
 ## Verificações
-- [ ] Verificações e testes pertinentes foram executados.
-- [ ] Incluí evidências (capturas, logs ou resultados), quando aplicável.
+
+<!-- Registre apenas verificações já executadas, com resultado e evidência. Se alguma estiver pendente, indique o motivo. -->
+
+- Comando ou procedimento:
+- Resultado dos testes:
+- Qualidade e cobertura, quando aplicável:
+- Evidência ou relatório:
 
 ## Revisão
-- [ ] Solicitei revisão de pelo menos um colega antes da integração.
+
+<!-- Marque os revisores e o foco da revisão de cada pessoa. -->
+
+- @usuario — <!-- foco da revisão -->
