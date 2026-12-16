@@ -1,18 +1,19 @@
 openapi: 3.0.3
 info:
   title: ClinicalStudyPB API
-  version: 1.11.0
+  version: 1.12.0
   description: |
     Contrato da Release 1 (RF01 a RF11) e da Release 2 em andamento. As rotas
     da Sprint 3 (identidade, ativação e decisão de consentimento do candidato;
     agendamento e desfecho de visitas, RF12 e RF13; resultados, histórico e
     retirada, RF14 a RF16; estudos e visitas do participante no app, RF17 e
-    RF18) e da Sprint 4 em andamento (confirmação de presença prevista e
-    reagendamento, RF19; solicitação de retirada voluntária, RF20; painel de
-    acompanhamento e relatório simplificado com exportação CSV, RF21 e RF22;
-    gestão de contas de pacientes/candidatos, Backlog 2.2 a 2.4) são o alvo
-    acordado; sua presença aqui não indica implementação pronta, e novas rotas
-    só aparecem no Swagger UI gerado pela aplicação depois de implementadas.
+    RF18), da Sprint 4 (confirmação de presença prevista e reagendamento, RF19;
+    solicitação de retirada voluntária, RF20; painel de acompanhamento e
+    relatório simplificado com exportação CSV, RF21 e RF22; gestão de contas de
+    pacientes/candidatos, Backlog 2.2 a 2.4) e da Sprint 5 em andamento
+    (identidade única e papéis por estudo, RF31) são o alvo acordado; sua
+    presença aqui não indica implementação pronta, e novas rotas só aparecem no
+    Swagger UI gerado pela aplicação depois de implementadas.
 
     Convenções acordadas:
     - Os nomes JSON usam camelCase; os nomes do banco permanecem em snake_case.
@@ -52,6 +53,19 @@ info:
       /api/patients (consulta, desativação segura sem exclusão física e
       arquivamento de contas nunca ativadas expiradas), mantendo /api/users
       restrito à equipe (ADMINISTRATOR, RESEARCHER e COORDINATOR).
+    - No RF31 (identidade única e papéis por estudo), uma mesma conta pode atuar
+      como RESEARCHER no Estudo A e PARTICIPANT no Estudo B com a mesma
+      credencial em Web e Mobile, com vínculos registrados por estudo
+      (study_memberships) e proibição de acumular os dois papéis no mesmo estudo
+      (UNIQUE (user_id, study_id)). A dualidade aplica-se apenas a RESEARCHER e
+      PARTICIPANT; ADMINISTRATOR e COORDINATOR não podem ser cadastrados como
+      candidatos nem receber vínculos de estudo. COORDINATOR mantém leitura
+      global dos estudos, enquanto RESEARCHER acessa apenas os estudos em que
+      possui vínculo RESEARCHER (recebendo 403 nos demais, inclusive onde for
+      PARTICIPANT). As rotas /api/me/* aceitam qualquer conta com
+      hasParticipantAccess=true, sempre restritas aos dados da própria conta.
+      A descoberta de contexto é aditiva no LoginResponse e disponível em tempo
+      real em GET /api/me/context.
     - Erros de regra de negócio da Release 2 trazem `code` estável no ProblemDetail.
 servers:
   - url: /
@@ -60,6 +74,7 @@ tags:
   - name: Autenticação
   - name: Usuários
   - name: Estudos
+  - name: Vínculos por estudo
   - name: Critérios
   - name: Visitas previstas
   - name: Candidatos
@@ -78,9 +93,16 @@ paths:
       tags: [Autenticação]
       summary: Autentica um usuário
       description: |
-        Público. Retorna um JWT para uso nas operações protegidas. A conta de um
+        Público. Retorna um JWT para uso nas operações protegidas. A mesma
+        credencial funciona nas interfaces Web e Mobile (RF31). A conta de um
         candidato ainda não ativado responde 401 como usuário inativo; o primeiro
         acesso é feito em /api/auth/activation.
+
+        A resposta preserva o contrato atual (`accessToken`, `tokenType`,
+        `expiresIn`, `user`) e inclui, de forma aditiva (RF31), os campos
+        `hasResearcherAccess`, `hasParticipantAccess` e `memberships` para
+        descoberta inicial do contexto por estudo. Para consultar vínculos
+        atualizados sem novo login, os clientes podem chamar GET /api/me/context.
       security: []
       requestBody:
         required: true
@@ -302,8 +324,10 @@ paths:
         Restrito ao perfil ADMINISTRATOR. O e-mail deve continuar único. Conta
         PARTICIPANT responde 404. Erros 409: PARTICIPANT_ROLE_NOT_ALLOWED
         (role=PARTICIPANT), SELF_ACCOUNT_CHANGE_NOT_ALLOWED (troca do perfil
-        da própria conta) e LAST_ACTIVE_ADMINISTRATOR (tirar o perfil do último
-        administrador ativo).
+        da própria conta), LAST_ACTIVE_ADMINISTRATOR (tirar o perfil do último
+        administrador ativo) e USER_HAS_PARTICIPANT_MEMBERSHIP (RF31: tentar
+        alterar o perfil para ADMINISTRATOR ou COORDINATOR em conta que possui
+        vínculo PARTICIPANT em algum estudo).
       security:
         - bearerAuth: []
       requestBody:
@@ -333,8 +357,9 @@ paths:
       tags: [Usuários]
       summary: Exclui um usuário
       description: |
-        Restrito a ADMINISTRATOR; vínculo com estudo impede a exclusão. Conta
-        PARTICIPANT responde 404. Erros 409 adicionais:
+        Restrito a ADMINISTRATOR; qualquer vínculo com estudo (responsável ou
+        registro em study_memberships como RESEARCHER ou PARTICIPANT) impede a
+        exclusão (409). Conta PARTICIPANT responde 404. Erros 409 adicionais:
         SELF_ACCOUNT_CHANGE_NOT_ALLOWED (própria conta) e
         LAST_ACTIVE_ADMINISTRATOR (último administrador ativo).
       security:
@@ -382,8 +407,11 @@ paths:
       summary: Desativa um usuário
       description: |
         Restrito ao perfil ADMINISTRATOR. Conta PARTICIPANT responde 404. Erros
-        409: SELF_ACCOUNT_CHANGE_NOT_ALLOWED (própria conta) e
-        LAST_ACTIVE_ADMINISTRATOR (último administrador ativo).
+        409: SELF_ACCOUNT_CHANGE_NOT_ALLOWED (própria conta),
+        LAST_ACTIVE_ADMINISTRATOR (último administrador ativo) e
+        PATIENT_HAS_ACTIVE_PARTICIPATION (RF31: conta híbrida RESEARCHER com
+        participação ACTIVE em algum estudo deve ter a retirada registrada via
+        RF16 antes da desativação).
       security:
         - bearerAuth: []
       responses:
@@ -406,7 +434,13 @@ paths:
     get:
       tags: [Estudos]
       summary: Lista estudos
-      description: Leitura por RESEARCHER ou COORDINATOR.
+      description: |
+        Leitura por COORDINATOR (lista todos os estudos) ou por conta com
+        acesso de pesquisador (hasResearcherAccess=true), que recebe apenas os
+        estudos em que possui vínculo RESEARCHER (RF31). Estudos em que a conta
+        atua apenas como PARTICIPANT ou não possui vínculo não aparecem na
+        listagem (retorna [] quando a conta ainda não tem estudos como
+        pesquisadora). Contas sem acesso de coordenação ou pesquisa recebem 403.
       security:
         - bearerAuth: []
       responses:
@@ -426,9 +460,11 @@ paths:
       tags: [Estudos]
       summary: Cadastra um estudo
       description: |
-        Restrito ao perfil RESEARCHER. O responsável indicado deve existir e estar ativo.
-        O responsável também deve ter perfil RESEARCHER. O estado inicial é PLANNING;
-        status não é aceito no corpo de cadastro.
+        Restrito ao perfil RESEARCHER (users.role=RESEARCHER). O responsável
+        indicado deve existir, estar ativo e ter perfil base RESEARCHER. Ao
+        criar o estudo, o backend registra automaticamente o vínculo RESEARCHER
+        do responsável em study_memberships na mesma transação (RF31). O estado
+        inicial é PLANNING; status não é aceito no corpo de cadastro.
       security:
         - bearerAuth: []
       requestBody:
@@ -459,7 +495,10 @@ paths:
     get:
       tags: [Estudos]
       summary: Consulta um estudo
-      description: Leitura por RESEARCHER ou COORDINATOR.
+      description: |
+        Leitura por COORDINATOR ou por conta com vínculo RESEARCHER neste estudo
+        (RF31). Pesquisador sem vínculo neste estudo (inclusive quem atua aqui
+        como PARTICIPANT) recebe 403.
       security:
         - bearerAuth: []
       responses:
@@ -484,11 +523,21 @@ paths:
       tags: [Estudos]
       summary: Atualiza um estudo
       description: |
-        Restrito ao RESEARCHER responsável, em PLANNING ou RECRUITMENT.
-        Datas devem respeitar startDate <= endDate e a
-        edição preserva status. Quando existirem visitas previstas, o novo
-        período deve continuar incluindo suas datas. participantLimit não pode
-        ficar abaixo da quantidade de participantes já incluídos (409).
+        Restrito ao RESEARCHER responsável pelo estudo, em PLANNING ou
+        RECRUITMENT. Datas devem respeitar startDate <= endDate e a edição
+        preserva status. Quando existirem visitas previstas, o novo período deve
+        continuar incluindo suas datas. participantLimit não pode ficar abaixo
+        da quantidade de participantes já incluídos (409).
+
+        Regras de responsabilidade e RF31:
+        - Ao alterar responsibleUserId, o novo responsável deve estar ativo, ter
+          perfil base RESEARCHER (ou já possuir vínculo RESEARCHER neste estudo)
+          e não pode possuir vínculo PARTICIPANT neste mesmo estudo; caso
+          contrário responde 409 USER_ALREADY_PARTICIPANT_IN_STUDY.
+        - A alteração garante atomicamente o vínculo RESEARCHER do novo
+          responsável em study_memberships, preservando eventual vínculo
+          RESEARCHER do responsável anterior até remoção explícita pelo
+          ADMINISTRATOR.
       security:
         - bearerAuth: []
       requestBody:
@@ -588,7 +637,9 @@ paths:
     get:
       tags: [Estudos]
       summary: Consulta o histórico de estados do estudo
-      description: RESEARCHER ou COORDINATOR. Histórico ordenado de mudanças.
+      description: |
+        COORDINATOR ou conta com vínculo RESEARCHER neste estudo (RF31);
+        pesquisador sem vínculo no estudo recebe 403. Histórico ordenado de mudanças.
       security:
         - bearerAuth: []
       responses:
@@ -607,13 +658,181 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /api/studies/{studyId}/memberships:
+    parameters:
+      - $ref: '#/components/parameters/StudyId'
+    get:
+      tags: [Vínculos por estudo]
+      summary: Lista os vínculos de papel do estudo (RF31, T36.1)
+      description: |
+        Leitura por ADMINISTRATOR, COORDINATOR ou conta com vínculo RESEARCHER
+        neste estudo. Demais contas (incluindo RESEARCHER sem vínculo neste
+        estudo ou conta vinculada como PARTICIPANT aqui) recebem 403.
+
+        Lista os vínculos registrados em study_memberships para o estudo,
+        ordenados por papel (RESEARCHER primeiro, depois PARTICIPANT),
+        responsible=true primeiro e userId crescente. Retorna [] quando não há
+        registros para o filtro informado; estudo inexistente responde 404.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: role
+          in: query
+          required: false
+          description: Filtra pelo papel vinculado no estudo (RESEARCHER ou PARTICIPANT)
+          schema:
+            $ref: '#/components/schemas/StudyRole'
+      responses:
+        '200':
+          description: Vínculos do estudo
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/StudyMembership'
+              example:
+                - studyId: 1
+                  userId: 3
+                  name: Paula Pesquisadora
+                  email: paula.pesquisadora@exemplo.test
+                  accountRole: RESEARCHER
+                  active: true
+                  role: RESEARCHER
+                  responsible: true
+                  createdAt: '2026-11-01T12:00:00Z'
+                - studyId: 1
+                  userId: 9
+                  name: Ana Souza
+                  email: ana.souza@exemplo.test
+                  accountRole: PARTICIPANT
+                  active: true
+                  role: PARTICIPANT
+                  responsible: false
+                  createdAt: '2026-11-10T14:00:00Z'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags: [Vínculos por estudo]
+      summary: Vincula uma conta como pesquisadora do estudo (RF31, T36.1)
+      description: |
+        Restrito ao perfil ADMINISTRATOR (respeitando as permissões de
+        gerenciamento de usuários do RF01/RF31). COORDINATOR, RESEARCHER e
+        PARTICIPANT recebem 403.
+
+        Concede vínculo role=RESEARCHER no estudo a uma conta ativa cujo perfil
+        base seja RESEARCHER ou PARTICIPANT (permitindo que um participante de
+        outro estudo atue como pesquisador neste estudo), sem duplicar a conta
+        nem alterar users.role. Vínculos PARTICIPANT não são criados aqui:
+        nascem exclusivamente pelo recrutamento em POST /api/studies/{studyId}/candidates.
+
+        Regras e erros:
+        - 400: userId inválido ou role ausente/inválido.
+        - 404: estudo ou usuário inexistente.
+        - 409 ROLE_NOT_ELIGIBLE_FOR_STUDY_MEMBERSHIP: tentativa de criar
+          vínculo com role=PARTICIPANT por esta rota, ou tentativa de vincular
+          conta cujo perfil base é ADMINISTRATOR ou COORDINATOR.
+        - 409 USER_NOT_ACTIVE: conta inativa, desativada, arquivada ou ainda
+          com ativação pendente (active=false ou activationPending=true).
+        - 409 STUDY_MEMBERSHIP_CONFLICT: a conta já possui vínculo neste estudo
+          (já é RESEARCHER ou possui candidatura ativa/participação como
+          PARTICIPANT neste mesmo estudo).
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StudyMembershipCreateRequest'
+            example:
+              userId: 9
+              role: RESEARCHER
+      responses:
+        '201':
+          description: Vínculo de pesquisador criado no estudo
+          headers:
+            Location:
+              schema:
+                type: string
+              description: Caminho do vínculo criado (/api/studies/{studyId}/memberships/{userId})
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudyMembership'
+              example:
+                studyId: 1
+                userId: 9
+                name: Ana Souza
+                email: ana.souza@exemplo.test
+                accountRole: PARTICIPANT
+                active: true
+                role: RESEARCHER
+                responsible: false
+                createdAt: '2026-12-15T15:00:00Z'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/studies/{studyId}/memberships/{userId}:
+    parameters:
+      - $ref: '#/components/parameters/StudyId'
+      - $ref: '#/components/parameters/UserId'
+    delete:
+      tags: [Vínculos por estudo]
+      summary: Remove o vínculo de pesquisador de uma conta no estudo (RF31, T36.1)
+      description: |
+        Restrito ao perfil ADMINISTRATOR; demais perfis recebem 403. Remove
+        apenas vínculos role=RESEARCHER de pesquisadores não responsáveis,
+        preservando a conta e eventuais vínculos em outros estudos. O efeito na
+        autorização contextual das rotas do estudo é imediato, sem exigir novo
+        login.
+
+        Regras e erros:
+        - 404: estudo inexistente ou usuário sem vínculo neste estudo.
+        - 409 CANNOT_REMOVE_STUDY_RESPONSIBLE: o usuário é o pesquisador
+          responsável atual do estudo (study.responsibleUserId); transfira
+          antes a responsabilidade em PUT /api/studies/{studyId}.
+        - 409 PARTICIPANT_MEMBERSHIP_MANAGED_BY_STUDY_FLOW: o vínculo do
+          usuário neste estudo é PARTICIPANT e só pode ser encerrado pelos
+          fluxos de candidatura/retirada do estudo (RF08/RF16).
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Vínculo de pesquisador removido
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
   /api/studies/{studyId}/criteria:
     parameters:
       - $ref: '#/components/parameters/StudyId'
     get:
       tags: [Critérios]
       summary: Lista critérios de inclusão e exclusão (RF05, T9.1)
-      description: RESEARCHER ou COORDINATOR. Lista vazia quando não há critérios.
+      description: |
+        COORDINATOR ou conta com vínculo RESEARCHER neste estudo (RF31);
+        pesquisador sem vínculo no estudo recebe 403. Lista vazia quando não há
+        critérios.
       security:
         - bearerAuth: []
       responses:
@@ -681,7 +900,10 @@ paths:
     get:
       tags: [Critérios]
       summary: Consulta um critério do estudo
-      description: RESEARCHER ou COORDINATOR. O critério deve pertencer ao estudo da rota.
+      description: |
+        COORDINATOR ou conta com vínculo RESEARCHER neste estudo (RF31);
+        pesquisador sem vínculo no estudo recebe 403. O critério deve pertencer
+        ao estudo da rota.
       security:
         - bearerAuth: []
       responses:
@@ -705,9 +927,11 @@ paths:
       tags: [Visitas previstas]
       summary: Lista visitas previstas com suas atividades (RF06, T10.1)
       description: |
-        RESEARCHER ou COORDINATOR. São definições do protocolo; não representam
-        visitas agendadas para um participante. O agendamento por participante
-        (RF12) fica em /api/studies/{studyId}/participants/{participantId}/visits.
+        COORDINATOR ou conta com vínculo RESEARCHER neste estudo (RF31);
+        pesquisador sem vínculo no estudo recebe 403. São definições do
+        protocolo; não representam visitas agendadas para um participante. O
+        agendamento por participante (RF12) fica em
+        /api/studies/{studyId}/participants/{participantId}/visits.
       security:
         - bearerAuth: []
       responses:
@@ -927,11 +1151,13 @@ paths:
       tags: [Candidatos]
       summary: Lista candidatos vinculados ao estudo (RF08, T12.1)
       description: |
-        Leitura por COORDINATOR ou pelo RESEARCHER indicado como responsável do
-        estudo. Um pesquisador não responsável recebe 403. A filtragem é feita
-        pelo studyId da rota; não mistura candidatos de estudos diferentes.
-        Candidaturas canceladas (status=CANCELLED) só aparecem com
-        includeCancelled=true. Retorna [] quando o estudo não tem candidatos.
+        Leitura por COORDINATOR ou por conta com vínculo RESEARCHER neste estudo
+        (RF31, incluindo o responsável e pesquisadores vinculados em
+        study_memberships). Pesquisador sem vínculo neste estudo recebe 403. A
+        filtragem é feita pelo studyId da rota; não mistura candidatos de
+        estudos diferentes. Candidaturas canceladas (status=CANCELLED) só
+        aparecem com includeCancelled=true. Retorna [] quando o estudo não tem
+        candidatos.
       security:
         - bearerAuth: []
       parameters:
@@ -968,25 +1194,37 @@ paths:
         cadastro. O estudo precisa estar em RECRUITMENT.
 
         O e-mail identifica a conta do candidato (sem diferença de maiúsculas):
-        - E-mail sem conta: cria uma conta PARTICIPANT inativa e um código de
-          ativação de uso único, válido por 72 horas. status=INVITED e a
-          resposta traz activation.activationCode.
+        - E-mail sem conta: cria uma conta PARTICIPANT inativa, o vínculo
+          PARTICIPANT em study_memberships e um código de ativação de uso único,
+          válido por 72 horas. status=INVITED e a resposta traz
+          activation.activationCode.
         - E-mail de conta PARTICIPANT ainda não ativada (convidada por outro
-          estudo): gera um novo código, e o anterior deixa de valer.
-          status=INVITED, com activation.activationCode.
-        - E-mail de conta PARTICIPANT ativa: apenas vincula, sem duplicar a conta
-          e sem código. status=ACTIVE.
-        A criação do candidato e da conta/código é atômica.
+          estudo): vincula como PARTICIPANT neste estudo e gera um novo código,
+          invalidando o anterior. status=INVITED, com activation.activationCode.
+        - E-mail de conta PARTICIPANT ativa: apenas cria a candidatura e o
+          vínculo PARTICIPANT neste estudo, sem duplicar a conta e sem código.
+          status=ACTIVE.
+        - E-mail de conta RESEARCHER ativa que NÃO possui vínculo RESEARCHER
+          neste estudo (RF31): vincula a conta existente como PARTICIPANT neste
+          estudo em study_memberships sem duplicar conta, sem alterar users.role
+          e sem gerar código de ativação. status=ACTIVE; a conta passa a usar a
+          mesma credencial no aplicativo e em /api/me/*.
+        A criação do candidato, do vínculo em study_memberships e da conta/código
+        é atômica.
 
         Regras e erros:
         - 409 CANDIDATE_ALREADY_IN_STUDY: a mesma conta (e-mail) já tem uma
           candidatura não cancelada neste estudo. Candidaturas CANCELLED não
           contam, então a pessoa pode ser cadastrada de novo. Substitui o
           critério da Release 1 (nome + idade).
-        - 409 EMAIL_BELONGS_TO_STAFF: o e-mail pertence a uma conta RESEARCHER,
-          COORDINATOR ou ADMINISTRATOR; nada é vinculado nem criado.
-        - 409 PARTICIPANT_ACCOUNT_DEACTIVATED: a conta PARTICIPANT do e-mail foi
-          desativada pelo administrador.
+        - 409 USER_ALREADY_RESEARCHER_IN_STUDY: o e-mail pertence a uma conta
+          que já possui vínculo RESEARCHER neste mesmo estudo (RF31: proibido
+          acumular RESEARCHER e PARTICIPANT no mesmo estudo).
+        - 409 EMAIL_BELONGS_TO_STAFF: o e-mail pertence a uma conta COORDINATOR
+          ou ADMINISTRATOR (dualidade do RF31 não se aplica a coordenação nem
+          administração); nada é vinculado nem criado.
+        - 409 PARTICIPANT_ACCOUNT_DEACTIVATED: a conta PARTICIPANT ou RESEARCHER
+          do e-mail está desativada (active=false e não pendente de ativação).
         - 409 STUDY_NOT_RECRUITING: estudo fora de RECRUITMENT.
       security:
         - bearerAuth: []
@@ -1047,8 +1285,8 @@ paths:
       tags: [Candidatos]
       summary: Consulta um candidato do estudo
       description: |
-        Leitura por COORDINATOR ou pelo RESEARCHER indicado como responsável do
-        estudo. Um pesquisador não responsável recebe 403. O candidato deve
+        Leitura por COORDINATOR ou por conta com vínculo RESEARCHER neste estudo
+        (RF31). Pesquisador sem vínculo neste estudo recebe 403. O candidato deve
         pertencer ao estudo da rota.
       security:
         - bearerAuth: []
@@ -1092,6 +1330,9 @@ paths:
         - Se a conta ainda não foi ativada e não tem outra candidatura não
           cancelada, o código de ativação pendente deixa de valer. A conta
           continua inativa, sem ser apagada.
+        - No RF31, o cancelamento antes da inclusão remove o vínculo PARTICIPANT
+          em study_memberships para (user_id, study_id), preservando o registro
+          histórico da candidatura CANCELLED.
 
         Regras e erros:
         - 409 CANDIDATE_ALREADY_INCLUDED: o candidato já é participante; use a
@@ -1326,8 +1567,10 @@ paths:
       tags: [Participantes]
       summary: Lista participantes incluídos no estudo (RF11, T15.1)
       description: |
-        RESEARCHER ou COORDINATOR. Inclui participantes retirados, identificados
-        por status=WITHDRAWN. Retorna [] quando não há participantes.
+        COORDINATOR ou conta com vínculo RESEARCHER neste estudo (RF31);
+        pesquisador sem vínculo no estudo recebe 403. Inclui participantes
+        retirados, identificados por status=WITHDRAWN. Retorna [] quando não há
+        participantes.
       security:
         - bearerAuth: []
       responses:
@@ -1353,7 +1596,10 @@ paths:
     get:
       tags: [Participantes]
       summary: Consulta um participante do estudo
-      description: RESEARCHER ou COORDINATOR. O participante deve pertencer ao estudo.
+      description: |
+        COORDINATOR ou conta com vínculo RESEARCHER neste estudo (RF31);
+        pesquisador sem vínculo no estudo recebe 403. O participante deve
+        pertencer ao estudo.
       security:
         - bearerAuth: []
       responses:
@@ -1378,8 +1624,9 @@ paths:
       tags: [Participantes]
       summary: Consulta o histórico do participante (RF15, T20.1, T21.1)
       description: |
-        Somente leitura. RESEARCHER ou COORDINATOR; outros perfis recebem 403.
-        Participante de outro estudo, ou inexistente, responde 404.
+        Somente leitura. COORDINATOR ou conta com vínculo RESEARCHER neste
+        estudo (RF31); demais perfis e pesquisadores sem vínculo no estudo
+        recebem 403. Participante de outro estudo, ou inexistente, responde 404.
 
         Reúne em uma consulta a situação do participante (ativo ou retirado), a
         inclusão, a retirada (quando houver) e as visitas agendadas em ordem
@@ -1541,9 +1788,10 @@ paths:
       tags: [Participantes]
       summary: Lista as solicitações de retirada voluntária do estudo (RF20, T29.1)
       description: |
-        RESEARCHER ou COORDINATOR; PARTICIPANT e ADMINISTRATOR recebem 403.
-        RESEARCHER consulta em modo somente leitura; COORDINATOR usa a lista
-        para efetivar a saída pela rota existente de RF16
+        COORDINATOR ou conta com vínculo RESEARCHER neste estudo (RF31);
+        ADMINISTRATOR, PARTICIPANT e pesquisadores sem vínculo no estudo recebem
+        403. Pesquisador do estudo consulta em modo somente leitura; COORDINATOR
+        usa a lista para efetivar a saída pela rota existente de RF16
         (POST /api/studies/{studyId}/participants/{participantId}/withdrawal),
         pois não existe ação de recusa para retirada voluntária.
         Ordenação: solicitações PENDING primeiro (por requestedAt crescente,
@@ -1609,8 +1857,10 @@ paths:
       tags: [Visitas agendadas]
       summary: Lista as visitas agendadas do estudo (RF12/RF13, T18.1)
       description: |
-        RESEARCHER ou COORDINATOR. Inclui visitas de participantes retirados.
-        Ordenação por scheduledAt crescente. Retorna [] quando não há registros.
+        COORDINATOR ou conta com vínculo RESEARCHER neste estudo (RF31);
+        pesquisador sem vínculo no estudo recebe 403. Inclui visitas de
+        participantes retirados. Ordenação por scheduledAt crescente. Retorna []
+        quando não há registros.
       security:
         - bearerAuth: []
       parameters:
@@ -1654,8 +1904,10 @@ paths:
       tags: [Visitas agendadas]
       summary: Lista as visitas agendadas de um participante (RF12, T18.1)
       description: |
-        RESEARCHER ou COORDINATOR. O participante deve pertencer ao estudo.
-        Ordenação por scheduledAt crescente. Retorna [] quando não há registros.
+        COORDINATOR ou conta com vínculo RESEARCHER neste estudo (RF31);
+        pesquisador sem vínculo no estudo recebe 403. O participante deve
+        pertencer ao estudo. Ordenação por scheduledAt crescente. Retorna []
+        quando não há registros.
       security:
         - bearerAuth: []
       responses:
@@ -1745,8 +1997,9 @@ paths:
       tags: [Visitas agendadas]
       summary: Consulta uma visita agendada (RF12/RF13, T18.1)
       description: |
-        RESEARCHER ou COORDINATOR. A visita deve pertencer ao participante e
-        ao estudo da rota.
+        COORDINATOR ou conta com vínculo RESEARCHER neste estudo (RF31);
+        pesquisador sem vínculo no estudo recebe 403. A visita deve pertencer ao
+        participante e ao estudo da rota.
       security:
         - bearerAuth: []
       responses:
@@ -1851,8 +2104,9 @@ paths:
       tags: [Visitas agendadas]
       summary: Lista as solicitações de reagendamento do estudo (RF19, T28.1)
       description: |
-        RESEARCHER ou COORDINATOR; PARTICIPANT e ADMINISTRATOR recebem 403.
-        Inclui solicitações de participantes retirados posteriormente (cujos
+        COORDINATOR ou conta com vínculo RESEARCHER neste estudo (RF31);
+        ADMINISTRATOR, PARTICIPANT e pesquisadores sem vínculo no estudo recebem
+        403. Inclui solicitações de participantes retirados posteriormente (cujos
         pedidos abertos passam a CANCELLED). Ordenação: PENDING primeiro (da
         mais antiga para a mais recente para atendimento FIFO) e demais por
         createdAt decrescente, com desempate por id. Retorna [] quando não há
@@ -2083,11 +2337,12 @@ paths:
       tags: [Resultados]
       summary: Consulta os resultados da visita por atividade (RF14, T20.1)
       description: |
-        RESEARCHER ou COORDINATOR. Lista as atividades da visita prevista
-        correspondente, na ordem do protocolo, cada uma com o resultado
-        registrado ou result ausente. Funciona para visitas em qualquer
-        situação; só visitas DONE aceitam registro. Visita que não pertence
-        ao participante e ao estudo da rota responde 404.
+        COORDINATOR ou conta com vínculo RESEARCHER neste estudo (RF31);
+        pesquisador sem vínculo no estudo recebe 403. Lista as atividades da
+        visita prevista correspondente, na ordem do protocolo, cada uma com o
+        resultado registrado ou result ausente. Funciona para visitas em
+        qualquer situação; só visitas DONE aceitam registro. Visita que não
+        pertence ao participante e ao estudo da rota responde 404.
       security:
         - bearerAuth: []
       responses:
@@ -2165,17 +2420,74 @@ paths:
         '409':
           $ref: '#/components/responses/Conflict'
 
+  /api/me/context:
+    get:
+      tags: [Autenticação]
+      summary: Consulta o contexto de identidade e vínculos por estudo da conta autenticada (RF31, T36.1)
+      description: |
+        Qualquer usuário autenticado com sessão ativa (mustChangePassword=false).
+        Retorna os dados atuais da conta (`user`), os indicadores contextuais
+        (`hasResearcherAccess` e `hasParticipantAccess`) e a lista de vínculos
+        por estudo (`memberships`), ordenada por `studyId` crescente.
+
+        A consulta lê o estado atual do banco a cada chamada, permitindo que as
+        interfaces Web e Mobile detectem novos vínculos ou revogações sem
+        exigir novo login:
+        - `hasResearcherAccess=true` quando `user.role=RESEARCHER` ou existe ao
+          menos um vínculo `RESEARCHER` em `memberships`.
+        - `hasParticipantAccess=true` quando `user.role=PARTICIPANT` ou existe
+          ao menos um vínculo `PARTICIPANT` em `memberships`.
+        - Contas `ADMINISTRATOR` e `COORDINATOR` recebem ambos `false` e
+          `memberships=[]`.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Contexto atual da conta autenticada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthContext'
+              example:
+                user:
+                  id: 3
+                  name: Paula Pesquisadora
+                  email: paula.pesquisadora@exemplo.test
+                  role: RESEARCHER
+                  active: true
+                  mustChangePassword: false
+                hasResearcherAccess: true
+                hasParticipantAccess: true
+                memberships:
+                  - studyId: 1
+                    studyTitle: Acompanhamento de hipertensão
+                    studyStatus: EXECUTION
+                    role: RESEARCHER
+                    responsible: true
+                  - studyId: 2
+                    studyTitle: Controle glicêmico em adultos
+                    studyStatus: RECRUITMENT
+                    role: PARTICIPANT
+                    responsible: false
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
   /api/me/invitations:
     get:
       tags: [Convites do participante]
       summary: Lista os convites de estudo do candidato autenticado (T17.1)
       description: |
-        Somente PARTICIPANT; outros perfis recebem 403. O candidato vem do token,
-        nunca de parâmetro. Lista as candidaturas da própria conta com status
-        CONSENT_PENDING, GRANTED ou DECLINED, da mais recente para a mais antiga.
-        Candidaturas INVITED, ACTIVE (ainda sem elegibilidade concluída como
-        ELIGIBLE) e INCLUDED não aparecem; estudos com inclusão ficam em
-        GET /api/me/studies (T23.1). Retorna [] quando não há convites.
+        Qualquer conta autenticada com acesso de participante
+        (hasParticipantAccess=true: perfil PARTICIPANT ou vínculo PARTICIPANT em
+        outro estudo conforme RF31); contas sem acesso de participante recebem
+        403. O candidato vem do token, nunca de parâmetro, e somente as
+        candidaturas da própria conta aparecem (status CONSENT_PENDING, GRANTED
+        ou DECLINED, da mais recente para a mais antiga). Candidaturas INVITED,
+        ACTIVE (ainda sem elegibilidade concluída como ELIGIBLE) e INCLUDED não
+        aparecem; estudos com inclusão ficam em GET /api/me/studies (T23.1).
+        Retorna [] quando não há convites.
       security:
         - bearerAuth: []
       parameters:
@@ -2207,11 +2519,13 @@ paths:
       tags: [Convites do participante]
       summary: Consulta o convite com os dados do estudo e o termo simulado (T17.1)
       description: |
-        Somente PARTICIPANT. Mostra o que o app exibe antes da decisão: título,
-        objetivo, período e pesquisador responsável do estudo, visitas previstas
-        com atividades e o texto fixo do termo simulado. Candidatura de outra
-        conta, ou que não esteja em CONSENT_PENDING, GRANTED ou DECLINED,
-        responde 404, sem revelar sua existência.
+        Conta autenticada com acesso de participante (hasParticipantAccess=true,
+        RF31), dona da candidatura; demais contas recebem 403. Mostra o que o
+        app exibe antes da decisão: título, objetivo, período e pesquisador
+        responsável do estudo, visitas previstas com atividades e o texto fixo
+        do termo simulado. Candidatura de outra conta, ou que não esteja em
+        CONSENT_PENDING, GRANTED ou DECLINED, responde 404, sem revelar sua
+        existência.
       security:
         - bearerAuth: []
       responses:
@@ -2235,10 +2549,12 @@ paths:
       tags: [Convites do participante]
       summary: Registra o aceite ou a recusa do termo simulado (RF10, T17.1)
       description: |
-        Somente PARTICIPANT, dono da candidatura. Única rota que registra a
-        decisão de consentimento. A decisão é registrada uma única vez, com
-        autoria e instante; não há troca posterior. Com GRANTED, o coordenador
-        pode incluir o candidato (RF11); com DECLINED, a inclusão fica bloqueada.
+        Conta autenticada com acesso de participante (hasParticipantAccess=true,
+        RF31), dona da candidatura; demais contas recebem 403. Única rota que
+        registra a decisão de consentimento. A decisão é registrada uma única
+        vez, com autoria e instante; não há troca posterior. Com GRANTED, o
+        coordenador pode incluir o candidato (RF11); com DECLINED, a inclusão
+        fica bloqueada.
 
         Regras e erros:
         - 400: status ausente ou diferente de GRANTED e DECLINED.
@@ -2283,8 +2599,11 @@ paths:
       tags: [Dados do participante]
       summary: Lista os estudos do participante autenticado (RF17, T23.1)
       description: |
-        Somente PARTICIPANT; outros perfis recebem 403. A conta vem do token,
-        nunca de parâmetro, e só as participações da própria conta aparecem.
+        Conta autenticada com acesso de participante (hasParticipantAccess=true:
+        perfil PARTICIPANT ou vínculo PARTICIPANT em outro estudo conforme
+        RF31); demais contas recebem 403. A conta vem do token, nunca de
+        parâmetro, e só as participações da própria conta aparecem (estudos em
+        que atua apenas como RESEARCHER nunca aparecem aqui).
         Lista os estudos em que a conta foi incluída, com participação ativa
         (ACTIVE) ou retirada (WITHDRAWN), da inclusão mais recente para a mais
         antiga, incluindo as visitas previstas do protocolo na ordem
@@ -2358,8 +2677,9 @@ paths:
       tags: [Dados do participante]
       summary: Solicita a retirada voluntária do estudo (RF20, T29.1)
       description: |
-        Somente PARTICIPANT, dono da participação; outros perfis recebem 403.
-        A conta vem do token, nunca de parâmetro.
+        Conta autenticada com acesso de participante (hasParticipantAccess=true,
+        RF31), dona da participação; demais contas recebem 403. A conta vem do
+        token, nunca de parâmetro.
 
         Registra solicitação de retirada voluntária com status=PENDING (no
         máximo 1 solicitação PENDING por participação). A participação
@@ -2437,11 +2757,12 @@ paths:
       tags: [Dados do participante]
       summary: Lista as visitas do participante autenticado (RF18, T23.1)
       description: |
-        Somente PARTICIPANT; outros perfis recebem 403. A conta vem do token,
-        nunca de parâmetro, e só as visitas das participações da própria conta
-        aparecem, de todos os seus estudos (inclusive de participação retirada).
-        Cada visita inclui a lista de atividades previstas na ordem do protocolo
-        (`[]` quando não houver).
+        Conta autenticada com acesso de participante (hasParticipantAccess=true,
+        RF31); demais contas recebem 403. A conta vem do token, nunca de
+        parâmetro, e só as visitas das participações da própria conta aparecem,
+        de todos os seus estudos como participante (inclusive de participação
+        retirada). Cada visita inclui a lista de atividades previstas na ordem
+        do protocolo (`[]` quando não houver).
         - upcoming: visitas SCHEDULED, aguardando desfecho, por scheduledAt
           crescente (a mais próxima primeiro). Inclui visita cuja data já passou
           e que ainda não teve o desfecho registrado.
@@ -2504,8 +2825,9 @@ paths:
       tags: [Dados do participante]
       summary: Confirma a presença prevista em visita agendada (RF19, T28.1)
       description: |
-        Somente PARTICIPANT, dono da participação da visita; outros perfis
-        recebem 403. A conta vem do token, nunca de parâmetro.
+        Conta autenticada com acesso de participante (hasParticipantAccess=true,
+        RF31), dona da participação da visita; demais contas recebem 403. A
+        conta vem do token, nunca de parâmetro.
 
         Operação idempotente de intenção do participante: registra
         presenceConfirmedAt na primeira confirmação, mantém status=SCHEDULED
@@ -2571,8 +2893,9 @@ paths:
       tags: [Dados do participante]
       summary: Solicita o reagendamento de uma visita agendada (RF19, T28.1)
       description: |
-        Somente PARTICIPANT, dono da participação da visita; outros perfis
-        recebem 403. A conta vem do token, nunca de parâmetro.
+        Conta autenticada com acesso de participante (hasParticipantAccess=true,
+        RF31), dona da participação da visita; demais contas recebem 403. A
+        conta vem do token, nunca de parâmetro.
 
         Cria uma solicitação de reagendamento com status PENDING (no máximo 1
         solicitação PENDING por visita). Enquanto a solicitação estiver PENDING
@@ -2648,12 +2971,23 @@ paths:
       tags: [Monitoramento]
       summary: Consulta o painel consolidado de acompanhamento (RF21, T30.1)
       description: |
-        Somente RESEARCHER e COORDINATOR; ADMINISTRATOR e PARTICIPANT recebem
-        403 (decisão de PO alinhada ao enunciado). Retorna os indicadores reais
-        consolidados em summary e detalhados por estudo em studies (ordenados por
-        studyId crescente), sem listagem nominal de participantes/candidatos e
-        sem dados fictícios hardcoded. Em banco vazio, summary traz zeros
-        válidos e studies vem como [].
+        Somente COORDINATOR ou contas com acesso de pesquisador
+        (hasResearcherAccess=true, RF31); ADMINISTRATOR e contas sem acesso de
+        coordenação/pesquisa recebem 403.
+
+        Escopo contextual (RF31):
+        - COORDINATOR consulta todos os estudos (ou o studyId informado).
+        - Conta com acesso de pesquisador consulta apenas os estudos em que
+          possui vínculo RESEARCHER: sem studyId, summary e studies agregam
+          exclusivamente esses estudos (retornando zeros e studies=[] quando
+          ainda não houver estudos vinculados); ao informar studyId de um estudo
+          em que não possui vínculo RESEARCHER (inclusive onde atua como
+          PARTICIPANT), responde 403 (estudo inexistente responde 404).
+
+        Retorna os indicadores reais consolidados em summary e detalhados por
+        estudo em studies (ordenados por studyId crescente), sem listagem
+        nominal de participantes/candidatos e sem dados fictícios hardcoded. Em
+        banco vazio, summary traz zeros válidos e studies vem como [].
 
         Definição matemática compartilhada com RF22 (/report e /report.csv):
         - participants.total = active + withdrawn (vagas ocupadas, pois
@@ -2807,10 +3141,12 @@ paths:
       tags: [Monitoramento]
       summary: Gera o relatório simplificado do estudo em JSON (RF22, T30.1)
       description: |
-        Somente RESEARCHER e COORDINATOR; ADMINISTRATOR e PARTICIPANT recebem
-        403. Retorna exclusivamente agregados gerenciais do estudo (sem PDF e
-        sem listagem nominal de pacientes/candidatos), usando exatamente as
-        mesmas definições matemáticas do painel RF21.
+        Somente COORDINATOR ou conta com vínculo RESEARCHER neste estudo
+        (RF31); ADMINISTRATOR, PARTICIPANT e pesquisadores sem vínculo neste
+        estudo (inclusive quem atua aqui como PARTICIPANT) recebem 403. Retorna
+        exclusivamente agregados gerenciais do estudo (sem PDF e sem listagem
+        nominal de pacientes/candidatos), usando exatamente as mesmas definições
+        matemáticas do painel RF21.
 
         Filtros opcionais startDate e endDate (YYYY-MM-DD, inclusive, no fuso
         America/Fortaleza):
@@ -2895,10 +3231,12 @@ paths:
       tags: [Monitoramento]
       summary: Exporta o relatório simplificado do estudo em CSV (RF22, T30.1)
       description: |
-        Somente RESEARCHER e COORDINATOR; ADMINISTRATOR e PARTICIPANT recebem
-        403. Aplica exatamente os mesmos filtros (startDate e endDate) e os
-        mesmos cálculos agregados de GET /api/studies/{studyId}/report, sem
-        listagem nominal de pacientes.
+        Somente COORDINATOR ou conta com vínculo RESEARCHER neste estudo
+        (RF31); ADMINISTRATOR, PARTICIPANT e pesquisadores sem vínculo neste
+        estudo (inclusive quem atua aqui como PARTICIPANT) recebem 403. Aplica
+        exatamente os mesmos filtros (startDate e endDate) e os mesmos cálculos
+        agregados de GET /api/studies/{studyId}/report, sem listagem nominal de
+        pacientes.
 
         Formato de resposta:
         - Content-Type text/csv com encoding UTF-8 e Content-Disposition
@@ -2986,12 +3324,15 @@ paths:
       summary: Lista contas de pacientes/candidatos com resumo de estudos (Backlog 2.2, T32.1)
       description: |
         Somente COORDINATOR; ADMINISTRATOR, RESEARCHER e PARTICIPANT recebem 403.
-        Lista exclusivamente contas com perfil PARTICIPANT (nunca misturadas a
-        /api/users), ordenadas por nome (sem diferença de maiúsculas) e userId
-        crescente, sem nenhuma operação de exclusão física (DELETE). Em cada
-        conta, studies traz o histórico completo de candidaturas e participações
-        (incluindo CANCELLED), ordenado por studyId e candidateId crescentes.
-        Retorna [] quando não há registros para os filtros aplicados.
+        Lista contas com perfil PARTICIPANT e, no RF31, também contas híbridas
+        de equipe (users.role=RESEARCHER) que possuam candidaturas ou
+        participações em estudos (sinalizadas por staffAccount=true, preservando
+        o ciclo de vida administrativo dessas contas em /api/users), ordenadas
+        por nome (sem diferença de maiúsculas) e userId crescente, sem nenhuma
+        operação de exclusão física (DELETE). Em cada conta, studies traz o
+        histórico completo de candidaturas e participações (incluindo CANCELLED),
+        ordenado por studyId e candidateId crescentes. Retorna [] quando não há
+        registros para os filtros aplicados.
 
         Estados derivados da conta (PatientAccountStatus):
         - ACTIVE: conta ativada pelo participante (active=true,
@@ -3084,8 +3425,12 @@ paths:
         (400 ACTIVATION_INVALID).
 
         Regras e erros:
-        - 404: usuário inexistente ou cujo perfil não é PARTICIPANT (contas da
-          equipe continuam em /api/users).
+        - 404: usuário inexistente ou sem perfil PARTICIPANT nem vínculo de
+          candidato/participante.
+        - 409 STAFF_ACCOUNT_MANAGED_IN_USERS: a conta é da equipe
+          (users.role != PARTICIPANT) ou possui vínculo RESEARCHER em algum
+          estudo (RF31); contas com atuação de pesquisa devem ser gerenciadas
+          pelo ADMINISTRATOR em /api/users e /api/studies/{studyId}/memberships.
         - 409 PATIENT_ALREADY_DEACTIVATED: a conta já está em DEACTIVATED.
         - 409 PATIENT_HAS_ACTIVE_PARTICIPATION: a conta possui participação com
           status ACTIVE em ao menos um estudo; é necessário registrar a retirada
@@ -3139,7 +3484,11 @@ paths:
         archivedAt é limpo e a conta retorna para PENDING_ACTIVATION.
 
         Regras e erros:
-        - 404: usuário inexistente ou cujo perfil não é PARTICIPANT.
+        - 404: usuário inexistente ou sem perfil PARTICIPANT nem vínculo de
+          candidato/participante.
+        - 409 STAFF_ACCOUNT_MANAGED_IN_USERS: a conta é da equipe
+          (users.role != PARTICIPANT) ou possui vínculo RESEARCHER em algum
+          estudo (RF31).
         - 409 PATIENT_NOT_EXPIRED: a conta não está em EXPIRED (inclui contas
           em ACTIVE, PENDING_ACTIVATION com convite vigente, DEACTIVATED ou já
           em ARCHIVED).
@@ -3296,8 +3645,112 @@ components:
   schemas:
     UserRole:
       type: string
-      description: Perfil de acesso do usuário
+      description: Perfil base da conta do usuário em users.role
       enum: [RESEARCHER, COORDINATOR, ADMINISTRATOR, PARTICIPANT]
+    StudyRole:
+      type: string
+      description: |
+        Papel contextual da conta em um estudo específico (RF31,
+        study_memberships). Uma mesma conta não pode acumular RESEARCHER e
+        PARTICIPANT no mesmo estudo.
+      enum: [RESEARCHER, PARTICIPANT]
+    StudyMembershipSummary:
+      type: object
+      description: |
+        Resumo de um vínculo da conta autenticada em um estudo (RF31), retornado
+        em GET /api/me/context e de forma aditiva em LoginResponse.
+      required: [studyId, studyTitle, studyStatus, role, responsible]
+      properties:
+        studyId:
+          type: integer
+          format: int64
+          readOnly: true
+        studyTitle:
+          type: string
+          readOnly: true
+        studyStatus:
+          $ref: '#/components/schemas/StudyStatus'
+        role:
+          $ref: '#/components/schemas/StudyRole'
+        responsible:
+          type: boolean
+          readOnly: true
+          description: true apenas quando role=RESEARCHER e a conta é o responsibleUserId do estudo
+    StudyMembership:
+      type: object
+      description: |
+        Vínculo de uma conta com um estudo específico (RF31), listado e criado
+        em /api/studies/{studyId}/memberships.
+      required: [studyId, userId, name, email, accountRole, active, role, responsible, createdAt]
+      properties:
+        studyId:
+          type: integer
+          format: int64
+          readOnly: true
+        userId:
+          type: integer
+          format: int64
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        email:
+          type: string
+          format: email
+          readOnly: true
+        accountRole:
+          $ref: '#/components/schemas/UserRole'
+        active:
+          type: boolean
+          readOnly: true
+        role:
+          $ref: '#/components/schemas/StudyRole'
+        responsible:
+          type: boolean
+          readOnly: true
+          description: true quando userId é o pesquisador responsável atual do estudo
+        createdAt:
+          type: string
+          format: date-time
+          readOnly: true
+    StudyMembershipCreateRequest:
+      type: object
+      description: |
+        Pedido de criação de vínculo de pesquisador no estudo (RF31). Apenas
+        role=RESEARCHER é aceito em POST /api/studies/{studyId}/memberships;
+        vínculos PARTICIPANT nascem pelo cadastro de candidato.
+      required: [userId, role]
+      properties:
+        userId:
+          type: integer
+          format: int64
+          minimum: 1
+          description: Identificador BIGINT da conta ativa (perfil base RESEARCHER ou PARTICIPANT)
+        role:
+          $ref: '#/components/schemas/StudyRole'
+    AuthContext:
+      type: object
+      description: |
+        Contexto de identidade e autorização por estudo da conta autenticada
+        (RF31), retornado por GET /api/me/context.
+      required: [user, hasResearcherAccess, hasParticipantAccess, memberships]
+      properties:
+        user:
+          $ref: '#/components/schemas/User'
+        hasResearcherAccess:
+          type: boolean
+          readOnly: true
+          description: true quando user.role=RESEARCHER ou existe ao menos um vínculo RESEARCHER em memberships
+        hasParticipantAccess:
+          type: boolean
+          readOnly: true
+          description: true quando user.role=PARTICIPANT ou existe ao menos um vínculo PARTICIPANT em memberships
+        memberships:
+          type: array
+          readOnly: true
+          description: Vínculos da conta por estudo, ordenados por studyId crescente; [] para ADMINISTRATOR/COORDINATOR ou sem vínculos
+          items:
+            $ref: '#/components/schemas/StudyMembershipSummary'
     UserCreateRequest:
       type: object
       required: [name, email, password, role]
@@ -3412,6 +3865,26 @@ components:
           description: Validade do token em segundos
         user:
           $ref: '#/components/schemas/User'
+        hasResearcherAccess:
+          type: boolean
+          readOnly: true
+          description: |
+            Campo aditivo do RF31: true quando user.role=RESEARCHER ou a conta
+            possui ao menos um vínculo RESEARCHER em study_memberships.
+        hasParticipantAccess:
+          type: boolean
+          readOnly: true
+          description: |
+            Campo aditivo do RF31: true quando user.role=PARTICIPANT ou a conta
+            possui ao menos um vínculo PARTICIPANT em study_memberships.
+        memberships:
+          type: array
+          readOnly: true
+          description: |
+            Campo aditivo do RF31: vínculos atuais da conta por estudo ordenados
+            por studyId crescente ([] quando não houver).
+          items:
+            $ref: '#/components/schemas/StudyMembershipSummary'
     StudyWriteRequest:
       type: object
       required: [title, objective, responsibleUserId, startDate, endDate, participantLimit]
@@ -5037,6 +5510,14 @@ components:
           type: boolean
           readOnly: true
           description: Indica se possui participação ACTIVE em ao menos um estudo (impede desativação direta)
+        staffAccount:
+          type: boolean
+          readOnly: true
+          description: |
+            Campo aditivo do RF31: true quando a conta pertence à equipe
+            (users.role != PARTICIPANT) ou possui vínculo RESEARCHER em algum
+            estudo; nesse caso desativação e arquivamento ficam restritos ao
+            ADMINISTRATOR em /api/users (409 STAFF_ACCOUNT_MANAGED_IN_USERS).
         activationExpiresAt:
           type: string
           format: date-time
